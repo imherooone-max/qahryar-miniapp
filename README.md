@@ -1,2 +1,6 @@
-# qahryar-miniapp
-Telegram Mini App for Qahryar Studio (Manhwa, Manhua, Manga &amp; Web Novel)
+# استودیو قهریار — مینی‌اپ تلگرام (Qahryar Studio Mini App)
+
+مینی‌اپ اختصاصی تلگرام برای مطالعه **وب‌ناول (رایگان)** و دریافت/مطالعه **مانهوا، مانها و مانگا** به همراه پنل مدیریت حرفه‌ای، ویرایشگر قسمت‌ها و موتور پیشرفته تایپوگرافی فارسی.
+
+- دسترسی مینی‌اپ فقط از طریق دکمه داخل ربات تلگرام فعال است (`Telegram.WebApp` check).
+- فایل اصلی: `index.html`
