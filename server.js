@@ -20,25 +20,213 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const ALLOWED_EMOJIS = ['❤️', '🔥', '👍', '👎'];
 const ZERO_REACTIONS = { '❤️': 0, '🔥': 0, '👍': 0, '👎': 0 };
 
-// ---------- Memory fallback only when LOCAL_TEST_STORE=1 outside Cloud Run ----------
+// ---------- Memory fallback & Quota-Resilient Multi-Layer Cache ----------
 const USE_LOCAL_STORE = !process.env.K_SERVICE && process.env.LOCAL_TEST_STORE === '1';
-const localStore = {
-  appSettings: new Map(),
-  privateConfig: new Map(),
-  series: new Map(),
-  episodes: new Map(),
-  episodePages: new Map(),
-  vipUsers: new Map(),
-  comments: new Map(),
-  tickets: new Map(),
-  donations: new Map(),
-  userProfiles: new Map(),
-  collabRequests: new Map(),
-  notifications: new Map(),
-};
+const ALL_COLS = [
+  'appSettings', 'privateConfig', 'series', 'episodes', 'episodePages', 'pageAssets',
+  'vipUsers', 'comments', 'tickets', 'donations', 'userProfiles', 'collabRequests',
+  'notifications', 'galleryFiles',
+];
+const localStore = Object.fromEntries(ALL_COLS.map(c => [c, new Map()]));
+
+const FS_COL_TTL_LONG = 10 * 60 * 1000;
+const FS_COL_TTL_MED = 5 * 60 * 1000;
+const LONG_TTL_COLS = new Set(['appSettings', 'privateConfig', 'series', 'episodes', 'comments', 'vipUsers', 'notifications', 'galleryFiles']);
+const MIRROR_PATH = process.env.FS_MIRROR_PATH || '/tmp/qahryar-fs-mirror.json';
+const FS_QUOTA_COOLDOWN_MS = 5 * 60 * 1000;
+
+const fsColCache = new Map(); // col -> { map: Map<id, data>, expiresAt: number, fromSeed?: boolean }
+const fsDocCache = new Map(); // "col:id" -> { data: object|null, updateTime: string, expiresAt: number }
+const fsInflightCol = new Map();
+const fsInflightDoc = new Map();
+const fsDeletedIds = new Set(); // "col:id" deleted during quota fallback
+let fsQuotaBlockedUntil = 0;
+let seedCacheMap = null;
+let mirrorLoaded = false;
+let mirrorSaveTimer = null;
+
+function isFsQuotaError(status, msg = '') {
+  if (Number(status) === 429) return true;
+  const s = String(msg || '');
+  return s.includes('RESOURCE_EXHAUSTED') || s.includes('Quota limit exceeded') || s.includes('429');
+}
+
+function tripFsQuotaCooldown(reason = '') {
+  const already = Date.now() < fsQuotaBlockedUntil;
+  fsQuotaBlockedUntil = Date.now() + FS_QUOTA_COOLDOWN_MS;
+  if (!already) {
+    console.warn('[Firestore Quota Shield] Activated fallback cache mode for 5m:', String(reason || '').slice(0, 180));
+  }
+}
+
+function isInFsQuotaCooldown() {
+  return Date.now() < fsQuotaBlockedUntil;
+}
+
+function getColTtlMs(col) {
+  return LONG_TTL_COLS.has(col) ? FS_COL_TTL_LONG : FS_COL_TTL_MED;
+}
+
+function getSeedCollectionMap(col) {
+  if (!seedCacheMap) {
+    seedCacheMap = new Map(ALL_COLS.map(c => [c, new Map()]));
+    try {
+      const seedPath = path.join(__dirname, 'seed-data.json');
+      const seed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : {};
+      if (seed.settings) {
+        seedCacheMap.get('appSettings').set('main', { ...seed.settings, reactionsResetV2: true, viewsNormalizedV3: true });
+      }
+      const defaultVals = [485, 420, 390, 460, 345, 315];
+      (seed.series || []).forEach((s, idx) => {
+        const v = Number(s.views);
+        const clampedViews = (Number.isFinite(v) && v >= 300 && v <= 500) ? Math.floor(v) : defaultVals[idx % defaultVals.length];
+        seedCacheMap.get('series').set(s.id, {
+          ...s,
+          views: clampedViews,
+          approvalStatus: s.approvalStatus || 'approved',
+          publisherId: s.publisherId || OWNER_TELEGRAM_ID,
+          publisherName: s.publisherName || 'تیم ترجمه قهریار',
+          publisherChannel: s.publisherChannel || 'کانال رسمی استودیو قهریار',
+          publisherUsername: s.publisherUsername || 'Qahryar',
+          reactions: { ...ZERO_REACTIONS },
+        });
+      });
+      for (const ep of seed.episodes || []) seedCacheMap.get('episodes').set(ep.id, { ...ep });
+      for (const pg of seed.episodePages || []) seedCacheMap.get('episodePages').set(pg.episodeId, { ...pg });
+      for (const c of seed.comments || []) seedCacheMap.get('comments').set(c.id, { ...c });
+      for (const t of seed.tickets || []) seedCacheMap.get('tickets').set(t.id, { ...t });
+    } catch (e) {
+      console.warn('Seed fallback load error:', e.message);
+    }
+  }
+  return seedCacheMap.get(col) || new Map();
+}
+
+function loadMirrorIntoCacheOnce() {
+  if (mirrorLoaded || USE_LOCAL_STORE) return;
+  mirrorLoaded = true;
+  try {
+    if (!fs.existsSync(MIRROR_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(MIRROR_PATH, 'utf8'));
+    const cols = (raw && raw.collections) || {};
+    const now = Date.now();
+    for (const col of ALL_COLS) {
+      const entries = cols[col];
+      if (!Array.isArray(entries) || !entries.length) continue;
+      const map = new Map();
+      for (const [id, data] of entries) {
+        if (!id || !data) continue;
+        map.set(id, data);
+        if (col !== 'pageAssets') {
+          fsDocCache.set(`${col}:${id}`, { data, updateTime: 'cached', expiresAt: now + getColTtlMs(col) });
+        }
+      }
+      fsColCache.set(col, { map, expiresAt: now + getColTtlMs(col), fromMirror: true });
+    }
+  } catch (e) {
+    console.warn('Mirror cache load skipped:', e.message);
+  }
+}
+
+function scheduleSaveMirror() {
+  if (USE_LOCAL_STORE || mirrorSaveTimer) return;
+  mirrorSaveTimer = setTimeout(() => {
+    mirrorSaveTimer = null;
+    try {
+      const out = { savedAt: Date.now(), collections: {} };
+      for (const [col, entry] of fsColCache.entries()) {
+        if (col === 'pageAssets' || !entry || !entry.map) continue;
+        const arr = [];
+        let bytesApprox = 0;
+        for (const [id, data] of entry.map.entries()) {
+          if (col === 'episodePages' && Array.isArray(data?.pages) && data.pages.some(p => String(p).length > 50000)) {
+            continue;
+          }
+          const jsonStr = JSON.stringify(data || {});
+          bytesApprox += jsonStr.length;
+          if (bytesApprox > 2 * 1024 * 1024) break;
+          arr.push([id, data]);
+        }
+        if (arr.length) out.collections[col] = arr;
+      }
+      fs.writeFile(MIRROR_PATH, JSON.stringify(out), () => {});
+    } catch {}
+  }, 1500);
+}
+
+function cachePutDoc(col, docId, data, updateTime = 'cached') {
+  const key = `${col}:${docId}`;
+  fsDeletedIds.delete(key);
+  const now = Date.now();
+  const cloned = structuredClone(data);
+  if (col !== 'pageAssets' || JSON.stringify(cloned).length < 400000) {
+    fsDocCache.set(key, { data: cloned, updateTime, expiresAt: now + getColTtlMs(col) });
+  }
+  const colEntry = fsColCache.get(col);
+  if (colEntry && colEntry.map) {
+    colEntry.map.set(docId, cloned);
+    colEntry.expiresAt = Math.max(colEntry.expiresAt, now + getColTtlMs(col));
+  }
+  scheduleSaveMirror();
+}
+
+function cacheDeleteDoc(col, docId) {
+  const key = `${col}:${docId}`;
+  fsDeletedIds.add(key);
+  fsDocCache.set(key, { data: null, updateTime: 'deleted', expiresAt: Date.now() + getColTtlMs(col) });
+  const colEntry = fsColCache.get(col);
+  if (colEntry && colEntry.map) {
+    colEntry.map.delete(docId);
+  }
+  scheduleSaveMirror();
+}
+
+function getFallbackDoc(col, docId) {
+  const key = `${col}:${docId}`;
+  if (fsDeletedIds.has(key)) return null;
+  const dc = fsDocCache.get(key);
+  if (dc) {
+    return dc.data ? { id: docId, data: structuredClone(dc.data), updateTime: dc.updateTime || 'cached' } : null;
+  }
+  const cc = fsColCache.get(col);
+  if (cc && cc.map && cc.map.has(docId)) {
+    return { id: docId, data: structuredClone(cc.map.get(docId)), updateTime: 'cached' };
+  }
+  const seedMap = getSeedCollectionMap(col);
+  if (seedMap.has(docId)) {
+    const d = structuredClone(seedMap.get(docId));
+    cachePutDoc(col, docId, d, 'seed');
+    return { id: docId, data: d, updateTime: 'seed' };
+  }
+  return null;
+}
+
+function getFallbackCollection(col) {
+  const cc = fsColCache.get(col);
+  if (cc && cc.map && cc.map.size > 0) {
+    return Array.from(cc.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+  }
+  const seedMap = getSeedCollectionMap(col);
+  const map = new Map();
+  for (const [id, data] of seedMap.entries()) {
+    if (!fsDeletedIds.has(`${col}:${id}`)) {
+      map.set(id, structuredClone(data));
+    }
+  }
+  // Overlay any cached docs created during cooldown
+  const prefix = `${col}:`;
+  for (const [k, entry] of fsDocCache.entries()) {
+    if (!k.startsWith(prefix)) continue;
+    const id = k.slice(prefix.length);
+    if (entry.data === null || fsDeletedIds.has(k)) map.delete(id);
+    else map.set(id, structuredClone(entry.data));
+  }
+  fsColCache.set(col, { map, expiresAt: Date.now() + 60000, fromSeed: true });
+  return Array.from(map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+}
 
 // ---------- In-Memory Catalog Cache (Eliminates Repeated Firestore Latency) ----------
-const CATALOG_TTL_MS = 45000;
+const CATALOG_TTL_MS = 120000;
 let catalogCache = { data: null, expiresAt: 0, inflight: null };
 let vipCache = { docs: null, expiresAt: 0, inflight: null };
 let botTokenCache = { token: '', botUsername: '', channelChatId: '', expiresAt: 0 };
@@ -62,6 +250,8 @@ function invalidateNotificationsCache() {
   notificationsCache.items = null;
   notificationsCache.expiresAt = 0;
 }
+
+loadMirrorIntoCacheOnce();
 
 // ---------- GCP Service Account Access Token (Cloud Run Metadata Server) ----------
 let cachedSaToken = { token: '', expiresAt: 0 };
@@ -154,11 +344,57 @@ async function fsGetDoc(col, docId) {
     const item = localStore[col]?.get(docId);
     return item ? { id: docId, data: structuredClone(item), updateTime: 'local' } : null;
   }
-  const res = await fsRequest(`${FS_DOC_BASE}/${encodeURIComponent(col)}/${encodeURIComponent(docId)}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Firestore GET ${col}/${docId} failed (${res.status}): ${await res.text()}`);
-  const doc = await res.json();
-  return { id: extractDocId(doc.name), data: fromFsFields(doc.fields), updateTime: doc.updateTime };
+  const key = `${col}:${docId}`;
+  if (fsDeletedIds.has(key)) return null;
+  const now = Date.now();
+  const cachedDoc = fsDocCache.get(key);
+  if (cachedDoc && cachedDoc.expiresAt > now) {
+    return cachedDoc.data ? { id: docId, data: structuredClone(cachedDoc.data), updateTime: cachedDoc.updateTime } : null;
+  }
+  const colCache = fsColCache.get(col);
+  if (colCache && colCache.expiresAt > now && !colCache.fromSeed && colCache.map) {
+    if (colCache.map.has(docId)) {
+      return { id: docId, data: structuredClone(colCache.map.get(docId)), updateTime: 'cached' };
+    }
+    return null;
+  }
+  if (isInFsQuotaCooldown()) {
+    return getFallbackDoc(col, docId);
+  }
+  if (fsInflightDoc.has(key)) return fsInflightDoc.get(key);
+  const p = (async () => {
+    try {
+      const res = await fsRequest(`${FS_DOC_BASE}/${encodeURIComponent(col)}/${encodeURIComponent(docId)}`);
+      if (res.status === 404) {
+        fsDocCache.set(key, { data: null, updateTime: '404', expiresAt: Date.now() + getColTtlMs(col) });
+        return null;
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        if (isFsQuotaError(res.status, errText)) {
+          tripFsQuotaCooldown(errText);
+          return getFallbackDoc(col, docId);
+        }
+        throw new Error(`Firestore GET ${col}/${docId} failed (${res.status}): ${errText}`);
+      }
+      const doc = await res.json();
+      const data = fromFsFields(doc.fields);
+      cachePutDoc(col, docId, data, doc.updateTime || 'cached');
+      return { id: extractDocId(doc.name), data, updateTime: doc.updateTime };
+    } catch (err) {
+      if (isFsQuotaError(err?.status, err?.message)) {
+        tripFsQuotaCooldown(err.message);
+        return getFallbackDoc(col, docId);
+      }
+      const fb = getFallbackDoc(col, docId);
+      if (fb) return fb;
+      throw err;
+    } finally {
+      fsInflightDoc.delete(key);
+    }
+  })();
+  fsInflightDoc.set(key, p);
+  return p;
 }
 
 async function fsListCollection(col) {
@@ -168,19 +404,62 @@ async function fsListCollection(col) {
       data: structuredClone(data),
     }));
   }
-  const items = [];
-  let pageToken = '';
-  do {
-    const url = `${FS_DOC_BASE}/${encodeURIComponent(col)}?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-    const res = await fsRequest(url);
-    if (!res.ok) throw new Error(`Firestore LIST ${col} failed (${res.status}): ${await res.text()}`);
-    const body = await res.json();
-    for (const doc of body.documents || []) {
-      items.push({ id: extractDocId(doc.name), data: fromFsFields(doc.fields) });
+  const now = Date.now();
+  const cached = fsColCache.get(col);
+  if (cached && cached.expiresAt > now && (!cached.fromSeed || isInFsQuotaCooldown())) {
+    return Array.from(cached.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+  }
+  if (isInFsQuotaCooldown()) {
+    return getFallbackCollection(col);
+  }
+  if (fsInflightCol.has(col)) return fsInflightCol.get(col);
+  const p = (async () => {
+    try {
+      const items = [];
+      const map = new Map();
+      let pageToken = '';
+      do {
+        const url = `${FS_DOC_BASE}/${encodeURIComponent(col)}?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const res = await fsRequest(url);
+        if (!res.ok) {
+          const errText = await res.text();
+          if (isFsQuotaError(res.status, errText)) {
+            tripFsQuotaCooldown(errText);
+            return getFallbackCollection(col);
+          }
+          throw new Error(`Firestore LIST ${col} failed (${res.status}): ${errText}`);
+        }
+        const body = await res.json();
+        for (const doc of body.documents || []) {
+          const id = extractDocId(doc.name);
+          const data = fromFsFields(doc.fields);
+          items.push({ id, data });
+          map.set(id, data);
+          if (col !== 'pageAssets') {
+            fsDocCache.set(`${col}:${id}`, { data, updateTime: doc.updateTime || 'cached', expiresAt: Date.now() + getColTtlMs(col) });
+          }
+        }
+        pageToken = body.nextPageToken || '';
+      } while (pageToken);
+      fsColCache.set(col, { map, expiresAt: Date.now() + getColTtlMs(col), fromSeed: false });
+      scheduleSaveMirror();
+      return items.map(x => ({ id: x.id, data: structuredClone(x.data) }));
+    } catch (err) {
+      if (isFsQuotaError(err?.status, err?.message)) {
+        tripFsQuotaCooldown(err.message);
+        return getFallbackCollection(col);
+      }
+      const cc = fsColCache.get(col);
+      if (cc && cc.map) {
+        return Array.from(cc.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+      }
+      throw err;
+    } finally {
+      fsInflightCol.delete(col);
     }
-    pageToken = body.nextPageToken || '';
-  } while (pageToken);
-  return items;
+  })();
+  fsInflightCol.set(col, p);
+  return p;
 }
 
 async function fsQueryEqual(col, field, value) {
@@ -189,30 +468,9 @@ async function fsQueryEqual(col, field, value) {
       .filter(([, d]) => d && d[field] === value)
       .map(([id, data]) => ({ id, data: structuredClone(data) }));
   }
-  const res = await fsRequest(`${FS_DOC_BASE}:runQuery`, {
-    method: 'POST',
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: col }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: field },
-            op: 'EQUAL',
-            value: toFsValue(value),
-          },
-        },
-      },
-    }),
-  });
-  if (!res.ok) throw new Error(`Firestore QUERY ${col} failed (${res.status}): ${await res.text()}`);
-  const rows = await res.json();
-  const out = [];
-  for (const r of rows) {
-    if (r.document) {
-      out.push({ id: extractDocId(r.document.name), data: fromFsFields(r.document.fields) });
-    }
-  }
-  return out;
+  // Serve from cached collection when available to eliminate redundant Firestore read queries
+  const docs = await fsListCollection(col);
+  return docs.filter(d => d && d.data && d.data[field] === value);
 }
 
 async function fsSetDoc(col, docId, data, updateTimePrecondition = null) {
@@ -220,7 +478,10 @@ async function fsSetDoc(col, docId, data, updateTimePrecondition = null) {
     localStore[col].set(docId, structuredClone(data));
     return;
   }
-  const qs = updateTimePrecondition
+  cachePutDoc(col, docId, data, 'cached');
+  if (isInFsQuotaCooldown()) return;
+  const isRealTs = updateTimePrecondition && /^\d{4}-\d{2}-\d{2}T/.test(String(updateTimePrecondition));
+  const qs = isRealTs
     ? `?currentDocument.updateTime=${encodeURIComponent(updateTimePrecondition)}`
     : '';
   const res = await fsRequest(
@@ -232,10 +493,18 @@ async function fsSetDoc(col, docId, data, updateTimePrecondition = null) {
   );
   if (!res.ok) {
     const errText = await res.text();
+    if (isFsQuotaError(res.status, errText)) {
+      tripFsQuotaCooldown(errText);
+      return;
+    }
     const err = new Error(`Firestore PATCH ${col}/${docId} failed (${res.status}): ${errText}`);
     err.status = res.status;
     throw err;
   }
+  try {
+    const saved = await res.json();
+    if (saved && saved.updateTime) cachePutDoc(col, docId, data, saved.updateTime);
+  } catch {}
 }
 
 async function fsUpdateFields(col, docId, partialData) {
@@ -244,6 +513,10 @@ async function fsUpdateFields(col, docId, partialData) {
     localStore[col].set(docId, { ...old, ...structuredClone(partialData) });
     return;
   }
+  const existing = getFallbackDoc(col, docId);
+  const merged = { ...((existing && existing.data) || {}), ...structuredClone(partialData) };
+  cachePutDoc(col, docId, merged, 'cached');
+  if (isInFsQuotaCooldown()) return;
   const keys = Object.keys(partialData).filter(k => partialData[k] !== undefined);
   const mask = keys.map(k => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
   const res = await fsRequest(
@@ -253,7 +526,14 @@ async function fsUpdateFields(col, docId, partialData) {
       body: JSON.stringify({ fields: toFsFields(partialData) }),
     }
   );
-  if (!res.ok) throw new Error(`Firestore UPDATE ${col}/${docId} failed (${res.status}): ${await res.text()}`);
+  if (!res.ok) {
+    const errText = await res.text();
+    if (isFsQuotaError(res.status, errText)) {
+      tripFsQuotaCooldown(errText);
+      return;
+    }
+    throw new Error(`Firestore UPDATE ${col}/${docId} failed (${res.status}): ${errText}`);
+  }
 }
 
 async function fsDeleteDoc(col, docId) {
@@ -261,12 +541,19 @@ async function fsDeleteDoc(col, docId) {
     localStore[col].delete(docId);
     return;
   }
+  cacheDeleteDoc(col, docId);
+  if (isInFsQuotaCooldown()) return;
   const res = await fsRequest(
     `${FS_DOC_BASE}/${encodeURIComponent(col)}/${encodeURIComponent(docId)}`,
     { method: 'DELETE' }
   );
   if (!res.ok && res.status !== 404) {
-    throw new Error(`Firestore DELETE ${col}/${docId} failed (${res.status}): ${await res.text()}`);
+    const errText = await res.text();
+    if (isFsQuotaError(res.status, errText)) {
+      tripFsQuotaCooldown(errText);
+      return;
+    }
+    throw new Error(`Firestore DELETE ${col}/${docId} failed (${res.status}): ${errText}`);
   }
 }
 
@@ -279,6 +566,11 @@ async function fsBatchWrite(writes) {
     }
     return;
   }
+  for (const w of writes) {
+    if (w.type === 'set') cachePutDoc(w.col, w.id, w.data, 'cached');
+    else if (w.type === 'delete') cacheDeleteDoc(w.col, w.id);
+  }
+  if (isInFsQuotaCooldown()) return;
   for (let i = 0; i < writes.length; i += 350) {
     const chunk = writes.slice(i, i + 350).map(w => {
       const name = `${FS_DOC_NAME_PREFIX}/${w.col}/${w.id}`;
@@ -289,7 +581,14 @@ async function fsBatchWrite(writes) {
       method: 'POST',
       body: JSON.stringify({ writes: chunk }),
     });
-    if (!res.ok) throw new Error(`Firestore COMMIT failed (${res.status}): ${await res.text()}`);
+    if (!res.ok) {
+      const errText = await res.text();
+      if (isFsQuotaError(res.status, errText)) {
+        tripFsQuotaCooldown(errText);
+        return;
+      }
+      throw new Error(`Firestore COMMIT failed (${res.status}): ${errText}`);
+    }
   }
 }
 
@@ -1025,7 +1324,7 @@ async function getNotificationsSnapshot() {
     .sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id)))
     .slice(0, 120);
   notificationsCache.items = items;
-  notificationsCache.expiresAt = now + 20000;
+  notificationsCache.expiresAt = now + 120000;
   return items;
 }
 
@@ -1543,7 +1842,8 @@ async function handleRequest(req, res) {
       const caller = resolveTelegramIdentity(query, null, req.headers, botCfg.token);
       const isOwner = isCallerOwner(caller);
       const epId = cleanId(decodeURIComponent(epReadMatch[1]), 'ep');
-      const [epDoc, cat] = await Promise.all([fsGetDoc('episodes', epId), getCatalogSnapshot()]);
+      const cat = await getCatalogSnapshot();
+      const epDoc = await fsGetDoc('episodes', epId);
       if (!epDoc) return sendJson(req, res, 404, { error: 'قسمت یافت نشد.' });
       const s = cat.seriesList.find(x => x.id === epDoc.data.seriesId);
       const canSeeOwn = caller.tgId && s && s.publisherId === caller.tgId;
@@ -3060,7 +3360,7 @@ async function handleRequest(req, res) {
           title: cleanStr(item.title, 160),
           subtitle: cleanStr(item.subtitle, 400),
           badgeText: cleanStr(item.badgeText, 80),
-          buttonText: cleanStr(item.buttonText || 'خواندن اثر', 60),
+          buttonText: cleanStr(item.buttonText || 'مطالعه کنید', 60),
           titleFont: cleanStr(item.titleFont || 'Vazirmatn', 60),
           titleWeight: cleanStr(item.titleWeight || '900', 10),
           buttonWeight: cleanStr(item.buttonWeight || '800', 10),
