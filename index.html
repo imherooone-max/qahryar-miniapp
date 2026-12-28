@@ -756,6 +756,277 @@
       .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .lg\:pb-8 { padding-bottom: 2rem; }
       .lg\:pb-12 { padding-bottom: 3rem; }
+      .lg\:bottom-6 { bottom: 1.5rem !important; }
+    }
+
+    /* Missing Utilities + Spin + Dedicated Hero Card Styles */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin { animation: spin 0.9s linear infinite; }
+
+    .inset-x-2 { left: 0.5rem; right: 0.5rem; }
+    .inset-y-0 { top: 0; bottom: 0; }
+    .right-0 { right: 0; }
+    .left-4 { left: 1rem; }
+    .top-1\/2 { top: 50%; }
+    .bottom-24 { bottom: 5.75rem; }
+    .z-\[105\] { z-index: 105; }
+    .z-\[110\] { z-index: 110; }
+    .self-center { align-self: center; }
+    .mr-auto { margin-right: auto; }
+    .my-8 { margin-top: 2rem; margin-bottom: 2rem; }
+    .my-10 { margin-top: 2.5rem; margin-bottom: 2.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-10 { padding: 2.5rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .pt-1\.5 { padding-top: 0.375rem; }
+    .pl-10 { padding-left: 2.5rem; }
+    .pr-10 { padding-right: 2.5rem; }
+    .w-2 { width: 0.5rem; }
+    .h-2 { height: 0.5rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .w-3\/4 { width: 75%; }
+    .h-56 { height: 14rem; }
+    .max-w-\[230px\] { max-width: 230px; }
+    .max-w-\[74\%\] { max-width: 74%; }
+    .max-h-60 { max-height: 15rem; }
+    .max-h-72 { max-height: 18rem; }
+    .max-h-80 { max-height: 20rem; }
+    .max-h-96 { max-height: 24rem; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-3xl { border-radius: 1.5rem; }
+    .border-2 { border-width: 2px; }
+    .border-\[3px\] { border-width: 3px; }
+    .border-t-transparent { border-top-color: transparent !important; }
+    .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
+    .leading-5 { line-height: 1.25rem; }
+    .leading-snug { line-height: 1.375; }
+    .text-left { text-align: left; }
+    .opacity-85 { opacity: 0.85; }
+    .accent-sky-400 { accent-color: #38bdf8; }
+    .disabled\:opacity-45:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .bg-\[\#120d24\] { background-color: #120d24; }
+    .bg-black\/45 { background-color: rgba(0,0,0,0.45); }
+    .bg-violet-400 { background-color: #a78bfa; }
+    .bg-emerald-400 { background-color: #34d399; }
+    .bg-amber-500\/25 { background-color: rgba(245,158,11,0.25); }
+    .bg-cyan-500\/20 { background-color: rgba(6,182,212,0.20); }
+    .bg-emerald-500\/15 { background-color: rgba(16,185,129,0.15); }
+    .bg-emerald-500\/25 { background-color: rgba(16,185,129,0.25); }
+    .bg-emerald-500\/35 { background-color: rgba(16,185,129,0.35); }
+    .bg-fuchsia-500\/20 { background-color: rgba(217,70,239,0.20); }
+    .bg-indigo-500\/20 { background-color: rgba(99,102,241,0.20); }
+    .bg-orange-500\/20 { background-color: rgba(249,115,22,0.20); }
+    .bg-pink-500\/20 { background-color: rgba(236,72,153,0.20); }
+    .bg-rose-500\/15 { background-color: rgba(244,63,94,0.15); }
+    .bg-rose-500\/25 { background-color: rgba(244,63,94,0.25); }
+    .bg-rose-500\/35 { background-color: rgba(244,63,94,0.35); }
+    .bg-rose-600\/30 { background-color: rgba(225,29,72,0.30); }
+    .bg-sky-500\/25 { background-color: rgba(14,165,233,0.25); }
+    .bg-slate-500\/25 { background-color: rgba(100,116,139,0.25); }
+    .bg-teal-500\/20 { background-color: rgba(20,184,166,0.20); }
+    .bg-yellow-500\/20 { background-color: rgba(234,179,8,0.20); }
+
+    .border-white\/25 { border-color: rgba(255,255,255,0.25); }
+    .border-violet-400 { border-color: #a78bfa; }
+    .border-violet-400\/45 { border-color: rgba(167,139,250,0.45); }
+    .border-amber-400\/25 { border-color: rgba(251,191,36,0.25); }
+    .border-amber-400\/40 { border-color: rgba(251,191,36,0.40); }
+    .border-cyan-400\/25 { border-color: rgba(34,211,238,0.25); }
+    .border-emerald-400\/25 { border-color: rgba(52,211,153,0.25); }
+    .border-emerald-400\/35 { border-color: rgba(52,211,153,0.35); }
+    .border-emerald-400\/40 { border-color: rgba(52,211,153,0.40); }
+    .border-emerald-400\/60 { border-color: rgba(52,211,153,0.60); }
+    .border-fuchsia-400\/25 { border-color: rgba(232,121,249,0.25); }
+    .border-rose-400\/40 { border-color: rgba(251,113,133,0.40); }
+    .border-rose-400\/60 { border-color: rgba(251,113,133,0.60); }
+    .border-rose-500\/35 { border-color: rgba(244,63,94,0.35); }
+    .border-rose-500\/40 { border-color: rgba(244,63,94,0.40); }
+    .border-rose-500\/45 { border-color: rgba(244,63,94,0.45); }
+    .border-sky-400\/25 { border-color: rgba(56,189,248,0.25); }
+    .border-sky-400\/40 { border-color: rgba(56,189,248,0.40); }
+
+    .text-rose-200 { color: #fecdd3; }
+    .text-cyan-200 { color: #a5f3fc; }
+    .text-cyan-300 { color: #67e8f9; }
+    .text-fuchsia-300 { color: #f0abfc; }
+    .text-indigo-300 { color: #a5b4fc; }
+    .text-teal-300 { color: #5eead4; }
+    .text-orange-300 { color: #fdba74; }
+    .text-pink-300 { color: #f9a8d4; }
+    .text-yellow-300 { color: #fde047; }
+    .text-slate-950 { color: #020617; }
+    .text-slate-300\/90 { color: rgba(203,213,225,0.92); }
+    .text-violet-300\/95 { color: rgba(196,181,253,0.95); }
+    .text-emerald-300\/80 { color: rgba(110,231,183,0.82); }
+    [data-theme="light"] .text-cyan-300 { color: #0e7490; }
+    [data-theme="light"] .text-fuchsia-300 { color: #a21caf; }
+    [data-theme="light"] .text-indigo-300 { color: #4338ca; }
+    [data-theme="light"] .text-teal-300 { color: #0f766e; }
+    [data-theme="light"] .text-orange-300 { color: #c2410c; }
+    [data-theme="light"] .text-pink-300 { color: #be185d; }
+    [data-theme="light"] .text-yellow-300 { color: #a16207; }
+
+    .bg-gradient-to-b { background-image: linear-gradient(to bottom, var(--tw-gradient-from, transparent), var(--tw-gradient-via, transparent), var(--tw-gradient-to, transparent)); }
+    .bg-gradient-to-r { background-image: linear-gradient(to right, var(--tw-gradient-from, transparent), var(--tw-gradient-to, transparent)); }
+    .bg-gradient-to-br { background-image: linear-gradient(to bottom right, var(--tw-gradient-from, transparent), var(--tw-gradient-to, transparent)); }
+    .bg-gradient-to-tr { background-image: linear-gradient(to top right, var(--tw-gradient-from, transparent), var(--tw-gradient-to, transparent)); }
+    .from-\[\#7c5cff\] { --tw-gradient-from: #7c5cff; }
+    .to-\[\#9b5cff\] { --tw-gradient-to: #9b5cff; }
+    .from-amber-400 { --tw-gradient-from: #fbbf24; }
+    .to-amber-400 { --tw-gradient-to: #fbbf24; }
+    .to-orange-500 { --tw-gradient-to: #f97316; }
+    .from-amber-500\/10 { --tw-gradient-from: rgba(245,158,11,0.12); }
+    .via-violet-500\/5 { --tw-gradient-via: rgba(139,92,246,0.06); }
+    .from-violet-500 { --tw-gradient-from: #8b5cf6; }
+    .to-\[\#38bdf8\] { --tw-gradient-to: #38bdf8; }
+    .from-violet-900\/60 { --tw-gradient-from: rgba(76,29,149,0.60); }
+    .to-slate-900 { --tw-gradient-to: #0f172a; }
+
+    .hover\:bg-white\/5:hover { background-color: rgba(255,255,255,0.05); }
+    .hover\:bg-amber-500\/20:hover { background-color: rgba(245,158,11,0.20); }
+    .hover\:bg-rose-500\/30:hover { background-color: rgba(244,63,94,0.30); }
+    .hover\:bg-sky-500\/30:hover { background-color: rgba(14,165,233,0.30); }
+    .hover\:border-violet-400\/35:hover { border-color: rgba(167,139,250,0.35); }
+    .hover\:brightness-110:hover { filter: brightness(1.1); }
+    .hover\:scale-105:hover { transform: scale(1.05); }
+
+    @media (min-width: 640px) {
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:w-2\/3 { width: 66.666667%; }
+      .sm\:max-w-\[58\%\] { max-width: 58%; }
+    }
+    @media (min-width: 768px) {
+      .md\:items-center { align-items: center; }
+    }
+
+    /* Dedicated Hero Banner Card (Matches 3:2 Reference Mockup Exactly) */
+    .hero-banner-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.6;
+      min-height: 244px;
+      max-height: 275px;
+      border-radius: 22px;
+      overflow: hidden;
+      background-color: #130b24;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 44px rgba(4, 2, 16, 0.55);
+      user-select: none;
+      touch-action: pan-y;
+    }
+    @media (min-width: 640px) {
+      .hero-banner-card {
+        aspect-ratio: auto;
+        height: 295px;
+        max-height: 295px;
+        border-radius: 24px;
+      }
+    }
+    .hero-banner-art {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 66%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+    .hero-banner-grad {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(19, 11, 36, 0.08) 0%, rgba(19, 11, 36, 0) 62%, rgba(19, 11, 36, 0.82) 100%),
+        linear-gradient(90deg, #130b24 0%, #170d2c 36%, rgba(23, 13, 44, 0.90) 50%, rgba(30, 17, 56, 0.42) 72%, rgba(30, 17, 56, 0.06) 100%);
+    }
+    .hero-banner-content {
+      position: relative;
+      z-index: 10;
+      height: 100%;
+      width: 100%;
+      padding: 14px 18px 42px;
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: center;
+      direction: ltr;
+    }
+    .hero-banner-col {
+      width: 60%;
+      max-width: 420px;
+      direction: rtl;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    @media (min-width: 640px) {
+      .hero-banner-content { padding: 22px 28px 44px; }
+      .hero-banner-col { width: 54%; gap: 7px; }
+    }
+    .hero-banner-en {
+      direction: ltr;
+      text-align: right;
+      color: rgba(216, 180, 254, 0.92);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .hero-banner-title {
+      color: #ffffff;
+      font-size: 17.5px;
+      line-height: 1.3;
+      cursor: pointer;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+    @media (min-width: 640px) {
+      .hero-banner-en { font-size: 13px; }
+      .hero-banner-title { font-size: 25px; }
+    }
+    .hero-banner-desc {
+      color: rgba(226, 232, 240, 0.88);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .hero-banner-cta {
+      align-self: center;
+      margin-top: 4px;
+      padding: 7px 20px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #744bff 0%, #9b59ff 100%);
+      color: #ffffff;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 22px rgba(124, 92, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .hero-banner-dots {
+      position: absolute;
+      bottom: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 15;
+    }
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.42);
+      transition: all 0.2s ease;
+    }
+    .hero-dot.active {
+      width: 24px;
+      background: #ffffff;
     }
   </style>
 </head>
@@ -2019,6 +2290,7 @@
 
     function render() {
       const root = document.getElementById('app-root');
+      if (!root) return;
       if (!state.dbLoaded) {
         if (state.dbError) {
           root.innerHTML = `
@@ -2046,24 +2318,36 @@
           </div>`;
         return;
       }
-      if (currentRoute === 'home') root.innerHTML = renderHome();
-      else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
-      else if (currentRoute === 'archive') root.innerHTML = renderArchive();
-      else if (currentRoute === 'latest') root.innerHTML = renderLatestPage();
-      else if (currentRoute === 'series') root.innerHTML = renderSeriesDetail(currentSeriesId);
-      else if (currentRoute === 'bookmarks') root.innerHTML = renderBookmarks();
-      else if (currentRoute === 'support') root.innerHTML = renderSupport();
-      else if (currentRoute === 'donations') root.innerHTML = renderDonations();
-      else if (currentRoute === 'my-reads') root.innerHTML = renderMyReads();
-      else if (currentRoute === 'my-comments') root.innerHTML = renderMyComments();
-      else if (currentRoute === 'notifications') root.innerHTML = renderNotifications();
-      else if (currentRoute === 'collab') root.innerHTML = renderCollabRequestPage();
-      else if (currentRoute === 'channel-panel') root.innerHTML = renderChannelAdminPanel();
-      else if (currentRoute === 'owner-section') root.innerHTML = renderOwnerSectionPage();
-      else if (currentRoute === 'profile') root.innerHTML = renderProfile();
-      else root.innerHTML = renderHome();
+      try {
+        if (currentRoute === 'home') root.innerHTML = renderHome();
+        else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
+        else if (currentRoute === 'archive') root.innerHTML = renderArchive();
+        else if (currentRoute === 'latest') root.innerHTML = renderLatestPage();
+        else if (currentRoute === 'series') root.innerHTML = renderSeriesDetail(currentSeriesId);
+        else if (currentRoute === 'bookmarks') root.innerHTML = renderBookmarks();
+        else if (currentRoute === 'support') root.innerHTML = renderSupport();
+        else if (currentRoute === 'donations') root.innerHTML = renderDonations();
+        else if (currentRoute === 'my-reads') root.innerHTML = renderMyReads();
+        else if (currentRoute === 'my-comments') root.innerHTML = renderMyComments();
+        else if (currentRoute === 'notifications') root.innerHTML = renderNotifications();
+        else if (currentRoute === 'collab') root.innerHTML = renderCollabRequestPage();
+        else if (currentRoute === 'channel-panel') root.innerHTML = renderChannelAdminPanel();
+        else if (currentRoute === 'owner-section') root.innerHTML = renderOwnerSectionPage();
+        else if (currentRoute === 'profile') root.innerHTML = renderProfile();
+        else root.innerHTML = renderHome();
 
-      if (currentRoute === 'home') startHeroSlider();
+        if (!root.innerHTML || !root.innerHTML.trim()) {
+          root.innerHTML = renderHome();
+        }
+        if (currentRoute === 'home') startHeroSlider();
+      } catch (err) {
+        console.error('Render route error:', err);
+        root.innerHTML = `
+          <div class="surface rounded-2xl p-6 max-w-md mx-auto text-center space-y-3 my-8 border border-rose-500/35">
+            <div class="text-sm font-bold text-rose-300">خطای موقت در نمایش این بخش</div>
+            <button onclick="navigate('home')" class="px-4 py-2 rounded-xl btn-accent text-xs font-extrabold">بازگشت به خانه</button>
+          </div>`;
+      }
     }
 
     /* ==========================================================
@@ -2076,16 +2360,23 @@
       if (custom.length) {
         return custom.map(b => {
           const linked = getVisibleSeries().find(s => s.id === b.seriesId) || state.series.find(s => s.id === b.seriesId);
+          const linkedEn = linked ? (linked.titleEn || '') : '';
+          const rawSub = String(b.subtitle || '').trim();
+          const cleanSub = (rawSub && rawSub !== linkedEn.trim() && rawSub !== String(b.title || '').trim())
+            ? rawSub
+            : (linked ? (linked.synopsis || '') : '');
+          const rawBtn = String(b.buttonText || '').trim();
+          const cleanBtn = (!rawBtn || rawBtn === 'خواندن اثر') ? 'مطالعه کنید' : rawBtn;
           return {
             id: b.seriesId || (linked ? linked.id : ''),
             titleFa: b.title || (linked ? linked.titleFa : 'قهریار'),
-            titleEn: linked ? (linked.titleEn || '') : '',
-            synopsis: b.subtitle || (linked ? linked.synopsis : ''),
+            titleEn: linkedEn,
+            synopsis: cleanSub,
             badgeText: b.badgeText || (linked ? linked.type : ''),
-            buttonText: b.buttonText || 'مطالعه کنید',
+            buttonText: cleanBtn,
             titleFont: b.titleFont || 'YekanBakh',
-            titleWeight: b.titleWeight || '800',
-            buttonWeight: b.buttonWeight || '700',
+            titleWeight: b.titleWeight || '900',
+            buttonWeight: b.buttonWeight || '800',
             imageUrl: b.imageUrl || (linked ? makeBannerDataUrl(linked) : ''),
             paletteIndex: linked ? linked.paletteIndex : 0,
           };
@@ -2119,6 +2410,23 @@
 
     function setHeroSlide(i) { heroIndex = i; updateHeroDom(); }
 
+    let heroSwipeStartX = null;
+    function onHeroTouchStart(e) {
+      heroSwipeStartX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : null;
+    }
+    function onHeroTouchEnd(e) {
+      if (heroSwipeStartX === null) return;
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : null;
+      if (endX !== null) {
+        const diff = endX - heroSwipeStartX;
+        if (Math.abs(diff) > 35) {
+          if (diff < 0) nextHeroSlide();
+          else prevHeroSlide();
+        }
+      }
+      heroSwipeStartX = null;
+    }
+
     function updateHeroDom() {
       const box = document.getElementById('hero-slider-box');
       const featured = getHeroSlides();
@@ -2130,48 +2438,37 @@
     function buildHeroInner(item, total) {
       if (!item) return '';
       const bannerImg = item.imageUrl || makeBannerDataUrl(item);
-      const bm = item.id ? state.bookmarks[item.id] : false;
       const targetAction = item.id ? `navigate('series', { seriesId: '${item.id}' })` : `navigate('archive')`;
       const titleFont = item.titleFont || 'YekanBakh';
-      const titleWeight = item.titleWeight || '800';
-      const buttonWeight = item.buttonWeight || '700';
+      const titleWeight = item.titleWeight || '900';
+      const buttonWeight = item.buttonWeight || '800';
       const linked = item.id ? state.series.find(x => x.id === item.id) : null;
-      const shortDesc = item.synopsis || (linked ? linked.synopsis : '') || '';
+      let shortDesc = String(item.synopsis || '').trim();
+      if (!shortDesc || shortDesc === String(item.titleEn || '').trim() || shortDesc === String(item.titleFa || '').trim()) {
+        shortDesc = (linked && linked.synopsis) ? String(linked.synopsis).trim() : '';
+      }
+      const ctaText = (!item.buttonText || item.buttonText === 'خواندن اثر') ? 'مطالعه کنید' : item.buttonText;
       return `
-        <div class="relative rounded-3xl overflow-hidden border border-white/15 h-56 sm:h-64 md:h-72 w-full shadow-2xl bg-[#120d24]">
-          <img src="${bannerImg}" alt="خواندن و دانلود ${escapeHtml(item.titleFa)} در قهریار" class="absolute inset-y-0 right-0 w-3/4 sm:w-2/3 h-full object-cover object-center" />
-          <div class="absolute inset-0" style="background:linear-gradient(90deg, rgba(16,12,30,0.98) 0%, rgba(18,13,34,0.92) 45%, rgba(28,18,52,0.48) 72%, rgba(28,18,52,0.12) 100%);"></div>
+        <div class="hero-banner-card" ontouchstart="onHeroTouchStart(event)" ontouchend="onHeroTouchEnd(event)">
+          <img src="${bannerImg}" alt="خواندن و دانلود ${escapeHtml(item.titleFa)} در قهریار" class="hero-banner-art" />
+          <div class="hero-banner-grad"></div>
 
-          <button onclick="prevHeroSlide()" aria-label="قبلی" class="absolute top-1/2 -translate-y-1/2 right-2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center border border-white/15 z-20 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-          </button>
-          <button onclick="nextHeroSlide()" aria-label="بعدی" class="absolute top-1/2 -translate-y-1/2 left-2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center border border-white/15 z-20 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
-          </button>
-
-          <div class="relative z-10 h-full flex flex-col justify-between p-4 sm:p-6 pr-10 pl-10">
-            <div class="max-w-[74%] sm:max-w-[58%] space-y-1.5 text-right mr-auto">
-              ${item.titleEn ? `<p class="text-[11px] sm:text-xs text-violet-300/95 font-semibold line-clamp-1" dir="ltr">${escapeHtml(item.titleEn)}</p>` : ''}
-              <h2 onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(titleWeight)};" class="text-base sm:text-2xl text-white drop-shadow cursor-pointer line-clamp-2 leading-snug">${escapeHtml(item.titleFa)}</h2>
-              ${shortDesc ? `<p class="text-[11px] sm:text-xs text-slate-300/90 line-clamp-2 leading-5">${escapeHtml(shortDesc)}</p>` : ''}
-              <div class="flex items-center gap-2 pt-1.5">
-                <button onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(buttonWeight)};" class="py-2 px-5 rounded-full bg-gradient-to-r from-[#7c5cff] to-[#9b5cff] text-white text-xs flex items-center gap-1.5 shadow-lg hover:brightness-110 transition">
-                  <span>${escapeHtml(item.buttonText || 'مطالعه کنید')}</span>
-                  <span>←</span>
-                </button>
-                ${item.id ? `
-                  <button onclick="quickToggleBookmark('${item.id}')" title="افزودن به نشانک‌ها" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white transition">
-                    <svg class="w-4 h-4 ${bm ? 'text-violet-400 fill-violet-400' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
-                  </button>
-                ` : ''}
-              </div>
+          <div class="hero-banner-content">
+            <div class="hero-banner-col">
+              ${item.titleEn ? `<p class="hero-banner-en line-clamp-2" dir="ltr">${escapeHtml(item.titleEn)}</p>` : ''}
+              <h2 onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(titleWeight)};" class="hero-banner-title line-clamp-2">${escapeHtml(item.titleFa)}</h2>
+              ${shortDesc ? `<p class="hero-banner-desc line-clamp-2">${escapeHtml(shortDesc)}</p>` : ''}
+              <button onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(buttonWeight)};" class="hero-banner-cta">
+                <span>${escapeHtml(ctaText)}</span>
+                <span>←</span>
+              </button>
             </div>
+          </div>
 
-            <div class="flex items-center justify-center gap-1.5 pt-1">
-              ${Array.from({ length: total }).map((_, idx) => `
-                <button onclick="setHeroSlide(${idx})" class="h-1.5 rounded-full transition-all ${idx === (heroIndex % total) ? 'w-6 bg-white' : 'w-1.5 bg-white/45'}"></button>
-              `).join('')}
-            </div>
+          <div class="hero-banner-dots">
+            ${Array.from({ length: total }).map((_, idx) => `
+              <button onclick="setHeroSlide(${idx})" aria-label="اسلاید ${idx + 1}" class="hero-dot ${idx === (heroIndex % total) ? 'active' : ''}"></button>
+            `).join('')}
           </div>
         </div>
       `;
@@ -2250,7 +2547,8 @@
       const hb = state.botSettings.homeButtons || {};
       const blueLabel = hb.blueLabel || 'دسترسی سریع‌تر به قسمت‌های جدید';
       const blueUrl = hb.blueUrl || state.botSettings.channelUrl;
-      const accLabel = hb.accentLabel || 'خواندن ناول با حرفه‌ای‌ترین تنظیمات تایپوگرافی';
+      const rawAccLabel = String(hb.accentLabel || '').trim();
+      const accLabel = (!rawAccLabel || rawAccLabel.includes('تایپوگرافی')) ? 'خواندن' : rawAccLabel;
       const accAction = (hb.accentUrl && !String(hb.accentUrl).startsWith('nav:'))
         ? `openExternalTelegram('${escapeHtml(hb.accentUrl)}')`
         : `navigate('novels', { novelTab: 'read' })`;
@@ -4268,7 +4566,7 @@
 
     // Owner Admin State (used ONLY when Telegram ID === 5414578437)
     let ownerAdminTab = 'settings'; // 'settings' | 'works' | 'episodes' | 'vip' | 'members' | 'donations' | 'collab' | 'notifications' | 'tickets'
-    let ownerAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], collabRequests: [], notifications: [], settings: {}, botConfigSummary: {} };
+    let ownerAdminData = { loaded: false, loading: false, error: '', series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], collabRequests: [], notifications: [], settings: {}, botConfigSummary: {} };
     let ownerWorkSearch = '';
     let ownerMemberSearch = '';
     let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
@@ -4293,11 +4591,13 @@
       if (!isOwnerAdmin() || ownerAdminData.loading) return;
       if (ownerAdminData.loaded && !force) return;
       ownerAdminData.loading = true;
+      ownerAdminData.error = '';
       try {
         const data = await ownerAdminApi('/api/admin/overview');
         ownerAdminData = {
           loaded: true,
           loading: false,
+          error: '',
           series: data.series || [],
           episodesBySeries: data.episodesBySeries || {},
           vipUsers: data.vipUsers || [],
@@ -4315,7 +4615,8 @@
         }
       } catch (err) {
         ownerAdminData.loading = false;
-        showToast(err.message || 'خطا در دریافت اطلاعات مدیریت', 'warn');
+        ownerAdminData.error = err.message || 'خطا در دریافت اطلاعات مدیریت';
+        showToast(ownerAdminData.error, 'warn');
       }
       if (currentRoute === 'profile' || currentRoute === 'owner-section') render();
     }
@@ -4511,10 +4812,10 @@
             id: `banner-${idx + 1}`,
             seriesId: s.id,
             title: s.titleFa || '',
-            subtitle: s.titleEn || s.synopsis || '',
+            subtitle: s.synopsis || '',
             badgeText: s.type || 'ویژه قهریار',
-            buttonText: 'خواندن اثر',
-            titleFont: 'Vazirmatn',
+            buttonText: 'مطالعه کنید',
+            titleFont: 'YekanBakh',
             titleWeight: '900',
             buttonWeight: '800',
             imageUrl: '',
@@ -4552,11 +4853,11 @@
                   <div><label class="block text-dim mb-1">برچسب بالای بنر</label><input value="${escapeHtml(b.badgeText || '')}" oninput="ownerBannerDrafts[${idx}].badgeText=this.value" placeholder="پیشنهاد ویژه" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">تیتر اصلی بنر *</label><input value="${escapeHtml(b.title || '')}" oninput="ownerBannerDrafts[${idx}].title=this.value" placeholder="عنوان جذاب بنر..." class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">زیرمتن بنر</label><input value="${escapeHtml(b.subtitle || '')}" oninput="ownerBannerDrafts[${idx}].subtitle=this.value" placeholder="توضیح کوتاه..." class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">متن دکمه بنر</label><input value="${escapeHtml(b.buttonText || 'خواندن اثر')}" oninput="ownerBannerDrafts[${idx}].buttonText=this.value" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">متن دکمه بنر</label><input value="${escapeHtml(b.buttonText || 'مطالعه کنید')}" oninput="ownerBannerDrafts[${idx}].buttonText=this.value" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div>
                     <label class="block text-dim mb-1">فونت تیتر بنر</label>
                     <select onchange="ownerBannerDrafts[${idx}].titleFont=this.value" class="w-full input-box rounded-xl px-3 py-2">
-                      ${[['Vazirmatn', 'وزیرمتن (Vazirmatn)'], ['YekanBakh', 'یکان بخ (YekanBakh)'], ['Tahoma, sans-serif', 'تاهوما']].map(([f, lbl]) => `<option value="${f}" ${(b.titleFont||'Vazirmatn')===f?'selected':''}>${lbl}</option>`).join('')}
+                      ${[['YekanBakh', 'یکان بخ (YekanBakh)'], ['Vazirmatn', 'وزیرمتن (Vazirmatn)'], ['Tahoma, sans-serif', 'تاهوما']].map(([f, lbl]) => `<option value="${f}" ${(b.titleFont||'YekanBakh')===f?'selected':''}>${lbl}</option>`).join('')}
                     </select>
                   </div>
                   <div>
@@ -4591,10 +4892,10 @@
         id: 'banner-' + Date.now().toString(36),
         seriesId: firstSeries ? firstSeries.id : '',
         title: firstSeries ? firstSeries.titleFa : 'عنوان بنر جدید',
-        subtitle: '',
+        subtitle: firstSeries ? (firstSeries.synopsis || '') : '',
         badgeText: 'ویژه قهریار',
-        buttonText: 'خواندن اثر',
-        titleFont: 'Vazirmatn',
+        buttonText: 'مطالعه کنید',
+        titleFont: 'YekanBakh',
         titleWeight: '900',
         buttonWeight: '800',
         imageUrl: '',
@@ -4655,7 +4956,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div><label class="block text-dim mb-1">متن دکمه آبی</label><input id="hs-blue-lbl" value="${escapeHtml(hb.blueLabel || 'کانال تلگرام قهریار')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">لینک دکمه آبی</label><input id="hs-blue-url" dir="ltr" value="${escapeHtml(hb.blueUrl || state.botSettings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                <div><label class="block text-dim mb-1">متن دکمه رنگی</label><input id="hs-acc-lbl" value="${escapeHtml(hb.accentLabel || 'مشاهده وب‌ناول‌های رایگان')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">متن دکمه رنگی</label><input id="hs-acc-lbl" value="${escapeHtml(hb.accentLabel || 'خواندن')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">مسیر / لینک دکمه رنگی</label><input id="hs-acc-url" dir="ltr" value="${escapeHtml(hb.accentUrl || 'nav:novels')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
               </div>
             </div>
@@ -4694,16 +4995,20 @@
       finally { setActionLoading(false); }
     }
 
-    let ownerGalleryState = { loaded: false, loading: false, folderTab: 'admins', items: [] };
+    let ownerGalleryState = { loaded: false, loading: false, error: '', folderTab: 'admins', items: [] };
     async function loadOwnerGallery(force = false) {
       if (!isOwnerAdmin() || ownerGalleryState.loading) return;
       if (ownerGalleryState.loaded && !force) return;
       ownerGalleryState.loading = true;
+      ownerGalleryState.error = '';
       try {
         const res = await ownerAdminApi('/api/admin/gallery');
         ownerGalleryState.items = res.items || [];
         ownerGalleryState.loaded = true;
-      } catch (err) { showToast(err.message || 'خطا در دریافت گالری', 'warn'); }
+      } catch (err) {
+        ownerGalleryState.error = err.message || 'خطا در دریافت گالری';
+        showToast(ownerGalleryState.error, 'warn');
+      }
       finally {
         ownerGalleryState.loading = false;
         render();
@@ -4737,7 +5042,10 @@
       finally { setActionLoading(false); }
     }
     function renderOwnerGallerySection() {
-      if (!ownerGalleryState.loaded && !ownerGalleryState.loading) loadOwnerGallery(false);
+      if (!ownerGalleryState.loaded && !ownerGalleryState.loading && !ownerGalleryState.error) loadOwnerGallery(false);
+      if (ownerGalleryState.error && !ownerGalleryState.loaded) {
+        return `<div class="p-6 text-center space-y-3"><div class="text-xs font-bold text-rose-300">${escapeHtml(ownerGalleryState.error)}</div><button type="button" onclick="loadOwnerGallery(true)" class="px-4 py-2 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button></div>`;
+      }
       const tab = ownerGalleryState.folderTab || 'admins';
       const items = (ownerGalleryState.items || []).filter(x => (x.folderType || 'admins') === tab);
       const grouped = new Map();
@@ -5230,10 +5538,21 @@
 
     function renderOwnerAdminPanel(standalone = false) {
       if (!isOwnerAdmin()) return '';
-      if (!ownerAdminData.loaded && !ownerAdminData.loading) {
+      if (standalone && ownerAdminTab === 'gallery') {
+        return `<section id="owner-admin-panel" class="surface rounded-2xl p-4 sm:p-5 space-y-4 border border-violet-400/25 shadow-xl">${renderOwnerGallerySection()}</section>`;
+      }
+      if (!ownerAdminData.loaded && !ownerAdminData.loading && !ownerAdminData.error) {
         loadOwnerAdminOverview(false);
       }
       if (!ownerAdminData.loaded) {
+        if (ownerAdminData.error) {
+          return `
+            <section id="owner-admin-panel" class="surface rounded-2xl p-6 text-center space-y-3 border border-rose-500/35">
+              <div class="text-xs font-bold text-rose-300">${escapeHtml(ownerAdminData.error)}</div>
+              <button onclick="loadOwnerAdminOverview(true)" class="px-4 py-2 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
+            </section>
+          `;
+        }
         return `
           <section id="owner-admin-panel" class="surface rounded-2xl p-6 text-center space-y-2 border border-violet-400/30">
             <div class="w-7 h-7 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
@@ -5949,7 +6268,7 @@
           ${owner ? (() => {
             const pWorks = ownerAdminData.loaded ? ownerAdminData.series.filter(s => s.approvalStatus === 'pending').length : 0;
             const pCollab = ownerAdminData.loaded ? (ownerAdminData.collabRequests || []).filter(c => c.status === 'در انتظار تایید').length : 0;
-            if (!ownerAdminData.loaded && !ownerAdminData.loading) loadOwnerAdminOverview(false);
+            if (!ownerAdminData.loaded && !ownerAdminData.loading && !ownerAdminData.error) loadOwnerAdminOverview(false);
             const ownerRows = [
               ['approve-works', 'تایید آثار ناشران', 'بررسی، تایید یا رد آثار ارسالی ادمین کانال‌ها', pWorks ? `${toFaNum(pWorks)} منتظر ←` : 'بررسی ←', 'bg-amber-500/20 text-amber-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/>'],
               ['works', 'مدیریت آثار', 'افزودن، ویرایش، وضعیت نمایش و پست کانال', `${toFaNum(state.series.length)} اثر ←`, 'bg-violet-500/20 text-violet-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>'],
