@@ -13,6 +13,7 @@
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
   <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -120,16 +121,21 @@
       --novel-font-variant: normal;
     }
 
-    html { scroll-behavior: smooth; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; }
+    html { scroll-behavior: smooth; font-family: 'Yekan Bakh', Tahoma, Arial, sans-serif; font-synthesis: none; }
     body {
       margin: 0;
       min-height: 100vh;
       background-color: var(--bg-base);
       color: var(--text-main);
-      font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+      font-family: 'Yekan Bakh', Tahoma, Arial, sans-serif;
+      font-weight: 400;
+      font-synthesis: none;
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
+    .font-medium, .font-semibold { font-weight: 400 !important; }
+    .font-bold, .font-extrabold { font-weight: 900 !important; }
+    .font-black { font-weight: 950 !important; }
 
     .qahryar-logo-img { filter: none; }
     [data-theme="light"] .qahryar-logo-img { filter: invert(1); }
@@ -3255,7 +3261,7 @@
       const tgUser = getCurrentTgUser();
       const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'کاربر قهریار';
       const tgHandle = tgUser.username ? '@' + String(tgUser.username).replace(/^@/, '') : '';
-      const pubName = s.publisherName || 'تیم ترجمه قهریار';
+      const pubName = s.publisherName || 'Qahryar | قَهریار';
       const pubHandle = String(s.publisherChannel || s.publisherUsername || '').replace(/^@/, '');
       const pubInitial = pubName.slice(0, 1);
 
@@ -6269,10 +6275,10 @@
               <p class="text-xs text-muted mt-0.5" dir="ltr">${u.username ? '@' + escapeHtml(u.username) + ' • ' : ''}ID: ${escapeHtml(u.id)}</p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${owner ? 'bg-violet-500/25 border border-violet-400/45 text-violet-200' : (chAdmin ? 'bg-sky-500/25 border border-sky-400/40 text-sky-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted'))}">
-                ${owner ? 'مالک و مدیر کل (VIP دائمی)' : (chAdmin ? 'ادمین کانال / ناشر همکار' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی'))}
-              </span>
-              ${owner ? `<button onclick="openOwnerDonationQuick()" class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-extrabold">ثبت دونیت با آیدی عددی</button>` : ''}
+              ${owner
+                ? `<span title="مالک و مدیر کل" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-300 text-lg shadow-sm">👑</span>`
+                : `<span class="px-3 py-1 rounded-full text-xs font-extrabold ${chAdmin ? 'bg-sky-500/25 border border-sky-400/40 text-sky-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted')}">${chAdmin ? 'ادمین کانال / ناشر همکار' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی')}</span>`
+              }
             </div>
           </section>
 
@@ -6280,7 +6286,7 @@
           ${renderAccountLevelCard(false)}
 
           <!-- Telegram-Style Info Group 1: Membership & Subscription -->
-          <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
+          ${owner ? '' : `<section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
             <div class="p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
@@ -6310,7 +6316,7 @@
                 <button onclick="openVipGateModal('خرید اشتراک ویژه قهریار')" class="px-3.5 py-1.5 rounded-full btn-accent text-xs font-extrabold shrink-0">خرید اشتراک</button>
               `}
             </div>
-          </section>
+          </section>`}
 
           <!-- Telegram-Settings Style User Menu Group -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
@@ -6359,7 +6365,7 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">دونیت‌ها (حمایت مالی)</div>
+                  <div class="font-extrabold">دونیت‌ها و حمایت‌ها</div>
                   <div class="text-[11px] text-dim mt-0.5">حمایت از تیم ترجمه و ارتقای سطح</div>
                 </div>
               </div>

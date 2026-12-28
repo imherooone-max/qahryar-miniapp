@@ -85,7 +85,7 @@ function getSeedCollectionMap(col) {
           views: clampedViews,
           approvalStatus: s.approvalStatus || 'approved',
           publisherId: s.publisherId || OWNER_TELEGRAM_ID,
-          publisherName: s.publisherName || 'تیم ترجمه قهریار',
+          publisherName: s.publisherName || 'Qahryar | قَهریار',
           publisherChannel: s.publisherChannel || 'کانال رسمی استودیو قهریار',
           publisherUsername: s.publisherUsername || 'Qahryar',
           reactions: { ...ZERO_REACTIONS },
@@ -911,7 +911,7 @@ async function ensureSeeded() {
               views: clampedViews,
               approvalStatus: s.approvalStatus || 'approved',
               publisherId: s.publisherId || OWNER_TELEGRAM_ID,
-              publisherName: s.publisherName || 'تیم ترجمه قهریار',
+              publisherName: s.publisherName || 'Qahryar | قَهریار',
               publisherChannel: s.publisherChannel || 'کانال رسمی استودیو قهریار',
               publisherUsername: s.publisherUsername || 'Qahryar',
               reactions: { ...ZERO_REACTIONS },
@@ -941,7 +941,7 @@ async function ensureSeeded() {
                 : fallbackViews[idx % fallbackViews.length];
             }
             if (!next.publisherId) next.publisherId = OWNER_TELEGRAM_ID;
-            if (!next.publisherName) next.publisherName = 'تیم ترجمه قهریار';
+            if (!next.publisherName) next.publisherName = 'Qahryar | قَهریار';
             if (!next.approvalStatus) next.approvalStatus = 'approved';
             writes.push({ type: 'set', col: 'series', id: doc.id, data: next });
           });
@@ -1001,7 +1001,7 @@ async function getCatalogSnapshot() {
         const { customCover: _omit, ...light } = s;
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
-        light.publisherName = s.publisherName || 'تیم ترجمه قهریار';
+        light.publisherName = s.publisherName || 'Qahryar | قَهریار';
         light.publisherChannel = s.publisherChannel || '';
         light.publisherUsername = s.publisherUsername || '';
         light.reactions = normalizeReactions(s.reactions);
@@ -1440,7 +1440,7 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
   const titleFa = escapeTelegramHtml(s.titleFa || seriesId);
   const typeLabel = escapeTelegramHtml(s.type || 'مانهوا');
   const statusLabel = escapeTelegramHtml(s.status || 'در حال انتشار');
-  const publisherName = escapeTelegramHtml(s.publisherName || 'تیم ترجمه قهریار');
+  const publisherName = escapeTelegramHtml(s.publisherName || 'Qahryar | قَهریار');
   const rawSyn = String(s.synopsis || '').trim();
   const shortSyn = escapeTelegramHtml(rawSyn.length > 260 ? rawSyn.slice(0, 257) + '...' : rawSyn);
   const epLine = latestEpisode
@@ -1678,9 +1678,17 @@ async function handleRequest(req, res) {
           botDownloadUrl: ep.botDownloadUrl,
         }));
         const cmts = cat.commentsBySeries.get(s.id) || [];
+        const totalChapters = eps.reduce((sum, ep) => {
+          const cc = Number(ep.chapter_count);
+          if (Number.isFinite(cc) && cc > 0) return sum + cc;
+          const rs = Number(ep.range_start ?? ep.batchFrom);
+          const re = Number(ep.range_end ?? ep.batchTo);
+          if (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) return sum + (re - rs + 1);
+          return sum + 1;
+        }, 0);
         return {
           ...s,
-          episodeCount: eps.length,
+          episodeCount: totalChapters,
           latestChapters: latest3,
           commentCount: cmts.length,
         };
@@ -2180,6 +2188,39 @@ async function handleRequest(req, res) {
       return sendJson(req, res, 200, { ok: true, comment: doc });
     }
 
+    const cmtMatch = pathname.match(/^\/api\/comments\/([^/]+)$/);
+    if ((req.method === 'PUT' || req.method === 'DELETE') && cmtMatch) {
+      const cmtId = cleanId(decodeURIComponent(cmtMatch[1]), 'c');
+      const existing = await fsGetDoc('comments', cmtId);
+      if (!existing || !existing.data) return sendJson(req, res, 404, { error: 'دیدگاه یافت نشد.' });
+      const body = req.method === 'PUT' ? await readJsonBody(req) : {};
+      const botCfg = await getTelegramBotConfig();
+      const caller = resolveTelegramIdentity(query, body, req.headers, botCfg.token);
+      if (!caller.tgId) return sendJson(req, res, 401, { error: 'احراز هویت الزامی است.' });
+      const profile = await ensureAndFetchUserProfile(caller);
+      const isOwnerOrAdmin = caller.tgId === OWNER_TELEGRAM_ID || (profile && (profile.role === 'owner' || profile.role === 'admin'));
+      const isAuthor = String(existing.data.userId || existing.data.ownerId) === String(caller.tgId);
+      if (!isOwnerOrAdmin && !isAuthor) {
+        return sendJson(req, res, 403, { error: 'شما اجازه ویرایش یا حذف این دیدگاه را ندارید.' });
+      }
+      if (req.method === 'DELETE') {
+        await fsDeleteDoc('comments', cmtId);
+        invalidateCatalogCache();
+        return sendJson(req, res, 200, { ok: true, id: cmtId });
+      }
+      const nextText = cleanStr(body.text, 1000);
+      if (!nextText) return sendJson(req, res, 400, { error: 'متن دیدگاه خالی است.' });
+      const updated = {
+        ...existing.data,
+        text: nextText,
+        spoiler: body.spoiler !== undefined ? Boolean(body.spoiler) : Boolean(existing.data.spoiler),
+        editedAt: new Date().toISOString(),
+      };
+      await fsSetDoc('comments', cmtId, updated);
+      invalidateCatalogCache();
+      return sendJson(req, res, 200, { ok: true, comment: updated });
+    }
+
     if (req.method === 'POST' && pathname === '/api/tickets') {
       const body = await readJsonBody(req);
       const botCfg = await getTelegramBotConfig();
@@ -2580,7 +2621,7 @@ async function handleRequest(req, res) {
             id: d.id,
             approvalStatus: d.data.approvalStatus || 'approved',
             publisherId: d.data.publisherId || OWNER_TELEGRAM_ID,
-            publisherName: d.data.publisherName || 'تیم ترجمه قهریار',
+            publisherName: d.data.publisherName || 'Qahryar | قَهریار',
             publisherChannel: d.data.publisherChannel || '',
             publisherUsername: d.data.publisherUsername || '',
             ...rest,
@@ -2694,7 +2735,7 @@ async function handleRequest(req, res) {
           reactions: normalizeReactions(oldData.reactions),
           synopsis: cleanStr(b.synopsis, 3000),
           publisherId: cleanStr(b.publisherId || oldData.publisherId || OWNER_TELEGRAM_ID, 80),
-          publisherName: cleanStr(b.publisherName || oldData.publisherName || 'تیم ترجمه قهریار', 100),
+          publisherName: cleanStr(b.publisherName || oldData.publisherName || 'Qahryar | قَهریار', 100),
           publisherChannel: cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'کانال رسمی استودیو قهریار', 120),
           publisherUsername: cleanStr(b.publisherUsername ?? oldData.publisherUsername ?? 'Qahryar', 64).replace(/^@/, ''),
           publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || new Date().toISOString(), 40),
@@ -2805,6 +2846,20 @@ async function handleRequest(req, res) {
         return sendJson(req, res, 200, { ok: true });
       }
 
+      const checkEpisodeOverlap = async (seriesId, rStart, rEnd, excludeId = '') => {
+        const cat = await getCatalog(true);
+        const existing = cat.episodesBySeries.get(seriesId) || [];
+        for (const ep of existing) {
+          if (excludeId && ep.id === excludeId) continue;
+          const es = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
+          const ee = Number(ep.range_end ?? ep.batchTo ?? ep.num);
+          if (Number.isFinite(es) && Number.isFinite(ee) && Math.max(rStart, es) <= Math.min(rEnd, ee)) {
+            return ep;
+          }
+        }
+        return null;
+      };
+
       if (req.method === 'POST' && pathname === '/api/admin/episodes/batch') {
         const b = await readJsonBody(req);
         const seriesId = cleanId(b.seriesId, 'work');
@@ -2814,15 +2869,25 @@ async function handleRequest(req, res) {
         if (!botDownloadUrl) {
           return sendJson(req, res, 400, { error: 'لینک دانلود / ربات الزامی است.' });
         }
-        const rawBtnText = cleanStr(b.buttonText || b.batchLabel || '', 120);
-        const hasRange = Number.isFinite(Number(b.fromNum)) && Number.isFinite(Number(b.toNum)) && Number(b.fromNum) >= 1;
-        const fromNum = hasRange ? Math.floor(Number(b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
-        const toNum = hasRange ? Math.floor(Number(b.toNum)) : fromNum;
+        const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
+        const hasRange = Number.isFinite(Number(b.range_start ?? b.fromNum)) && Number.isFinite(Number(b.range_end ?? b.toNum)) && Number(b.range_start ?? b.fromNum) >= 1;
+        const fromNum = hasRange ? Math.floor(Number(b.range_start ?? b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
+        const toNum = hasRange ? Math.floor(Number(b.range_end ?? b.toNum)) : fromNum;
+        if (fromNum > toNum) {
+          return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
+        }
+        const overlap = await checkEpisodeOverlap(seriesId, fromNum, toNum, cleanStr(b.id || '', 120));
+        if (overlap) {
+          return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
+        }
         const batchLabel = rawBtnText || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`);
+        const entryType = fromNum === toNum ? 'single' : 'range';
+        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (toNum - fromNum + 1);
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
+        const earlyAccessUntil = b.earlyAccess ? new Date(Date.now() + 4 * 3600 * 1000).toISOString() : cleanStr(b.earlyAccessUntil || '', 40);
         const batchGroupId = `BG-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
         const id = `${seriesId}-btn-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
         const epDoc = {
@@ -2830,9 +2895,15 @@ async function handleRequest(req, res) {
           seriesId,
           num: fromNum,
           isBatch: true,
+          display_title: batchLabel,
+          entry_type: entryType,
+          range_start: fromNum,
+          range_end: toNum,
+          chapter_count: chapterCount,
           title: batchLabel,
           date: dateLabel,
           publishedAt,
+          earlyAccessUntil,
           batchGroupId,
           batchFrom: fromNum,
           batchTo: toNum,
@@ -2858,25 +2929,44 @@ async function handleRequest(req, res) {
             type: 'chapter',
           });
         }
-        return sendJson(req, res, 200, { ok: true, count: 1, episodes: [{ id, num: fromNum, title: batchLabel }] });
+        return sendJson(req, res, 200, { ok: true, count: 1, episodes: [{ id, num: fromNum, title: batchLabel, display_title: batchLabel, chapter_count: chapterCount }] });
       }
 
       if (req.method === 'POST' && pathname === '/api/admin/episodes') {
         const b = await readJsonBody(req);
         const seriesId = cleanId(b.seriesId, 'work');
         const num = Number(b.num) || 1;
+        const rangeStart = Number.isFinite(Number(b.range_start)) ? Number(b.range_start) : num;
+        const rangeEnd = Number.isFinite(Number(b.range_end)) ? Number(b.range_end) : rangeStart;
+        if (rangeStart > rangeEnd) {
+          return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
+        }
         const id = b.id ? cleanId(b.id, 'ep') : `${seriesId}-ch-${String(num).replace('.', '_')}-${crypto.randomBytes(2).toString('hex')}`;
+        const overlap = await checkEpisodeOverlap(seriesId, rangeStart, rangeEnd, b.id ? id : '');
+        if (overlap) {
+          return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
+        }
+        const displayTitle = cleanStr(b.display_title || b.title || `قسمت ${num}`, 160);
+        const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
+        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
         const isFreeNovel = Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
+        const earlyAccessUntil = b.earlyAccess ? new Date(Date.now() + 4 * 3600 * 1000).toISOString() : cleanStr(b.earlyAccessUntil || '', 40);
         const epDoc = {
           id,
           seriesId,
           num,
-          title: cleanStr(b.title || `قسمت ${num}`, 160),
+          display_title: displayTitle,
+          entry_type: entryType,
+          range_start: rangeStart,
+          range_end: rangeEnd,
+          chapter_count: chapterCount,
+          title: displayTitle,
           date: cleanStr(b.date || 'امروز', 40),
           publishedAt,
+          earlyAccessUntil,
           likes: Number(b.likes) || 0,
           botDownloadUrl: cleanStr(b.botDownloadUrl, 500),
           isFreeNovel,
@@ -3300,6 +3390,64 @@ async function handleRequest(req, res) {
         await fsDeleteDoc('notifications', id);
         invalidateNotificationsCache();
         return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'DELETE' && pathname === '/api/admin/notifications') {
+        const allN = await fsListCollection('notifications');
+        await Promise.all(allN.map(n => fsDeleteDoc('notifications', n.id)));
+        invalidateNotificationsCache();
+        return sendJson(req, res, 200, { ok: true, deleted: allN.length });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/bot/test') {
+        const cfg = await getTelegramBotConfig();
+        if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
+        const result = await sendTelegramBotMessage({
+          chatId: OWNER_TELEGRAM_ID,
+          title: 'پیام تستی ربات قهریار',
+          message: 'اتصال ربات تلگرام به سرور و پنل مدیریت با موفقیت برقرار است ✅',
+        });
+        return sendJson(req, res, result.ok ? 200 : 502, result);
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/bot/check-channel') {
+        const b = await readJsonBody(req);
+        const rawTarget = cleanStr(b.channel || '', 120);
+        if (!rawTarget) return sendJson(req, res, 400, { error: 'یوزرنیم یا آیدی کانال الزامی است.' });
+        const cfg = await getTelegramBotConfig();
+        if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
+        const chatTarget = rawTarget.startsWith('@') || /^-?\d+$/.test(rawTarget) ? rawTarget : `@${rawTarget}`;
+        try {
+          const chatRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`);
+          const chatData = await chatRes.json();
+          if (!chatData.ok) return sendJson(req, res, 400, { error: chatData.description || 'کانال یافت نشد.' });
+          const meRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getMe`);
+          const meData = await meRes.json();
+          const botId = meData.ok && meData.result ? meData.result.id : null;
+          let isAdmin = false;
+          if (botId) {
+            const memRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`);
+            const memData = await memRes.json();
+            isAdmin = memData.ok && memData.result && ['administrator', 'creator'].includes(memData.result.status);
+          }
+          const chDoc = {
+            id: String(chatData.result.id),
+            chatId: String(chatData.result.id),
+            title: chatData.result.title || chatTarget,
+            username: chatData.result.username || '',
+            isAdmin,
+            updatedAt: new Date().toISOString(),
+          };
+          if (isAdmin) await fsSetDoc('botChannels', chDoc.id, chDoc);
+          return sendJson(req, res, 200, { ok: true, channel: chDoc });
+        } catch (err) {
+          return sendJson(req, res, 502, { error: err.message || 'خطا در ارتباط با تلگرام' });
+        }
+      }
+
+      if (req.method === 'GET' && pathname === '/api/admin/bot/channels') {
+        const list = await fsListCollection('botChannels');
+        return sendJson(req, res, 200, { ok: true, channels: list.map(d => d.data) });
       }
 
       if (req.method === 'PUT' && pathname === '/api/admin/bot-config') {
