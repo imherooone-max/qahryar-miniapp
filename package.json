@@ -1,0 +1,11 @@
+{
+  "name": "qahryar-miniapp-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Qahryar Telegram Mini App backend and Admin CMS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

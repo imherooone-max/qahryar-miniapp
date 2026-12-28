@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "Series": {
+      "title": "Series",
+      "description": "Manhwa, Manhua, Manga, or Web Novel entry in Qahryar catalog",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "titleFa": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "type": { "type": "string", "enum": ["مانهوا", "مانها", "مانگا", "وب‌ناول"] },
+        "status": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["all", "vip", "admin"] },
+        "onlineReaderEnabled": { "type": "boolean" },
+        "uploadBotUrl": { "type": "string" },
+        "year": { "type": "number" },
+        "author": { "type": "string" },
+        "artist": { "type": "string" },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "views": { "type": "number" },
+        "customCover": { "type": "string" },
+        "paletteIndex": { "type": "number" },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "hashtags": { "type": "array", "items": { "type": "string" } },
+        "reactions": { "type": "object" },
+        "synopsis": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleFa", "type", "visibility"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Episode metadata and web-novel text for a series",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "num": { "type": "number" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "likes": { "type": "number" },
+        "botDownloadUrl": { "type": "string" },
+        "isFreeNovel": { "type": "boolean" },
+        "pagesCount": { "type": "number" },
+        "content": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "seriesId", "num", "title"]
+    },
+    "EpisodePages": {
+      "title": "EpisodePages",
+      "description": "VIP-gated comic page image URLs for an episode",
+      "type": "object",
+      "properties": {
+        "episodeId": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "pages": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["episodeId", "seriesId", "pages"]
+    },
+    "VipUser": {
+      "title": "VipUser",
+      "description": "Admin-defined VIP user access and expiration record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "telegramId": { "type": "string" },
+        "username": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "telegramId", "expiresAt", "active"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Community comment on a series",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "seriesId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "text": { "type": "string" },
+        "spoiler": { "type": "boolean" },
+        "date": { "type": "string" },
+        "likes": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "seriesId", "userId", "userName", "text", "ownerId"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "User request or bug report submitted from Mini App",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string" },
+        "date": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "title", "status", "ownerId"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "User support donation log entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "amountLabel": { "type": "string" },
+        "note": { "type": "string" },
+        "date": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "amountLabel", "ownerId"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Telegram reader bookmarks, read episodes, history, and reactions",
+      "type": "object",
+      "properties": {
+        "telegramId": { "type": "string" },
+        "firstName": { "type": "string" },
+        "username": { "type": "string" },
+        "bookmarks": { "type": "object" },
+        "readChapters": { "type": "object" },
+        "history": { "type": "array", "items": { "type": "object" } },
+        "userReactions": { "type": "object" },
+        "userRatings": { "type": "object" },
+        "likedComments": { "type": "object" },
+        "likedChapters": { "type": "object" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["telegramId", "ownerId"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global bot URLs, admin Telegram handle, and channel links",
+      "type": "object",
+      "properties": {
+        "mainBotUrl": { "type": "string" },
+        "uploadBotUrl": { "type": "string" },
+        "adminTelegramId": { "type": "string" },
+        "channelUrl": { "type": "string" },
+        "vipNotice": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mainBotUrl", "uploadBotUrl", "adminTelegramId", "channelUrl"]
+    }
+  },
+  "firestore": {
+    "/series/{seriesId}": {
+      "schema": { "$ref": "#/entities/Series" },
+      "description": "Series catalog entries"
+    },
+    "/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Series episodes metadata and free web-novel content"
+    },
+    "/episodePages/{episodeId}": {
+      "schema": { "$ref": "#/entities/EpisodePages" },
+      "description": "VIP-gated comic page image arrays"
+    },
+    "/vipUsers/{vipId}": {
+      "schema": { "$ref": "#/entities/VipUser" },
+      "description": "Admin-managed VIP access records"
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Series reader comments"
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/Ticket" },
+      "description": "User requests and bug reports"
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "User donation records"
+    },
+    "/userProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user synced bookmarks, reading history, and reactions"
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global application settings"
+    }
+  }
+}

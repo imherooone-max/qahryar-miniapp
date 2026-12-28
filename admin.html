@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قهریار | پنل مدیریت و ویرایش پایگاه داده</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --surface-2: #19202e;
+      --border: #252f42;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --accent: #38bdf8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .user-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.1); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.38);
+      color: #6ee7b7;
+    }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    /* Auth Gate */
+    .auth-box {
+      max-width: 460px;
+      margin: 72px auto;
+      padding: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      text-align: center;
+    }
+    .auth-box h2 { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+    .auth-box p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .alert {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      margin-top: 14px;
+      text-align: right;
+      border: 1px solid transparent;
+    }
+    .alert-err { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .alert-info { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.3); color: #bae6fd; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: rgba(139, 92, 246, 0.18);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Layout cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 15px; font-weight: 800; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 22px; font-weight: 900; margin-top: 4px; }
+
+    /* Form grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 13px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    /* Table / List */
+    .list-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .item-main { flex: 1; min-width: 220px; }
+    .item-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+    }
+    .badge-all { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .badge-vip { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge-admin { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .badge-sky { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .item-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: none;
+    }
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .split-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">ق</div>
+        <div>
+          <h1>پنل مدیریت قهریار</h1>
+          <p>مدیریت متمرکز آثار، قسمت‌ها، کاربران VIP و تنظیمات مینی‌اپ تلگرام</p>
+        </div>
+      </div>
+      <div class="user-actions">
+        <span id="conn-badge" class="pill">در حال بررسی نشست...</span>
+        <span id="admin-email-pill" class="pill hidden"></span>
+        <button id="btn-refresh-all" class="btn btn-sm hidden" type="button">بروزرسانی داده‌ها</button>
+        <button id="btn-signout" class="btn btn-sm btn-danger hidden" type="button">خروج</button>
+      </div>
+    </header>
+
+    <section id="auth-gate" class="auth-box">
+      <h2>ورود مدیر کل</h2>
+      <p>برای ویرایش اطلاعات آثار، قسمت‌ها، اشتراک‌های ویژه و همگام‌سازی زنده برای همه کاربران تلگرام، با حساب گوگل مدیریت وارد شوید.</p>
+      <button id="btn-google-login" class="btn btn-primary" type="button" style="width:100%;">
+        ورود با حساب گوگل مدیر
+      </button>
+      <div id="iframe-hint" class="alert alert-info hidden">
+        اگر در پیش‌نمایش پنجره ورود مسدود شد، صفحه مدیریت را در یک تب جدید باز کنید:
+        <div style="margin-top:8px;">
+          <a id="open-new-tab-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm">باز کردن پنل در تب جدید</a>
+        </div>
+      </div>
+      <div id="auth-error" class="alert alert-err hidden"></div>
+    </section>
+
+    <main id="admin-app" class="hidden">
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <nav class="tabs" id="tabs-nav">
+        <button class="tab-btn active" data-tab="series" type="button">آثار و دسته‌بندی</button>
+        <button class="tab-btn" data-tab="episodes" type="button">قسمت‌ها و لینک ربات / ریدر</button>
+        <button class="tab-btn" data-tab="vip" type="button">کاربران VIP</button>
+        <button class="tab-btn" data-tab="tickets" type="button">تیکت‌ها و دونیت‌ها</button>
+        <button class="tab-btn" data-tab="comments" type="button">دیدگاه‌ها</button>
+        <button class="tab-btn" data-tab="settings" type="button">تنظیمات ربات و ادمین</button>
+      </nav>
+
+      <!-- TAB 1: SERIES -->
+      <section id="tab-series" class="tab-panel">
+        <div class="split-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title" id="series-form-title">افزودن اثر جدید</div>
+              <button class="btn btn-sm" id="btn-series-reset" type="button">اثر جدید / پاک کردن فرم</button>
+            </div>
+            <form id="series-form" class="form-grid">
+              <input type="hidden" id="sf-id" />
+              <div class="field">
+                <label>عنوان فارسی *</label>
+                <input id="sf-titleFa" required placeholder="مثال: ظهور امپراطور جادو" />
+              </div>
+              <div class="field">
+                <label>عنوان انگلیسی</label>
+                <input id="sf-titleEn" placeholder="Rise of Myriad Magic Emperor" dir="ltr" />
+              </div>
+              <div class="field">
+                <label>نوع اثر *</label>
+                <select id="sf-type">
+                  <option value="مانهوا">مانهوا</option>
+                  <option value="مانها">مانها</option>
+                  <option value="مانگا">مانگا</option>
+                  <option value="وب‌ناول">وب‌ناول</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>وضعیت نمایش (دسترسی) *</label>
+                <select id="sf-visibility">
+                  <option value="all">همه کاربران (عمومی)</option>
+                  <option value="vip">فقط کاربران VIP</option>
+                  <option value="admin">فقط ادمین (پیش‌نویس)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>وضعیت انتشار</label>
+                <select id="sf-status">
+                  <option value="در حال انتشار">در حال انتشار</option>
+                  <option value="پایان یافته">پایان یافته</option>
+                  <option value="توقف موقت">توقف موقت</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>سال انتشار</label>
+                <input id="sf-year" type="number" value="2025" />
+              </div>
+              <div class="field">
+                <label>نویسنده</label>
+                <input id="sf-author" placeholder="نام نویسنده" />
+              </div>
+              <div class="field">
+                <label>طراح</label>
+                <input id="sf-artist" placeholder="نام طراح" />
+              </div>
+              <div class="field full">
+                <label>ژانرها (با ویرگول جدا کنید)</label>
+                <input id="sf-genres" placeholder="اکشن، فانتزی، ماجراجویی" />
+              </div>
+              <div class="field full">
+                <label>هشتگ‌ها (با ویرگول جدا کنید)</label>
+                <input id="sf-hashtags" placeholder="تناسخ، سیستم، امپراطور" />
+              </div>
+              <div class="field full">
+                <label>لینک اختصاصی ربات آپلودر اثر (اختیاری)</label>
+                <input id="sf-uploadBotUrl" placeholder="https://t.me/PhonoFileBot?start=..." dir="ltr" />
+              </div>
+              <div class="field full">
+                <label>آدرس تصویر کاور (URL یا Base64)</label>
+                <input id="sf-customCover" placeholder="https://..." dir="ltr" />
+              </div>
+              <div class="field full">
+                <label>خلاصه داستان</label>
+                <textarea id="sf-synopsis" rows="3" placeholder="توضیحات معرفی اثر..."></textarea>
+              </div>
+              <div class="field full">
+                <label class="checkbox-row">
+                  <input id="sf-onlineReaderEnabled" type="checkbox" checked />
+                  ریدر آنلاین برای این اثر فعال باشد (در مانهوا/مانها/مانگا برای VIP و در وب‌ناول رایگان)
+                </label>
+              </div>
+              <div class="field full" style="flex-direction:row; gap:10px; margin-top:4px;">
+                <button class="btn btn-primary" type="submit">ذخیره اثر در دیتابیس</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">فهرست آثار (<span id="series-count">0</span>)</div>
+              <input id="series-search" placeholder="جستجوی نام اثر..." style="padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); font-size:12px;" />
+            </div>
+            <div id="series-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EPISODES -->
+      <section id="tab-episodes" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">انتخاب اثر برای مدیریت قسمت‌ها</div>
+            <select id="ep-series-select" style="min-width:260px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); font-size:13px;"></select>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title" id="ep-form-title">افزودن / ویرایش قسمت</div>
+              <button class="btn btn-sm" id="btn-ep-reset" type="button">قسمت جدید</button>
+            </div>
+            <form id="ep-form" class="form-grid">
+              <input type="hidden" id="ef-id" />
+              <div class="field">
+                <label>شماره قسمت *</label>
+                <input id="ef-num" type="number" step="0.1" required value="1" />
+              </div>
+              <div class="field">
+                <label>تاریخ انتشار</label>
+                <input id="ef-date" value="۱۴۰۳/۱۰/۰۷" />
+              </div>
+              <div class="field full">
+                <label>عنوان قسمت *</label>
+                <input id="ef-title" required placeholder="شروع مسیر جاودانگی" />
+              </div>
+              <div class="field full">
+                <label>لینک دانلود مستقیم از ربات (برای همه کاربران)</label>
+                <input id="ef-botDownloadUrl" placeholder="https://t.me/PhonoFileBot?start=ep1" dir="ltr" />
+              </div>
+              <div class="field full" id="ef-pages-wrap">
+                <label>لینک تصاویر صفحات ریدر آنلاین (هر لینک در یک خط - مخصوص کاربران VIP)</label>
+                <textarea id="ef-pages" rows="5" dir="ltr" placeholder="https://cdn.example.com/p1.jpg&#10;https://cdn.example.com/p2.jpg"></textarea>
+              </div>
+              <div class="field full hidden" id="ef-content-wrap">
+                <label>متن کامل قسمت وب‌ناول (پاراگراف‌ها با خط جدید جدا شوند - رایگان برای همه)</label>
+                <textarea id="ef-content" rows="9" placeholder="متن کامل داستان این قسمت..."></textarea>
+              </div>
+              <div class="field full" style="flex-direction:row; gap:10px;">
+                <button class="btn btn-primary" type="submit">ذخیره قسمت</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">قسمت‌های این اثر (<span id="ep-count">0</span>)</div>
+            </div>
+            <div id="ep-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: VIP USERS -->
+      <section id="tab-vip" class="tab-panel hidden">
+        <div class="split-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">تعریف یا تمدید کاربر VIP</div>
+            </div>
+            <form id="vip-form" class="form-grid">
+              <div class="field">
+                <label>آیدی عددی تلگرام کاربر *</label>
+                <input id="vf-telegramId" required placeholder="مثلاً 123456789" dir="ltr" />
+              </div>
+              <div class="field">
+                <label>نام کاربری تلگرام (اختیاری)</label>
+                <input id="vf-username" placeholder="@username" dir="ltr" />
+              </div>
+              <div class="field">
+                <label>مدت اعتبار از امروز (روز)</label>
+                <input id="vf-days" type="number" min="1" value="30" />
+              </div>
+              <div class="field">
+                <label>یا تاریخ دقیق انقضا (ISO یا YYYY-MM-DD)</label>
+                <input id="vf-expiresAt" type="date" dir="ltr" />
+              </div>
+              <div class="field full">
+                <label>یادداشت ادمین</label>
+                <input id="vf-note" placeholder="اشتراک یک‌ماهه پرداخت شده" />
+              </div>
+              <div class="field full">
+                <label class="checkbox-row">
+                  <input id="vf-active" type="checkbox" checked />
+                  اشتراک VIP فعال باشد
+                </label>
+              </div>
+              <div class="field full">
+                <button class="btn btn-primary" type="submit">ثبت / بروزرسانی اشتراک VIP</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">لیست کاربران VIP (<span id="vip-count">0</span>)</div>
+            </div>
+            <div id="vip-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TICKETS & DONATIONS -->
+      <section id="tab-tickets" class="tab-panel hidden">
+        <div class="split-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">درخواست‌ها و گزارش‌های کاربران</div></div>
+            <div id="tickets-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">گزارش دونیت‌ها و حمایت‌ها</div></div>
+            <div id="donations-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: COMMENTS -->
+      <section id="tab-comments" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-head"><div class="card-title">مدیریت دیدگاه‌های کاربران</div></div>
+          <div id="comments-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card" style="max-width:680px;">
+          <div class="card-head"><div class="card-title">تنظیمات عمومی مینی‌اپ و ربات تلگرام</div></div>
+          <form id="settings-form" class="form-grid">
+            <div class="field full">
+              <label>لینک ربات اصلی</label>
+              <input id="st-mainBotUrl" dir="ltr" placeholder="https://t.me/PhonoFileBot" />
+            </div>
+            <div class="field full">
+              <label>لینک پیش‌فرض ربات آپلودر فایل‌ها</label>
+              <input id="st-uploadBotUrl" dir="ltr" placeholder="https://t.me/PhonoFileBot" />
+            </div>
+            <div class="field">
+              <label>آیدی تلگرام ادمین (جهت هماهنگی خرید VIP)</label>
+              <input id="st-adminTelegramId" dir="ltr" placeholder="@QahryarAdmin" />
+            </div>
+            <div class="field">
+              <label>لینک کانال رسمی تلگرام</label>
+              <input id="st-channelUrl" dir="ltr" placeholder="https://t.me/QahryarStudio" />
+            </div>
+            <div class="field full">
+              <label>پیام راهنمای خرید اشتراک VIP</label>
+              <textarea id="st-vipNotice" rows="3"></textarea>
+            </div>
+            <div class="field full">
+              <button class="btn btn-primary" type="submit">ذخیره تنظیمات</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    if (window.location.hostname === '127.0.0.1') {
+      const target = window.location.href.replace('http://127.0.0.1', 'http://localhost');
+      window.location.replace(target);
+    }
+
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    const authGate = document.getElementById('auth-gate');
+    const adminApp = document.getElementById('admin-app');
+    const authError = document.getElementById('auth-error');
+    const connBadge = document.getElementById('conn-badge');
+    const emailPill = document.getElementById('admin-email-pill');
+    const btnSignout = document.getElementById('btn-signout');
+    const btnRefresh = document.getElementById('btn-refresh-all');
+    const btnLogin = document.getElementById('btn-google-login');
+    const iframeHint = document.getElementById('iframe-hint');
+    const openNewTabLink = document.getElementById('open-new-tab-link');
+
+    if (window.self !== window.top) {
+      iframeHint.classList.remove('hidden');
+      openNewTabLink.href = window.location.href;
+    }
+
+    let auth = null;
+    let currentUser = null;
+    let state = {
+      series: [],
+      episodesBySeries: {},
+      vipUsers: [],
+      tickets: [],
+      donations: [],
+      comments: [],
+      settings: {},
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (currentUser) {
+        headers['Authorization'] = 'Bearer ' + await currentUser.getIdToken();
+      }
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `خطای سرور (${res.status})`);
+      }
+      return data;
+    }
+
+    async function initAuth() {
+      try {
+        const cfgRes = await fetch('/firebase-applet-config.json');
+        if (!cfgRes.ok) throw new Error('تنظیمات اتصال یافت نشد.');
+        const cfg = await cfgRes.json();
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+
+        onAuthStateChanged(auth, async (user) => {
+          currentUser = user;
+          authError.classList.add('hidden');
+          if (!user) {
+            authGate.classList.remove('hidden');
+            adminApp.classList.add('hidden');
+            emailPill.classList.add('hidden');
+            btnSignout.classList.add('hidden');
+            btnRefresh.classList.add('hidden');
+            connBadge.textContent = 'نیاز به ورود مدیر';
+            connBadge.className = 'pill';
+            return;
+          }
+          try {
+            await loadAllAdminData();
+            authGate.classList.add('hidden');
+            adminApp.classList.remove('hidden');
+            emailPill.textContent = user.email || '';
+            emailPill.classList.remove('hidden');
+            btnSignout.classList.remove('hidden');
+            btnRefresh.classList.remove('hidden');
+            connBadge.textContent = 'متصل به پایگاه داده زنده';
+            connBadge.className = 'pill ok';
+          } catch (err) {
+            authError.textContent = 'دسترسی مجاز نیست یا حساب مدیریتی تایید نشد: ' + err.message;
+            authError.classList.remove('hidden');
+            connBadge.textContent = 'عدم دسترسی ادمین';
+            connBadge.className = 'pill';
+            btnSignout.classList.remove('hidden');
+          }
+        });
+      } catch (err) {
+        authError.textContent = err.message;
+        authError.classList.remove('hidden');
+      }
+    }
+
+    btnLogin.addEventListener('click', async () => {
+      if (!auth) return;
+      authError.classList.add('hidden');
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        authError.textContent = 'ورود انجام نشد: ' + err.message;
+        authError.classList.remove('hidden');
+      }
+    });
+
+    btnSignout.addEventListener('click', async () => {
+      if (auth) await signOut(auth);
+    });
+
+    btnRefresh.addEventListener('click', () => loadAllAdminData(true));
+
+    async function loadAllAdminData(notify = false) {
+      const data = await api('/api/admin/overview');
+      state.series = data.series || [];
+      state.vipUsers = data.vipUsers || [];
+      state.tickets = data.tickets || [];
+      state.donations = data.donations || [];
+      state.comments = data.comments || [];
+      state.settings = data.settings || {};
+      state.episodesBySeries = data.episodesBySeries || {};
+      renderAll();
+      if (notify) showToast('اطلاعات از پایگاه داده بروزرسانی شد');
+    }
+
+    // Tabs
+    document.getElementById('tabs-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+    });
+
+    function renderAll() {
+      renderStats();
+      renderSeriesList();
+      populateSeriesDropdown();
+      renderEpisodesList();
+      renderVipList();
+      renderTicketsAndDonations();
+      renderCommentsList();
+      fillSettingsForm();
+    }
+
+    function renderStats() {
+      const totalEps = Object.values(state.episodesBySeries).reduce((acc, arr) => acc + arr.length, 0);
+      const activeVips = state.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
+      document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-card"><div class="stat-label">کل آثار</div><div class="stat-value">${state.series.length}</div></div>
+        <div class="stat-card"><div class="stat-label">کل قسمت‌ها</div><div class="stat-value">${totalEps}</div></div>
+        <div class="stat-card"><div class="stat-label">کاربران VIP فعال</div><div class="stat-value">${activeVips}</div></div>
+        <div class="stat-card"><div class="stat-label">تیکت‌های باز</div><div class="stat-value">${state.tickets.filter(t => t.status !== 'انجام شد').length}</div></div>
+      `;
+    }
+
+    // SERIES CRUD
+    const seriesSearch = document.getElementById('series-search');
+    seriesSearch.addEventListener('input', renderSeriesList);
+
+    function visBadge(v) {
+      if (v === 'vip') return '<span class="badge badge-vip">فقط VIP</span>';
+      if (v === 'admin') return '<span class="badge badge-admin">فقط ادمین</span>';
+      return '<span class="badge badge-all">همه کاربران</span>';
+    }
+
+    function renderSeriesList() {
+      const q = seriesSearch.value.trim().toLowerCase();
+      const filtered = state.series.filter(s =>
+        !q || (s.titleFa || '').toLowerCase().includes(q) || (s.titleEn || '').toLowerCase().includes(q)
+      );
+      document.getElementById('series-count').textContent = filtered.length;
+      const box = document.getElementById('series-list');
+      if (!filtered.length) {
+        box.innerHTML = '<div class="item-sub">هیچ اثری یافت نشد.</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(s => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">
+              <span>${esc(s.titleFa)}</span>
+              <span class="badge badge-sky">${esc(s.type)}</span>
+              ${visBadge(s.visibility || 'all')}
+            </div>
+            <div class="item-sub">
+              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت
+              ${s.uploadBotUrl ? ' • لینک اختصاصی ربات دارد' : ''}
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-sm" type="button" onclick="window.__editSeries('${esc(s.id)}')">ویرایش</button>
+            <button class="btn btn-sm" type="button" onclick="window.__openSeriesEpisodes('${esc(s.id)}')">قسمت‌ها</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteSeries('${esc(s.id)}')">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetSeriesForm() {
+      document.getElementById('series-form').reset();
+      document.getElementById('sf-id').value = '';
+      document.getElementById('sf-year').value = '2025';
+      document.getElementById('sf-onlineReaderEnabled').checked = true;
+      document.getElementById('series-form-title').textContent = 'افزودن اثر جدید';
+    }
+    document.getElementById('btn-series-reset').addEventListener('click', resetSeriesForm);
+
+    window.__editSeries = (id) => {
+      const s = state.series.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('sf-id').value = s.id;
+      document.getElementById('sf-titleFa').value = s.titleFa || '';
+      document.getElementById('sf-titleEn').value = s.titleEn || '';
+      document.getElementById('sf-type').value = s.type || 'مانهوا';
+      document.getElementById('sf-visibility').value = s.visibility || 'all';
+      document.getElementById('sf-status').value = s.status || 'در حال انتشار';
+      document.getElementById('sf-year').value = s.year || 2025;
+      document.getElementById('sf-author').value = s.author || '';
+      document.getElementById('sf-artist').value = s.artist || '';
+      document.getElementById('sf-genres').value = (s.genres || []).join('، ');
+      document.getElementById('sf-hashtags').value = (s.hashtags || []).join('، ');
+      document.getElementById('sf-uploadBotUrl').value = s.uploadBotUrl || '';
+      document.getElementById('sf-customCover').value = s.customCover || '';
+      document.getElementById('sf-synopsis').value = s.synopsis || '';
+      document.getElementById('sf-onlineReaderEnabled').checked = s.onlineReaderEnabled !== false;
+      document.getElementById('series-form-title').textContent = 'ویرایش اثر: ' + s.titleFa;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.__openSeriesEpisodes = (id) => {
+      document.querySelector('[data-tab="episodes"]').click();
+      document.getElementById('ep-series-select').value = id;
+      updateEpisodeFormMode();
+      renderEpisodesList();
+    };
+
+    window.__deleteSeries = async (id) => {
+      if (!confirm('این اثر و تمام قسمت‌هایش برای همه کاربران حذف شود؟')) return;
+      try {
+        await api('/api/admin/series/' + encodeURIComponent(id), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('اثر با موفقیت حذف شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    document.getElementById('series-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const splitList = (val) => val.split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
+      const id = document.getElementById('sf-id').value.trim();
+      const payload = {
+        id: id || undefined,
+        titleFa: document.getElementById('sf-titleFa').value.trim(),
+        titleEn: document.getElementById('sf-titleEn').value.trim(),
+        type: document.getElementById('sf-type').value,
+        visibility: document.getElementById('sf-visibility').value,
+        status: document.getElementById('sf-status').value,
+        year: Number(document.getElementById('sf-year').value) || 2025,
+        author: document.getElementById('sf-author').value.trim(),
+        artist: document.getElementById('sf-artist').value.trim(),
+        genres: splitList(document.getElementById('sf-genres').value),
+        hashtags: splitList(document.getElementById('sf-hashtags').value),
+        uploadBotUrl: document.getElementById('sf-uploadBotUrl').value.trim(),
+        customCover: document.getElementById('sf-customCover').value.trim(),
+        synopsis: document.getElementById('sf-synopsis').value.trim(),
+        onlineReaderEnabled: document.getElementById('sf-onlineReaderEnabled').checked,
+      };
+      try {
+        await api('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
+        resetSeriesForm();
+        await loadAllAdminData();
+        showToast('اثر در پایگاه داده ذخیره شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // EPISODES CRUD
+    const epSeriesSelect = document.getElementById('ep-series-select');
+    epSeriesSelect.addEventListener('change', () => {
+      resetEpisodeForm();
+      updateEpisodeFormMode();
+      renderEpisodesList();
+    });
+
+    function populateSeriesDropdown() {
+      const prev = epSeriesSelect.value;
+      epSeriesSelect.innerHTML = state.series.map(s =>
+        `<option value="${esc(s.id)}">${esc(s.titleFa)} (${esc(s.type)})</option>`
+      ).join('');
+      if (prev && state.series.some(s => s.id === prev)) {
+        epSeriesSelect.value = prev;
+      }
+      updateEpisodeFormMode();
+    }
+
+    function updateEpisodeFormMode() {
+      const s = state.series.find(x => x.id === epSeriesSelect.value);
+      const isNovel = s && s.type === 'وب‌ناول';
+      document.getElementById('ef-pages-wrap').classList.toggle('hidden', !!isNovel);
+      document.getElementById('ef-content-wrap').classList.toggle('hidden', !isNovel);
+    }
+
+    function resetEpisodeForm() {
+      document.getElementById('ef-id').value = '';
+      const eps = state.episodesBySeries[epSeriesSelect.value] || [];
+      const maxNum = eps.reduce((m, e) => Math.max(m, Number(e.num) || 0), 0);
+      document.getElementById('ef-num').value = maxNum + 1;
+      document.getElementById('ef-title').value = '';
+      document.getElementById('ef-date').value = '۱۴۰۳/۱۰/۰۷';
+      document.getElementById('ef-botDownloadUrl').value = '';
+      document.getElementById('ef-pages').value = '';
+      document.getElementById('ef-content').value = '';
+      document.getElementById('ep-form-title').textContent = 'افزودن / ویرایش قسمت';
+    }
+    document.getElementById('btn-ep-reset').addEventListener('click', resetEpisodeForm);
+
+    function renderEpisodesList() {
+      const sid = epSeriesSelect.value;
+      const eps = [...(state.episodesBySeries[sid] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+      document.getElementById('ep-count').textContent = eps.length;
+      const box = document.getElementById('ep-list');
+      if (!eps.length) {
+        box.innerHTML = '<div class="item-sub">هنوز قسمتی برای این اثر ثبت نشده است.</div>';
+        return;
+      }
+      box.innerHTML = eps.map(ep => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">قسمت ${esc(ep.num)}: ${esc(ep.title)}</div>
+            <div class="item-sub">
+              ${esc(ep.date || '')}
+              ${ep.botDownloadUrl ? ' • لینک دانلود ربات دارد' : ' • بدون لینک اختصاصی ربات'}
+              ${ep.pagesCount ? ` • ${ep.pagesCount} صفحه تصویر` : ''}
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-sm" type="button" onclick="window.__editEp('${esc(sid)}','${esc(ep.id)}')">ویرایش</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteEp('${esc(sid)}','${esc(ep.id)}')">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.__editEp = async (sid, epId) => {
+      try {
+        const detail = await api('/api/admin/episodes/' + encodeURIComponent(epId));
+        document.getElementById('ef-id').value = detail.id;
+        document.getElementById('ef-num').value = detail.num;
+        document.getElementById('ef-title').value = detail.title || '';
+        document.getElementById('ef-date').value = detail.date || '';
+        document.getElementById('ef-botDownloadUrl').value = detail.botDownloadUrl || '';
+        document.getElementById('ef-pages').value = (detail.pages || []).join('\n');
+        document.getElementById('ef-content').value = detail.content || '';
+        document.getElementById('ep-form-title').textContent = 'ویرایش قسمت ' + detail.num;
+        updateEpisodeFormMode();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.__deleteEp = async (sid, epId) => {
+      if (!confirm('این قسمت حذف شود؟')) return;
+      try {
+        await api('/api/admin/episodes/' + encodeURIComponent(epId), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('قسمت حذف شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    document.getElementById('ep-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sid = epSeriesSelect.value;
+      if (!sid) return;
+      const s = state.series.find(x => x.id === sid);
+      const isNovel = s && s.type === 'وب‌ناول';
+      const pages = document.getElementById('ef-pages').value.split('\n').map(x => x.trim()).filter(Boolean);
+      const payload = {
+        id: document.getElementById('ef-id').value.trim() || undefined,
+        seriesId: sid,
+        num: Number(document.getElementById('ef-num').value) || 1,
+        title: document.getElementById('ef-title').value.trim(),
+        date: document.getElementById('ef-date').value.trim(),
+        botDownloadUrl: document.getElementById('ef-botDownloadUrl').value.trim(),
+        isFreeNovel: !!isNovel,
+        pages: isNovel ? [] : pages,
+        content: isNovel ? document.getElementById('ef-content').value : '',
+      };
+      try {
+        await api('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
+        resetEpisodeForm();
+        await loadAllAdminData();
+        showToast('قسمت ذخیره شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // VIP CRUD
+    function renderVipList() {
+      document.getElementById('vip-count').textContent = state.vipUsers.length;
+      const box = document.getElementById('vip-list');
+      if (!state.vipUsers.length) {
+        box.innerHTML = '<div class="item-sub">هنوز کاربر VIP ثبت نشده است.</div>';
+        return;
+      }
+      box.innerHTML = state.vipUsers.map(v => {
+        const expMs = new Date(v.expiresAt).getTime();
+        const isExpired = Number.isNaN(expMs) || expMs <= Date.now();
+        const daysRem = isExpired ? 0 : Math.ceil((expMs - Date.now()) / 86400000);
+        return `
+          <div class="list-item">
+            <div class="item-main">
+              <div class="item-title">
+                <span dir="ltr">${esc(v.telegramId)}</span>
+                ${v.username ? `<span class="badge badge-sky" dir="ltr">${esc(v.username)}</span>` : ''}
+                ${v.active && !isExpired ? `<span class="badge badge-all">فعال (${daysRem} روز)</span>` : '<span class="badge badge-admin">منقضی / غیرفعال</span>'}
+              </div>
+              <div class="item-sub">انقضا: ${esc((v.expiresAt || '').slice(0, 10))} ${v.note ? '• ' + esc(v.note) : ''}</div>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" type="button" onclick="window.__fillVip('${esc(v.telegramId)}')">ویرایش</button>
+              <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteVip('${esc(v.id)}')">لغو VIP</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.__fillVip = (tgId) => {
+      const v = state.vipUsers.find(x => x.telegramId === tgId);
+      if (!v) return;
+      document.getElementById('vf-telegramId').value = v.telegramId;
+      document.getElementById('vf-username').value = v.username || '';
+      document.getElementById('vf-expiresAt').value = (v.expiresAt || '').slice(0, 10);
+      document.getElementById('vf-note').value = v.note || '';
+      document.getElementById('vf-active').checked = v.active !== false;
+    };
+
+    window.__deleteVip = async (id) => {
+      if (!confirm('اشتراک VIP این کاربر لغو شود؟')) return;
+      try {
+        await api('/api/admin/vip/' + encodeURIComponent(id), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('اشتراک VIP حذف شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    document.getElementById('vip-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dateStr = document.getElementById('vf-expiresAt').value;
+      const days = Number(document.getElementById('vf-days').value) || 30;
+      const expiresAt = dateStr ? new Date(dateStr + 'T23:59:59Z').toISOString() : new Date(Date.now() + days * 86400000).toISOString();
+      const payload = {
+        telegramId: document.getElementById('vf-telegramId').value.trim(),
+        username: document.getElementById('vf-username').value.trim(),
+        expiresAt,
+        note: document.getElementById('vf-note').value.trim(),
+        active: document.getElementById('vf-active').checked,
+      };
+      try {
+        await api('/api/admin/vip', { method: 'POST', body: JSON.stringify(payload) });
+        document.getElementById('vip-form').reset();
+        document.getElementById('vf-days').value = 30;
+        document.getElementById('vf-active').checked = true;
+        await loadAllAdminData();
+        showToast('کاربر VIP ثبت شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // TICKETS & DONATIONS
+    function renderTicketsAndDonations() {
+      const tBox = document.getElementById('tickets-list');
+      tBox.innerHTML = state.tickets.length ? state.tickets.map(t => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">${esc(t.title)} <span class="badge">${esc(t.type)}</span> <span class="badge ${t.status === 'انجام شد' ? 'badge-all' : 'badge-vip'}">${esc(t.status)}</span></div>
+            <div class="item-sub">${esc(t.userName || t.userId || '')} • ${esc(t.note || '')}</div>
+          </div>
+          <div class="item-actions">
+            ${t.status !== 'انجام شد' ? `<button class="btn btn-sm btn-success" type="button" onclick="window.__resolveTicket('${esc(t.id)}')">انجام شد</button>` : ''}
+          </div>
+        </div>
+      `).join('') : '<div class="item-sub">تیکتی ثبت نشده است.</div>';
+
+      const dBox = document.getElementById('donations-list');
+      dBox.innerHTML = state.donations.length ? state.donations.map(d => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">${esc(d.amountLabel)} <span class="badge badge-all">${esc(d.userName || d.userId || 'کاربر')}</span></div>
+            <div class="item-sub">${esc(d.date || '')} ${d.note ? '• ' + esc(d.note) : ''}</div>
+          </div>
+        </div>
+      `).join('') : '<div class="item-sub">دونیتی ثبت نشده است.</div>';
+    }
+
+    window.__resolveTicket = async (id) => {
+      try {
+        await api('/api/admin/tickets/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'انجام شد' }),
+        });
+        await loadAllAdminData();
+        showToast('وضعیت تیکت بروزرسانی شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // COMMENTS
+    function renderCommentsList() {
+      const box = document.getElementById('comments-list');
+      box.innerHTML = state.comments.length ? state.comments.map(c => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">${esc(c.userName)} <span class="badge">${esc(c.seriesId)}</span> ${c.spoiler ? '<span class="badge badge-vip">اسپویل</span>' : ''}</div>
+            <div class="item-sub">${esc(c.text)}</div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteComment('${esc(c.id)}')">حذف دیدگاه</button>
+          </div>
+        </div>
+      `).join('') : '<div class="item-sub">دیدگاهی ثبت نشده است.</div>';
+    }
+
+    window.__deleteComment = async (id) => {
+      try {
+        await api('/api/admin/comments/' + encodeURIComponent(id), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('دیدگاه حذف شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // SETTINGS
+    function fillSettingsForm() {
+      const st = state.settings || {};
+      document.getElementById('st-mainBotUrl').value = st.mainBotUrl || '';
+      document.getElementById('st-uploadBotUrl').value = st.uploadBotUrl || '';
+      document.getElementById('st-adminTelegramId').value = st.adminTelegramId || '';
+      document.getElementById('st-channelUrl').value = st.channelUrl || '';
+      document.getElementById('st-vipNotice').value = st.vipNotice || '';
+    }
+
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        mainBotUrl: document.getElementById('st-mainBotUrl').value.trim(),
+        uploadBotUrl: document.getElementById('st-uploadBotUrl').value.trim(),
+        adminTelegramId: document.getElementById('st-adminTelegramId').value.trim(),
+        channelUrl: document.getElementById('st-channelUrl').value.trim(),
+        vipNotice: document.getElementById('st-vipNotice').value.trim(),
+      };
+      try {
+        await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+        await loadAllAdminData();
+        showToast('تنظیمات عمومی ذخیره شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    initAuth();
+  </script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - /series/{seriesId}: Series catalog metadata (id, titleFa, titleEn, type, status, visibility, onlineReaderEnabled, uploadBotUrl, year, author, artist, rating, ratingCount, views, customCover, paletteIndex, genres, hashtags, reactions, synopsis, updatedAt)
+// - /episodes/{episodeId}: Episode metadata and free web-novel text (id, seriesId, num, title, date, likes, botDownloadUrl, isFreeNovel, pagesCount, content, updatedAt)
+// - /episodePages/{episodeId}: VIP-gated comic page arrays (episodeId, seriesId, pages, updatedAt)
+// - /vipUsers/{vipId}: Admin-managed VIP user access records (id, telegramId, username, expiresAt, note, active, updatedAt)
+// - /comments/{commentId}: Series reader comments (id, seriesId, userId, userName, text, spoiler, date, likes, ownerId, createdAt)
+// - /tickets/{ticketId}: Support tickets and series requests (id, userId, userName, type, title, note, status, date, ownerId, createdAt)
+// - /donations/{donationId}: User donation log (id, userId, userName, amountLabel, note, date, ownerId, createdAt)
+// - /userProfiles/{profileId}: Reader state synced by Telegram backend (telegramId, firstName, username, bookmarks, readChapters, history, userReactions, userRatings, likedComments, likedChapters, joinedAt, updatedAt, ownerId)
+// - /appSettings/{settingId}: Global Mini App & bot settings (mainBotUrl, uploadBotUrl, adminTelegramId, channelUrl, vipNotice, updatedAt)
+//
+// Access Matrix:
+// All client browser Mini App traffic and Admin CMS mutations are routed through the Cloud Run backend (firebase-admin),
+// which verifies Telegram context, enforces VIP gating before returning /episodePages or VIP-only series, and requires
+// Firebase Auth ID token verification (verified email == im.heroo.one@gmail.com) for all admin operations.
+// Direct client Firestore access is locked down exclusively to the verified Admin principal across all collections,
+// with strict schema, type, size, and immutability validators; all other paths deny read/write by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'im.heroo.one@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNum(data, key, minVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isOptList(data, key, maxLen) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxLen);
+    }
+
+    function isOptMap(data, key, maxLen) {
+      return !(key in data) || (data[key] is map && data[key].size() <= maxLen);
+    }
+
+    function isValidSeries(data) {
+      return hasRequiredFields(['id', 'titleFa', 'type', 'visibility'])
+        && hasOnlyAllowedFields([
+          'id', 'titleFa', 'titleEn', 'type', 'status', 'visibility',
+          'onlineReaderEnabled', 'uploadBotUrl', 'year', 'author', 'artist',
+          'rating', 'ratingCount', 'views', 'customCover', 'paletteIndex',
+          'genres', 'hashtags', 'reactions', 'synopsis', 'updatedAt'
+        ])
+        && isStr(data.id, 1, 100)
+        && isStr(data.titleFa, 1, 200)
+        && isOptStr(data, 'titleEn', 200)
+        && data.type in ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
+        && isOptStr(data, 'status', 60)
+        && data.visibility in ['all', 'vip', 'admin']
+        && isOptBool(data, 'onlineReaderEnabled')
+        && isOptStr(data, 'uploadBotUrl', 600)
+        && isOptNum(data, 'year', 1900)
+        && isOptStr(data, 'author', 120)
+        && isOptStr(data, 'artist', 120)
+        && isOptNum(data, 'rating', 0)
+        && isOptNum(data, 'ratingCount', 0)
+        && isOptNum(data, 'views', 0)
+        && isOptStr(data, 'customCover', 600000)
+        && isOptNum(data, 'paletteIndex', 0)
+        && isOptList(data, 'genres', 30)
+        && isOptList(data, 'hashtags', 30)
+        && isOptMap(data, 'reactions', 20)
+        && isOptStr(data, 'synopsis', 5000)
+        && isOptStr(data, 'updatedAt', 60);
+    }
+
+    function isValidEpisode(data) {
+      return hasRequiredFields(['id', 'seriesId', 'num', 'title'])
+        && hasOnlyAllowedFields([
+          'id', 'seriesId', 'num', 'title', 'date', 'likes',
+          'botDownloadUrl', 'isFreeNovel', 'pagesCount', 'content', 'updatedAt'
+        ])
+        && isStr(data.id, 1, 120)
+        && isStr(data.seriesId, 1, 100)
+        && data.num is number && data.num >= 0
+        && isStr(data.title, 1, 200)
+        && isOptStr(data, 'date', 60)
+        && isOptNum(data, 'likes', 0)
+        && isOptStr(data, 'botDownloadUrl', 600)
+        && isOptBool(data, 'isFreeNovel')
+        && isOptNum(data, 'pagesCount', 0)
+        && isOptStr(data, 'content', 500000)
+        && isOptStr(data, 'updatedAt', 60);
+    }
+
+    function isValidEpisodePages(data) {
+      return hasRequiredFields(['episodeId', 'seriesId', 'pages'])
+        && hasOnlyAllowedFields(['episodeId', 'seriesId', 'pages', 'updatedAt'])
+        && isStr(data.episodeId, 1, 120)
+        && isStr(data.seriesId, 1, 100)
+        && data.pages is list && data.pages.size() <= 300
+        && isOptStr(data, 'updatedAt', 60);
+    }
+
+    function isValidVipUser(data) {
+      return hasRequiredFields(['id', 'telegramId', 'expiresAt', 'active'])
+        && hasOnlyAllowedFields(['id', 'telegramId', 'username', 'expiresAt', 'note', 'active', 'updatedAt'])
+        && isStr(data.id, 1, 80)
+        && isStr(data.telegramId, 1, 80)
+        && isOptStr(data, 'username', 80)
+        && isStr(data.expiresAt, 1, 60)
+        && isOptStr(data, 'note', 300)
+        && data.active is bool
+        && isOptStr(data, 'updatedAt', 60);
+    }
+
+    function isValidComment(data) {
+      return hasRequiredFields(['id', 'seriesId', 'userId', 'userName', 'text', 'ownerId'])
+        && hasOnlyAllowedFields([
+          'id', 'seriesId', 'userId', 'userName', 'text', 'spoiler',
+          'date', 'likes', 'ownerId', 'createdAt'
+        ])
+        && isStr(data.id, 1, 100)
+        && isStr(data.seriesId, 1, 100)
+        && isStr(data.userId, 1, 80)
+        && isStr(data.userName, 1, 100)
+        && isStr(data.text, 1, 2000)
+        && isOptBool(data, 'spoiler')
+        && isOptStr(data, 'date', 60)
+        && isOptNum(data, 'likes', 0)
+        && isStr(data.ownerId, 1, 80)
+        && isOptStr(data, 'createdAt', 60);
+    }
+
+    function isValidTicket(data) {
+      return hasRequiredFields(['id', 'type', 'title', 'status', 'ownerId'])
+        && hasOnlyAllowedFields([
+          'id', 'userId', 'userName', 'type', 'title', 'note',
+          'status', 'date', 'ownerId', 'createdAt'
+        ])
+        && isStr(data.id, 1, 100)
+        && isOptStr(data, 'userId', 80)
+        && isOptStr(data, 'userName', 100)
+        && isStr(data.type, 1, 80)
+        && isStr(data.title, 1, 250)
+        && isOptStr(data, 'note', 2000)
+        && isStr(data.status, 1, 60)
+        && isOptStr(data, 'date', 60)
+        && isStr(data.ownerId, 1, 80)
+        && isOptStr(data, 'createdAt', 60);
+    }
+
+    function isValidDonation(data) {
+      return hasRequiredFields(['id', 'userId', 'amountLabel', 'ownerId'])
+        && hasOnlyAllowedFields(['id', 'userId', 'userName', 'amountLabel', 'note', 'date', 'ownerId', 'createdAt'])
+        && isStr(data.id, 1, 100)
+        && isStr(data.userId, 1, 80)
+        && isOptStr(data, 'userName', 100)
+        && isStr(data.amountLabel, 1, 150)
+        && isOptStr(data, 'note', 500)
+        && isOptStr(data, 'date', 60)
+        && isStr(data.ownerId, 1, 80)
+        && isOptStr(data, 'createdAt', 60);
+    }
+
+    function isValidUserProfile(data) {
+      return hasRequiredFields(['telegramId', 'ownerId'])
+        && hasOnlyAllowedFields([
+          'telegramId', 'firstName', 'username', 'bookmarks', 'readChapters',
+          'history', 'userReactions', 'userRatings', 'likedComments',
+          'likedChapters', 'joinedAt', 'updatedAt', 'ownerId'
+        ])
+        && isStr(data.telegramId, 1, 80)
+        && isOptStr(data, 'firstName', 100)
+        && isOptStr(data, 'username', 80)
+        && isOptMap(data, 'bookmarks', 500)
+        && isOptMap(data, 'readChapters', 500)
+        && isOptList(data, 'history', 100)
+        && isOptMap(data, 'userReactions', 500)
+        && isOptMap(data, 'userRatings', 500)
+        && isOptMap(data, 'likedComments', 500)
+        && isOptMap(data, 'likedChapters', 500)
+        && isOptStr(data, 'joinedAt', 60)
+        && isOptStr(data, 'updatedAt', 60)
+        && isStr(data.ownerId, 1, 80);
+    }
+
+    function isValidAppSettings(data) {
+      return hasRequiredFields(['mainBotUrl', 'uploadBotUrl', 'adminTelegramId', 'channelUrl'])
+        && hasOnlyAllowedFields(['mainBotUrl', 'uploadBotUrl', 'adminTelegramId', 'channelUrl', 'vipNotice', 'updatedAt'])
+        && isStr(data.mainBotUrl, 1, 600)
+        && isStr(data.uploadBotUrl, 1, 600)
+        && isStr(data.adminTelegramId, 1, 100)
+        && isStr(data.channelUrl, 1, 600)
+        && isOptStr(data, 'vipNotice', 2000)
+        && isOptStr(data, 'updatedAt', 60);
+    }
+
+    match /series/{seriesId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == seriesId && isValidSeries(request.resource.data);
+      allow update: if isAdmin() && isValidSeries(request.resource.data) && areImmutableFieldsUnchanged(['id']);
+    }
+
+    match /episodes/{episodeId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == episodeId && isValidEpisode(request.resource.data);
+      allow update: if isAdmin() && isValidEpisode(request.resource.data) && areImmutableFieldsUnchanged(['id', 'seriesId']);
+    }
+
+    match /episodePages/{episodeId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.episodeId == episodeId && isValidEpisodePages(request.resource.data);
+      allow update: if isAdmin() && isValidEpisodePages(request.resource.data) && areImmutableFieldsUnchanged(['episodeId', 'seriesId']);
+    }
+
+    match /vipUsers/{vipId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == vipId && isValidVipUser(request.resource.data);
+      allow update: if isAdmin() && isValidVipUser(request.resource.data) && areImmutableFieldsUnchanged(['id', 'telegramId']);
+    }
+
+    match /comments/{commentId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == commentId && isValidComment(request.resource.data);
+      allow update: if isAdmin() && isValidComment(request.resource.data) && areImmutableFieldsUnchanged(['id', 'seriesId', 'userId', 'ownerId', 'createdAt']);
+    }
+
+    match /tickets/{ticketId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == ticketId && isValidTicket(request.resource.data);
+      allow update: if isAdmin() && isValidTicket(request.resource.data) && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt']);
+    }
+
+    match /donations/{donationId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == donationId && isValidDonation(request.resource.data);
+      allow update: if isAdmin() && isValidDonation(request.resource.data) && areImmutableFieldsUnchanged(['id', 'userId', 'ownerId', 'createdAt']);
+    }
+
+    match /userProfiles/{profileId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.telegramId == profileId && isValidUserProfile(request.resource.data);
+      allow update: if isAdmin() && isValidUserProfile(request.resource.data) && areImmutableFieldsUnchanged(['telegramId', 'ownerId', 'joinedAt']);
+    }
+
+    match /appSettings/{settingId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && isValidAppSettings(request.resource.data);
+      allow update: if isAdmin() && isValidAppSettings(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
