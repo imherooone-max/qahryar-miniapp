@@ -133,6 +133,7 @@
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
+    h1, h2, h3, h4, h5, h6, strong, b { font-weight: 900; }
     .font-medium, .font-semibold { font-weight: 400 !important; }
     .font-bold, .font-extrabold { font-weight: 900 !important; }
     .font-black { font-weight: 950 !important; }
@@ -163,50 +164,9 @@
       background-size: cover;
     }
 
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Light.woff2') format('woff2');
-      font-weight: 300;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Regular.woff2') format('woff2');
-      font-weight: 400 500;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-SemiBold.woff2') format('woff2');
-      font-weight: 600;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Bold.woff2') format('woff2');
-      font-weight: 700;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-ExtraBold.woff2') format('woff2');
-      font-weight: 800;
-      font-style: normal;
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Black.woff2') format('woff2');
-      font-weight: 900;
-      font-style: normal;
-      font-display: swap;
-    }
     html, body, button, input, select, textarea {
-      font-family: 'YekanBakh', 'Vazirmatn', sans-serif !important;
+      font-family: 'Yekan Bakh', Tahoma, Arial, sans-serif !important;
+      font-synthesis: none;
     }
     button { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.16s ease; }
     button:active:not(:disabled) { transform: scale(0.98); }
@@ -254,9 +214,10 @@
 
     .novel-body {
       padding: 0 var(--novel-padding-x);
-      font-family: var(--novel-font-family);
+      font-family: var(--novel-font-family) !important;
       font-size: var(--novel-font-size);
       font-weight: var(--novel-font-weight);
+      font-synthesis: none;
       line-height: var(--novel-line-height);
       letter-spacing: var(--novel-letter-spacing);
       word-spacing: var(--novel-word-spacing);
@@ -280,12 +241,12 @@
     }
     .novel-body[data-align="center"] p { transform-origin: center center; margin-inline: auto; }
     .novel-body p:last-child { margin-bottom: 0; }
-    .speaker-name { font-weight: 800; color: #a78bfa; }
+    .speaker-name { font-weight: 900; color: #a78bfa; }
     .scene-break {
       text-align: center !important;
       text-indent: 0 !important;
       transform-origin: center center !important;
-      font-weight: 800;
+      font-weight: 900;
       color: var(--gold);
       background: rgba(245, 196, 81, 0.12);
       padding: 6px 14px;
@@ -302,7 +263,7 @@
       background: var(--bg-input);
       color: var(--text-main);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 900;
       cursor: pointer;
       text-align: center;
       transition: all 0.15s ease;
@@ -332,7 +293,7 @@
       background: var(--bg-input);
       color: var(--text-main);
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 900;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -623,11 +584,11 @@
     .text-lg { font-size: 1.125rem; line-height: 1.65rem; }
     .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
     .text-2xl { font-size: 1.5rem; line-height: 2rem; }
-    .font-medium { font-weight: 500; }
-    .font-semibold { font-weight: 600; }
-    .font-bold { font-weight: 700; }
-    .font-extrabold { font-weight: 800; }
-    .font-black { font-weight: 900; }
+    .font-medium { font-weight: 400; }
+    .font-semibold { font-weight: 400; }
+    .font-bold { font-weight: 900; }
+    .font-extrabold { font-weight: 900; }
+    .font-black { font-weight: 950; }
     .italic { font-style: italic; }
     .underline { text-decoration: underline; }
     .line-through { text-decoration: line-through; }
@@ -980,7 +941,7 @@
       text-align: right;
       color: rgba(216, 180, 254, 0.92);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 400;
       line-height: 1.35;
     }
     .hero-banner-title {
@@ -1205,6 +1166,7 @@
 
   <!-- VIP / Account Status Modal -->
   <div id="vip-gate-modal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target.id==='vip-gate-modal') closeVipGateModal()"></div>
+  <div id="gallery-picker-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="if(event.target.id==='gallery-picker-modal') closeGalleryPicker()"></div>
 
   <!-- Comic Online Reader Overlay (For Manhua, Manhwa & Manga VIP only — Novels use unified Web Novel section!) -->
   <div id="reader-overlay" class="fixed inset-0 z-[60] hidden flex-col overflow-hidden reader-bg-navy">
@@ -1295,7 +1257,7 @@
               <span>👎</span>
               <span>دیس‌لایک</span>
             </button>
-            <a id="reader-channel-link" href="https://t.me/Qahryar" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl btn-accent text-xs font-bold">کانال تلگرام قهریار</a>
+            <a id="reader-channel-link" href="http://t.me/Qahryar" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl btn-accent text-xs font-bold">کانال تلگرام قهریار</a>
           </div>
         </div>
       </div>
@@ -1671,9 +1633,40 @@
       throw lastErr || new Error('خطا در اتصال به سرور');
     }
 
+    const NOVEL_FONT_OPTIONS = [
+      {
+        id: 'vazirmatn',
+        family: "'Vazirmatn', sans-serif",
+        label: 'وزیرمتن',
+        weights: [200, 300, 400, 500, 600, 700, 800, 900],
+        weightLabels: { 200: 'خیلی نازک (200)', 300: 'نازک (300)', 400: 'معمولی (400)', 500: 'متوسط (500)', 600: 'نیمه‌ضخیم (600)', 700: 'ضخیم (700)', 800: 'خیلی ضخیم (800)', 900: 'فوق‌ضخیم (900)' },
+      },
+      {
+        id: 'dana',
+        family: "'Dana', sans-serif",
+        label: 'دانا',
+        weights: [500, 900, 950],
+        weightLabels: { 500: 'مدیوم (500)', 900: 'بلک (900)', 950: 'هِوی (950)' },
+      },
+      {
+        id: 'yekan',
+        family: "'Yekan Bakh', sans-serif",
+        label: 'یکان بخ',
+        weights: [400, 900, 950],
+        weightLabels: { 400: 'معمولی (400)', 900: 'بلک (900)', 950: 'اکسترا بلک (950)' },
+      },
+    ];
+
+    function normalizeUiWeight(w) {
+      const n = Number(w);
+      if (n >= 930) return '950';
+      if (n >= 700) return '900';
+      return '400';
+    }
+
     const DEFAULT_TYPO = {
       fontFamily: "'Vazirmatn', sans-serif",
-      fontLabel: 'وزیر متن',
+      fontLabel: 'وزیرمتن',
       fontSize: 16,
       fontWeight: 400,
       lineHeight: 2.05,
@@ -1737,7 +1730,7 @@
           mainBotUrl: 'https://t.me/PhonoFileBot',
           uploadBotUrl: 'https://t.me/PhonoFileBot?start=qahryar',
           adminTelegramId: '@QahryarAdmin',
-          channelUrl: 'https://t.me/Qahryar',
+          channelUrl: 'http://t.me/Qahryar',
           vipNotice: 'دسترسی به ریدر آنلاین مانهوا، مانها و مانگا ویژه کاربران اشتراک VIP است. برای فعال‌سازی اشتراک با پشتیبانی تلگرام هماهنگ نمایید.',
         },
         novelTypo: Object.assign({}, DEFAULT_TYPO),
@@ -1967,13 +1960,13 @@
         let lastErr = null;
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            res = await fetchApi(`/api/home?${qs}`, {}, 24000);
+            res = await fetchApi(`/api/home?${qs}`, {}, attempt === 0 ? 9500 : 12000);
             if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
             break;
           } catch (e) {
             lastErr = e;
             res = null;
-            if (attempt === 0) await new Promise(r => setTimeout(r, 700));
+            if (attempt === 0) await new Promise(r => setTimeout(r, 250));
           }
         }
         if (!res) throw (lastErr || new Error('Bootstrap failed'));
@@ -2320,9 +2313,14 @@
             </div>`;
         } else {
           root.innerHTML = `
-            <div class="surface rounded-2xl p-10 max-w-md mx-auto text-center space-y-3 my-10">
-              <div class="w-9 h-9 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
-              <div class="text-xs font-bold text-muted">لطفاً منتظر بمانید...</div>
+            <div class="space-y-4 my-4 max-w-2xl mx-auto animate-in">
+              <div class="surface rounded-2xl p-5 flex items-center justify-center gap-3">
+                <div class="w-6 h-6 rounded-full border-2 border-violet-400 border-t-transparent animate-spin shrink-0"></div>
+                <span class="text-xs font-bold text-muted">در حال آماده‌سازی سریع قهریار...</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 opacity-35">
+                ${[1,2,3,4].map(() => `<div class="surface rounded-2xl aspect-[3/4] animate-pulse"></div>`).join('')}
+              </div>
             </div>`;
         }
         return;
@@ -2386,6 +2384,7 @@
             : (linked ? (linked.synopsis || '') : '');
           const rawBtn = String(b.buttonText || '').trim();
           const cleanBtn = (!rawBtn || rawBtn === 'خواندن اثر') ? 'مطالعه کنید' : rawBtn;
+          const rawFont = String(b.titleFont || 'Yekan Bakh').replace('YekanBakh', 'Yekan Bakh');
           return {
             id: b.seriesId || (linked ? linked.id : ''),
             titleFa: b.title || (linked ? linked.titleFa : 'قهریار'),
@@ -2393,9 +2392,9 @@
             synopsis: cleanSub,
             badgeText: b.badgeText || (linked ? linked.type : ''),
             buttonText: cleanBtn,
-            titleFont: b.titleFont || 'YekanBakh',
-            titleWeight: b.titleWeight || '900',
-            buttonWeight: b.buttonWeight || '800',
+            titleFont: rawFont,
+            titleWeight: normalizeUiWeight(b.titleWeight || '900'),
+            buttonWeight: normalizeUiWeight(b.buttonWeight || '900'),
             imageUrl: b.imageUrl || (linked ? makeBannerDataUrl(linked) : ''),
             paletteIndex: linked ? linked.paletteIndex : 0,
           };
@@ -2405,12 +2404,20 @@
     }
 
     function startHeroSlider() {
+      if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
       const featured = getHeroSlides();
       if (featured.length <= 1) return;
       heroTimer = setInterval(() => {
-        heroIndex = (heroIndex + 1) % featured.length;
+        if (currentRoute !== 'home') {
+          clearInterval(heroTimer);
+          heroTimer = null;
+          return;
+        }
+        const liveSlides = getHeroSlides();
+        if (liveSlides.length <= 1) return;
+        heroIndex = (heroIndex + 1) % liveSlides.length;
         updateHeroDom();
-      }, 6500);
+      }, 3000);
     }
 
     function prevHeroSlide() {
@@ -2418,6 +2425,7 @@
       if (!featured.length) return;
       heroIndex = (heroIndex - 1 + featured.length) % featured.length;
       updateHeroDom();
+      startHeroSlider();
     }
 
     function nextHeroSlide() {
@@ -2425,9 +2433,10 @@
       if (!featured.length) return;
       heroIndex = (heroIndex + 1) % featured.length;
       updateHeroDom();
+      startHeroSlider();
     }
 
-    function setHeroSlide(i) { heroIndex = i; updateHeroDom(); }
+    function setHeroSlide(i) { heroIndex = i; updateHeroDom(); startHeroSlider(); }
 
     let heroSwipeStartX = null;
     function onHeroTouchStart(e) {
@@ -2458,9 +2467,9 @@
       if (!item) return '';
       const bannerImg = item.imageUrl || makeBannerDataUrl(item);
       const targetAction = item.id ? `navigate('series', { seriesId: '${item.id}' })` : `navigate('archive')`;
-      const titleFont = item.titleFont || 'YekanBakh';
-      const titleWeight = item.titleWeight || '900';
-      const buttonWeight = item.buttonWeight || '800';
+      const titleFont = String(item.titleFont || 'Yekan Bakh').replace('YekanBakh', 'Yekan Bakh');
+      const titleWeight = normalizeUiWeight(item.titleWeight || '900');
+      const buttonWeight = normalizeUiWeight(item.buttonWeight || '900');
       const linked = item.id ? state.series.find(x => x.id === item.id) : null;
       let shortDesc = String(item.synopsis || '').trim();
       if (!shortDesc || shortDesc === String(item.titleEn || '').trim() || shortDesc === String(item.titleFa || '').trim()) {
@@ -2475,9 +2484,9 @@
           <div class="hero-banner-content">
             <div class="hero-banner-col">
               ${item.titleEn ? `<p class="hero-banner-en line-clamp-2" dir="ltr">${escapeHtml(item.titleEn)}</p>` : ''}
-              <h2 onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(titleWeight)};" class="hero-banner-title line-clamp-2">${escapeHtml(item.titleFa)}</h2>
+              <h2 onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','Yekan Bakh',sans-serif !important; font-weight:${escapeHtml(titleWeight)};" class="hero-banner-title line-clamp-2">${escapeHtml(item.titleFa)}</h2>
               ${shortDesc ? `<p class="hero-banner-desc line-clamp-2">${escapeHtml(shortDesc)}</p>` : ''}
-              <button onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','YekanBakh',sans-serif !important; font-weight:${escapeHtml(buttonWeight)};" class="hero-banner-cta">
+              <button onclick="${targetAction}" style="font-family:'${escapeHtml(titleFont)}','Yekan Bakh',sans-serif !important; font-weight:${escapeHtml(buttonWeight)};" class="hero-banner-cta">
                 <span>${escapeHtml(ctaText)}</span>
                 <span>←</span>
               </button>
@@ -2495,7 +2504,7 @@
 
     function buildSeriesGridCard(s) {
       const cover = makeCoverDataUrl(s);
-      const chCount = s.episodeCount ?? (s.chapters ? s.chapters.length : 0);
+      const chCount = s.episodeCount ?? (s.chapters ? s.chapters.reduce((sum, c) => sum + (Number(c.chapter_count) || 1), 0) : 0);
       const isCompleted = s.status === 'تکمیل شده';
       const typeClass = getTypeBadgeClass(s.type);
       const totalReacts = Object.values(s.reactions || {}).reduce((a, b) => a + b, 0);
@@ -2563,11 +2572,14 @@
         : Object.entries(defaultIcons).map(([name, svg]) => ({ name, svg }));
 
       const vipB = state.botSettings.vipBanner || {};
+      const vipBannerImg = vipB.imageUrl || (visible[0] ? makeBannerDataUrl(visible[0]) : '');
       const hb = state.botSettings.homeButtons || {};
       const blueLabel = hb.blueLabel || 'دسترسی سریع‌تر به قسمت‌های جدید';
-      const blueUrl = hb.blueUrl || state.botSettings.channelUrl;
+      const blueUrl = hb.blueUrl || state.botSettings.channelUrl || 'http://t.me/Qahryar';
+      const blueWeight = normalizeUiWeight(hb.blueWeight || '900');
       const rawAccLabel = String(hb.accentLabel || '').trim();
       const accLabel = (!rawAccLabel || rawAccLabel.includes('تایپوگرافی')) ? 'خواندن' : rawAccLabel;
+      const accWeight = normalizeUiWeight(hb.accentWeight || '900');
       const accAction = (hb.accentUrl && !String(hb.accentUrl).startsWith('nav:'))
         ? `openExternalTelegram('${escapeHtml(hb.accentUrl)}')`
         : `navigate('novels', { novelTab: 'read' })`;
@@ -2602,12 +2614,12 @@
 
           <section class="surface rounded-2xl overflow-hidden max-w-2xl mx-auto border border-violet-400/20">
             <div class="h-44 sm:h-52 w-full relative overflow-hidden">
-              ${visible[0] ? `<img src="${makeBannerDataUrl(visible[0])}" class="w-full h-full object-cover" alt="اشتراک ویژه قهریار" />` : `<div class="w-full h-full bg-gradient-to-br from-violet-900/60 to-slate-900"></div>`}
+              ${vipBannerImg ? `<img src="${escapeHtml(vipBannerImg)}" class="w-full h-full object-cover" alt="اشتراک ویژه قهریار" />` : `<div class="w-full h-full bg-gradient-to-br from-violet-900/60 to-slate-900"></div>`}
               <div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-transparent to-black/25"></div>
             </div>
             <div class="px-5 pb-6 pt-2 text-center space-y-2.5">
-              <h3 class="text-lg sm:text-xl font-bold">${escapeHtml(vipB.title || 'اشتراک ویژه قهریار')}</h3>
-              <p class="text-xs sm:text-sm text-[var(--gold)] font-semibold">${escapeHtml(vipB.subtitle || 'تجربه‌ای بهتر، دسترسی کامل به ریدر آنلاین مانهوا، مانها و مانگا بدون محدودیت!')}</p>
+              <h3 class="text-lg sm:text-xl font-black">${escapeHtml(vipB.title || 'اشتراک ویژه قهریار')}</h3>
+              <p class="text-xs sm:text-sm text-[var(--gold)]">${escapeHtml(vipB.subtitle || 'تجربه‌ای بهتر، دسترسی کامل به ریدر آنلاین مانهوا، مانها و مانگا بدون محدودیت!')}</p>
               <button onclick="openVipGateModal('اشتراک ویژه قهریار')" class="w-full py-3 rounded-xl btn-accent text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg mt-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17h18M5 17l-2-9 5 4 4-6 4 6 5-4-2 9"/></svg>
                 <span>${escapeHtml(vipB.buttonText || 'همین حالا اشتراک بگیر')}</span>
@@ -2630,11 +2642,11 @@
                   <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M9.993 15.674l-.396 5.58c.566 0 .812-.243 1.107-.535l2.658-2.54 5.508 4.032c1.01.557 1.722.264 1.994-.932l3.615-16.942h.001c.321-1.495-.54-2.08-1.525-1.713L1.713 10.74c-1.442.56-1.42 1.364-.245 1.728l5.425 1.693L19.496 6.26c.593-.393 1.132-.175.689.218L9.993 15.674z"/></svg>
                 </div>
                 <div class="min-w-0">
-                  <h3 class="font-bold text-xs sm:text-sm">${escapeHtml(blueLabel)}</h3>
+                  <h3 class="text-xs sm:text-sm" style="font-weight:${blueWeight}">${escapeHtml(blueLabel)}</h3>
                   <p class="text-[11px] text-white/85 mt-0.5 line-clamp-1">عضو کانال تلگرام قهریار شوید</p>
                 </div>
               </div>
-              <button onclick="openExternalTelegram('${escapeHtml(blueUrl)}')" class="shrink-0 px-4 py-2 rounded-full bg-white text-[#0b74de] text-xs font-bold shadow">عضو شدن</button>
+              <button onclick="openExternalTelegram('${escapeHtml(blueUrl)}')" style="font-weight:${blueWeight}" class="shrink-0 px-4 py-2 rounded-full bg-white text-[#0b74de] text-xs shadow">عضو شدن</button>
             </div>
 
             <!-- Warm Gradient Novel & Typography Promo Card -->
@@ -2644,11 +2656,11 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
                 </div>
                 <div class="min-w-0">
-                  <h3 class="font-bold text-xs sm:text-sm">وب‌ناول‌های رایگان قهریار</h3>
+                  <h3 class="text-xs sm:text-sm" style="font-weight:${accWeight}">وب‌ناول‌های رایگان قهریار</h3>
                   <p class="text-[11px] text-white/90 mt-0.5 line-clamp-1">موتور پیشرفته خواندن رمان فارسی</p>
                 </div>
               </div>
-              <button onclick="${accAction}" class="shrink-0 px-4 py-2 rounded-full bg-white text-[#db2777] text-[11px] font-bold shadow text-center">${escapeHtml(accLabel)}</button>
+              <button onclick="${accAction}" style="font-weight:${accWeight}" class="shrink-0 px-4 py-2 rounded-full bg-white text-[#db2777] text-[11px] shadow text-center">${escapeHtml(accLabel)}</button>
             </div>
           </section>
         </div>
@@ -2693,12 +2705,36 @@
       return `<p>${applyKashidaToText(clean, kLevel)}</p>`;
     }
 
+    function getCurrentNovelFontOption() {
+      const f = String(state.novelTypo?.fontFamily || '');
+      return NOVEL_FONT_OPTIONS.find(o => f.includes(o.label) || f.toLowerCase().includes(o.id === 'yekan' ? 'yekan' : o.id)) || null;
+    }
+
+    function selectNovelFont(fontId) {
+      const opt = NOVEL_FONT_OPTIONS.find(o => o.id === fontId) || NOVEL_FONT_OPTIONS[0];
+      state.novelTypo.fontFamily = opt.family;
+      state.novelTypo.fontLabel = opt.label;
+      if (!opt.weights.includes(Number(state.novelTypo.fontWeight))) {
+        state.novelTypo.fontWeight = opt.id === 'dana' ? 500 : 400;
+      }
+      saveState();
+      applyNovelTypography();
+      render();
+    }
+
+    function selectNovelWeight(weight) {
+      state.novelTypo.fontWeight = Number(weight);
+      saveState();
+      applyNovelTypography();
+      render();
+    }
+
     function applyNovelTypography() {
       const t = state.novelTypo || DEFAULT_TYPO;
       const r = document.documentElement.style;
       r.setProperty('--novel-font-family', t.fontFamily);
       r.setProperty('--novel-font-size', t.fontSize + 'px');
-      r.setProperty('--novel-font-weight', t.fauxBold ? Math.min(900, Number(t.fontWeight) + 250) : Number(t.fontWeight));
+      r.setProperty('--novel-font-weight', t.fauxBold ? Math.min(950, Number(t.fontWeight) + 250) : Number(t.fontWeight));
       r.setProperty('--novel-line-height', t.lineHeight);
       r.setProperty('--novel-para-spacing', t.paraSpacing + 'px');
       r.setProperty('--novel-letter-spacing', t.letterSpacing + 'px');
@@ -2856,7 +2892,7 @@
           ${novelSubTab === 'list' ? `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               ${novels.map(n => {
-                const count = (n.chapters && n.chapters.length) ? n.chapters.length : (n.episodeCount || 0);
+                const count = (n.chapters && n.chapters.length) ? n.chapters.reduce((sum, c) => sum + (Number(c.chapter_count) || 1), 0) : (n.episodeCount || 0);
                 const dlOnly = n.onlineReaderEnabled === false;
                 return `
                 <article class="surface rounded-2xl p-4 flex gap-4">
@@ -2917,7 +2953,7 @@
                   <article class="surface rounded-2xl py-6 space-y-5">
                     <div class="px-4 pb-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h2 class="font-black text-base sm:text-lg">قسمت ${toFaNum(curCh.num)}: ${escapeHtml(curCh.title)}</h2>
+                        <h2 class="font-black text-base sm:text-lg" dir="rtl">${escapeHtml(toFaNum(curCh.display_title || curCh.title || ('قسمت ' + curCh.num)))}</h2>
                         <div class="text-[11px] text-dim mt-0.5">${escapeHtml(formatRelativeFa(curCh.publishedAt || curCh.updatedAt || curCh.date))}</div>
                       </div>
                       <div class="flex items-center gap-2">
@@ -2951,12 +2987,16 @@
             `;
           })() : ''}
 
-          ${novelSubTab === 'typo' ? `
+          ${novelSubTab === 'typo' ? (() => {
+            const activeFontOpt = getCurrentNovelFontOption();
+            const availWeights = activeFontOpt ? activeFontOpt.weights : [400, 500, 700, 900];
+            const wLabels = activeFontOpt ? activeFontOpt.weightLabels : {};
+            return `
             <div class="space-y-4">
               <div class="sticky top-16 z-30 surface-glass border border-violet-400/35 rounded-2xl py-3.5 shadow-2xl">
                 <div class="px-4 pb-2 mb-2.5 border-b border-white/10 flex items-center justify-between text-xs font-extrabold text-violet-300">
                   <span>پیش‌نمایش زنده پنل تایپوگرافی</span>
-                  <span>${escapeHtml(t.fontLabel)}</span>
+                  <span>${escapeHtml(t.fontLabel)} • وزن ${toFaNum(t.fontWeight)}</span>
                 </div>
                 <div class="novel-body" data-align="${t.textAlign}">
                   ${formatNovelParagraphHtml('دائوما: «خوب گوش بده و بسپار؛ همه قلمروها به اندازه دانه شن‌اند و تنها امپراتور جادو می‌تواند قانون را دگرگون کند.»')}
@@ -2965,10 +3005,26 @@
               </div>
 
               <div class="surface rounded-2xl p-4 space-y-3">
-                <h3 class="font-extrabold text-sm">۱. انتخاب فونت و آپلود فونت دلخواه</h3>
-                <div class="grid grid-cols-2 gap-2">
-                  <button onclick="state.novelTypo.fontFamily=&quot;'Vazirmatn', sans-serif&quot;; state.novelTypo.fontLabel='وزیر متن'; saveState(); applyNovelTypography(); render()" class="typo-choice-btn ${t.fontFamily!=='CustomNovelFont'?'active':''}">فونت وزیر متن</button>
-                  <button class="typo-choice-btn ${t.fontFamily==='CustomNovelFont'?'active':''}" ${t.fontFamily==='CustomNovelFont'?'':'disabled'}>${t.fontFamily==='CustomNovelFont'?escapeHtml(t.fontLabel):'فونت دلخواه (آپلود نشده)'}</button>
+                <h3 class="font-extrabold text-sm">۱. انتخاب فونت مطالعه (۳ فونت اختصاصی + آپلود)</h3>
+                <div class="grid grid-cols-3 gap-2">
+                  ${NOVEL_FONT_OPTIONS.map(opt => {
+                    const isAct = activeFontOpt && activeFontOpt.id === opt.id;
+                    return `<button type="button" onclick="selectNovelFont('${opt.id}')" style="font-family:${opt.family} !important; font-weight:${opt.id==='dana'?500:400};" class="typo-choice-btn ${isAct?'active':''}">${opt.label}</button>`;
+                  }).join('')}
+                </div>
+                ${t.fontFamily === 'CustomNovelFont' ? `
+                  <div class="px-3 py-2 rounded-xl bg-violet-500/20 border border-violet-400/40 text-xs font-bold text-violet-200 text-center">فونت دلخواه فعال: ${escapeHtml(t.fontLabel)}</div>
+                ` : ''}
+                <div class="pt-1 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold">ضخامت واقعی فونت انتخاب‌شده (Font Weight)</span>
+                    <span class="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300 font-bold" dir="ltr">${toFaNum(t.fontWeight)}</span>
+                  </div>
+                  <div class="grid grid-cols-${Math.min(4, availWeights.length)} gap-2">
+                    ${availWeights.map(w => `
+                      <button type="button" onclick="selectNovelWeight(${w})" style="font-family:${activeFontOpt ? activeFontOpt.family : 'inherit'} !important; font-weight:${w};" class="typo-choice-btn ${Number(t.fontWeight)===w?'active':''}">${wLabels[w] || w}</button>
+                    `).join('')}
+                  </div>
                 </div>
                 <label class="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-dashed border-violet-400/60 bg-violet-500/10 text-violet-300 text-xs font-bold cursor-pointer">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
@@ -3017,7 +3073,6 @@
               <div class="surface rounded-2xl p-4 space-y-1">
                 <h3 class="font-extrabold text-sm mb-2">۵. تنظیمات میکرومتری ابعاد و فاصله‌ها</h3>
                 ${renderNovelControlRow('fontSize', 'اندازه قلم (Font Size)', 12, 26, 0.5, 'px')}
-                ${renderNovelControlRow('fontWeight', 'ضخامت قلم (Font Weight)', 100, 900, 50, '')}
                 ${renderNovelControlRow('lineHeight', 'فاصله بین خطوط (Line Height)', 1.3, 2.8, 0.05, '')}
                 ${renderNovelControlRow('paraSpacing', 'فاصله پاراگراف‌ها', 4, 36, 1, 'px')}
                 ${renderNovelControlRow('letterSpacing', 'فاصله حروف', -0.8, 3.5, 0.1, 'px')}
@@ -3028,7 +3083,7 @@
 
               <button onclick="resetTypography()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-500/45 text-rose-300 text-xs font-extrabold hover:bg-rose-500/30 transition">بازنشانی تمام تنظیمات تایپوگرافی به حالت پیش‌فرض</button>
             </div>
-          ` : ''}
+          `; })() : ''}
         </div>
       `;
     }
@@ -3054,8 +3109,8 @@
             <div class="space-y-1.5 mt-2">
               ${recent.length ? recent.map(ch => `
                 <button onclick="openReader('${s.id}', '${ch.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-violet-500/20 text-xs transition">
-                  <span class="font-bold">قسمت ${toFaNum(ch.num)}</span>
-                  <span class="text-[10px] text-dim">${escapeHtml(ch.date)}</span>
+                  <span class="font-bold truncate" dir="rtl">${escapeHtml(toFaNum(ch.display_title || ch.title || ('قسمت ' + ch.num)))}</span>
+                  <span class="text-[10px] text-dim shrink-0">${escapeHtml(ch.date)}</span>
                 </button>
               `).join('') : `
                 <button onclick="navigate('series', { seriesId: '${s.id}' })" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-violet-500/20 text-xs transition">
@@ -3373,72 +3428,53 @@
                 const items = [];
                 for (let i = 0; i < sortedChapters.length; i++) {
                   const ch = sortedChapters[i];
+                  const lockUntil = ch.earlyAccessUntil || s.earlyAccessUntil || '';
+                  const lockMs = lockUntil ? Date.parse(lockUntil) : 0;
+                  const isEarlyLocked = Boolean(Number.isFinite(lockMs) && lockMs > Date.now() && !isUserVip() && String(s.publisherId || '') !== String(tgUser.id || ''));
+                  const remMs = isEarlyLocked ? Math.max(0, lockMs - Date.now()) : 0;
+                  const remHrs = Math.floor(remMs / 3600000);
+                  const remMins = Math.max(1, Math.floor((remMs % 3600000) / 60000));
+                  const remLabel = isEarlyLocked ? `🔒 باز شدن تا ${remHrs ? toFaNum(remHrs) + ' ساعت و ' : ''}${toFaNum(remMins)} دقیقه دیگر • ویژه VIP` : '';
                   const botLink = ch.botDownloadUrl || s.uploadBotUrl || state.botSettings.uploadBotUrl;
                   const novelDownloadOnly = isNovel && (s.onlineReaderEnabled === false || (loadedEpisodeContents.has(ch.id) && !(ch.content && ch.content.trim()) && botLink));
                   const inDownloadMode = (!isNovel && (s.onlineReaderEnabled === false || comicAccessTab === 'bot')) || novelDownloadOnly;
-                  if (inDownloadMode && (ch.isBatch || (ch.batchFrom && ch.batchTo))) {
-                    const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
-                    const lbl = toFaNum(ch.batchLabel || `از قسمت ${ch.batchFrom} تا ${ch.batchTo}`);
+                  const displayTitle = toFaNum(ch.display_title || ch.batchLabel || ch.title || ('قسمت ' + ch.num));
+                  const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
+                  const chAction = isEarlyLocked
+                    ? `showVipGateModal('${escapeHtml(s.titleFa)}', '', 'این قسمت در دسترسی زودهنگام ویژه VIP است (${escapeHtml(remLabel)}).')`
+                    : (inDownloadMode ? `openUploadBot('${escapeHtml(botLink)}')` : `openReader('${s.id}', '${ch.id}')`);
+
+                  if (inDownloadMode && (ch.isBatch || ch.entry_type === 'range' || (ch.batchFrom && ch.batchTo))) {
                     items.push(`
-                      <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition bg-sky-500/15 border-sky-400/35 hover:bg-sky-500/25">
+                      <button onclick="${chAction}" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition ${isEarlyLocked ? 'bg-amber-500/10 border-amber-400/35' : 'bg-sky-500/15 border-sky-400/35 hover:bg-sky-500/25'}">
                         <div class="min-w-0">
-                          <div class="text-xs font-bold text-sky-200 truncate">${escapeHtml(lbl)}</div>
-                          <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
+                          <div class="text-xs font-bold ${isEarlyLocked ? 'text-amber-200' : 'text-sky-200'} truncate" dir="rtl">${escapeHtml(displayTitle)}</div>
+                          <div class="text-[10px] ${isEarlyLocked ? 'text-amber-300' : 'text-dim'} mt-0.5">${escapeHtml(isEarlyLocked ? remLabel : relDate)}</div>
                         </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-200 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
+                        <span class="px-2.5 py-1 rounded-lg ${isEarlyLocked ? 'bg-amber-500/20 text-amber-200' : 'bg-sky-500/25 text-sky-200'} text-[11px] font-bold shrink-0 flex items-center gap-1">${isEarlyLocked ? '<span>VIP</span>' : `${dlSvg}<span>دانلود</span>`}</span>
                       </button>
                     `);
                     continue;
                   }
-                  if (inDownloadMode && (ch.batchGroupId || ch.botDownloadUrl)) {
-                    const key = ch.batchGroupId || ('url:' + ch.botDownloadUrl);
-                    const group = [ch];
-                    while (i + 1 < sortedChapters.length) {
-                      const nxt = sortedChapters[i + 1];
-                      const nxtKey = nxt.batchGroupId || (nxt.botDownloadUrl ? ('url:' + nxt.botDownloadUrl) : '');
-                      if (nxtKey === key) {
-                        group.push(nxt);
-                        i++;
-                      } else break;
-                    }
-                    if (group.length >= 2) {
-                      const nums = group.map(x => Number(x.num) || 0).filter(Boolean);
-                      const minN = Math.min(...nums);
-                      const maxN = Math.max(...nums);
-                      const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
-                      const lbl = toFaNum(ch.batchLabel || `از قسمت ${minN} تا ${maxN}`);
-                      items.push(`
-                        <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition bg-sky-500/15 border-sky-400/35 hover:bg-sky-500/25 col-span-full sm:col-span-1">
-                          <div class="min-w-0">
-                            <div class="text-xs font-bold text-sky-200 truncate">${escapeHtml(lbl)}</div>
-                            <div class="text-[10px] text-dim mt-0.5">${toFaNum(group.length)} قسمت یکجا • ${escapeHtml(relDate)}</div>
-                          </div>
-                          <span class="px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-200 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
-                        </button>
-                      `);
-                      continue;
-                    }
-                  }
                   const isRead = readSet.has(ch.id);
-                  const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
                   if (inDownloadMode) {
                     items.push(`
-                      <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition bg-sky-500/10 border-sky-400/20 hover:bg-sky-500/20">
+                      <button onclick="${chAction}" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition ${isEarlyLocked ? 'bg-amber-500/10 border-amber-400/35' : 'bg-sky-500/10 border-sky-400/20 hover:bg-sky-500/20'}">
                         <div class="min-w-0">
-                          <div class="text-xs font-bold truncate">قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
-                          <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
+                          <div class="text-xs font-bold truncate" dir="rtl">${escapeHtml(displayTitle)}</div>
+                          <div class="text-[10px] ${isEarlyLocked ? 'text-amber-300' : 'text-dim'} mt-0.5">${escapeHtml(isEarlyLocked ? remLabel : relDate)}</div>
                         </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
+                        <span class="px-2.5 py-1 rounded-lg ${isEarlyLocked ? 'bg-amber-500/20 text-amber-200' : 'bg-sky-500/20 text-sky-300'} text-[11px] font-bold shrink-0 flex items-center gap-1">${isEarlyLocked ? '<span>VIP</span>' : `${dlSvg}<span>دانلود</span>`}</span>
                       </button>
                     `);
                   } else {
                     items.push(`
-                      <button onclick="openReader('${s.id}', '${ch.id}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition ${isRead ? 'bg-violet-500/10 border-violet-400/25 opacity-80' : 'bg-white/5 border-white/10 hover:bg-violet-500/20'}">
+                      <button onclick="${chAction}" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition ${isEarlyLocked ? 'bg-amber-500/10 border-amber-400/35' : (isRead ? 'bg-violet-500/10 border-violet-400/25 opacity-80' : 'bg-white/5 border-white/10 hover:bg-violet-500/20')}">
                         <div class="min-w-0">
-                          <div class="text-xs font-bold truncate">${isRead ? '✓ ' : ''}قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
-                          <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
+                          <div class="text-xs font-bold truncate" dir="rtl">${isRead ? '✓ ' : ''}${escapeHtml(displayTitle)}</div>
+                          <div class="text-[10px] ${isEarlyLocked ? 'text-amber-300' : 'text-dim'} mt-0.5">${escapeHtml(isEarlyLocked ? remLabel : relDate)}</div>
                         </div>
-                        <span class="text-[11px] font-bold shrink-0 ${isNovel ? 'text-emerald-300' : (isUserVip() ? 'text-violet-300' : 'text-amber-300')}">${isNovel ? 'مطالعه رایگان' : (isUserVip() ? 'ریدر آنلاین' : 'ویژه VIP')}</span>
+                        <span class="text-[11px] font-bold shrink-0 ${isEarlyLocked ? 'text-amber-300' : (isNovel ? 'text-emerald-300' : (isUserVip() ? 'text-violet-300' : 'text-amber-300'))}">${isEarlyLocked ? 'قفل VIP' : (isNovel ? 'مطالعه رایگان' : (isUserVip() ? 'ریدر آنلاین' : 'ویژه VIP'))}</span>
                       </button>
                     `);
                   }
@@ -3465,7 +3501,7 @@
                 return `<button onclick="toggleFollowChannel('${escapeHtml(pubHandle)}', '${escapeHtml(pubName)}')" class="px-3.5 py-2 rounded-xl border text-xs font-bold transition ${isFollowed ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/15 text-muted hover:text-white'}">${isFollowed ? 'دنبال شده ✓' : '+ دنبال کردن کانال'}</button>`;
               })()}
               ${pubHandle ? `
-                <button onclick="openExternalTelegram('https://t.me/${escapeHtml(pubHandle)}')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-bold hover:bg-sky-500/30 transition">کانال ناشر ←</button>
+                <button onclick="openExternalTelegram('${pubHandle.toLowerCase()==='qahryar' ? 'http://t.me/Qahryar' : 'https://t.me/' + escapeHtml(pubHandle)}')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-bold hover:bg-sky-500/30 transition">کانال ناشر ←</button>
               ` : ''}
             </div>
           </section>
@@ -3488,16 +3524,32 @@
               <button type="submit" class="px-4 py-2 rounded-xl btn-accent text-xs font-bold">ثبت دیدگاه</button>
             </form>
             <div class="space-y-2.5">
-              ${(s.comments || []).map(c => `
+              ${(s.comments || []).map(c => {
+                const canManageComment = isOwnerAdmin() || (tgUser.id && String(c.userId || '') === String(tgUser.id));
+                const isEditingCmt = editingCommentId === c.id;
+                return `
                 <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
                   <div class="flex items-center justify-between text-xs gap-2">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-bold text-violet-300">${escapeHtml(c.user || c.userName || 'کاربر قهریار')}</span>
                       ${c.userId ? `<span class="text-[10px] text-dim" dir="ltr">ID: ${escapeHtml(c.userId)}</span>` : ''}
                     </div>
-                    <span class="text-dim shrink-0">${escapeHtml(formatRelativeFa(c.createdAt || c.date))}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-dim">${escapeHtml(formatRelativeFa(c.createdAt || c.date))}</span>
+                      ${canManageComment ? `
+                        <button type="button" onclick="editingCommentId='${isEditingCmt ? '' : c.id}'; render()" class="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold">${isEditingCmt ? 'لغو' : 'ویرایش'}</button>
+                        <button type="button" onclick="deleteSeriesComment('${s.id}', '${c.id}')" class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-bold">حذف</button>
+                      ` : ''}
+                    </div>
                   </div>
-                  <p onclick="if(this.classList.contains('spoiler-blur')) this.classList.toggle('revealed')" class="text-xs leading-6 ${c.spoiler?'spoiler-blur':''}">${escapeHtml(c.text)}</p>
+                  ${isEditingCmt ? `
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input id="edit-cmt-input-${c.id}" value="${escapeHtml(c.text)}" class="flex-1 input-box rounded-xl px-3 py-1.5 text-xs" />
+                      <button type="button" onclick="saveEditedComment('${s.id}', '${c.id}')" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold shrink-0">ذخیره تغییرات</button>
+                    </div>
+                  ` : `
+                    <p onclick="if(this.classList.contains('spoiler-blur')) this.classList.toggle('revealed')" class="text-xs leading-6 ${c.spoiler?'spoiler-blur':''}">${escapeHtml(c.text)}</p>
+                  `}
                   ${c.adminReply ? `
                     <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-xs space-y-0.5">
                       <div class="text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5">
@@ -3508,11 +3560,56 @@
                     </div>
                   ` : ''}
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </section>
         </div>
       `;
+    }
+
+    let editingCommentId = '';
+    async function saveEditedComment(seriesId, commentId) {
+      const inp = document.getElementById('edit-cmt-input-' + commentId);
+      const nextText = inp ? inp.value.trim() : '';
+      if (!nextText) return showToast('متن دیدگاه خالی است', 'warn');
+      try {
+        const u = getCurrentTgUser();
+        const res = await fetchApi('/api/comments/' + encodeURIComponent(commentId), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tgId: String(u.id || ''), initData: tryGetTgInitData(), text: nextText }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطا');
+        const s = state.series.find(x => x.id === seriesId);
+        if (s && Array.isArray(s.comments)) {
+          const idx = s.comments.findIndex(c => c.id === commentId);
+          if (idx >= 0) s.comments[idx].text = nextText;
+        }
+        editingCommentId = '';
+        showToast('دیدگاه ویرایش شد ✓', 'success');
+        render();
+      } catch (err) { showToast(err.message || 'خطا در ویرایش دیدگاه', 'warn'); }
+    }
+    async function deleteSeriesComment(seriesId, commentId) {
+      if (!confirm('این دیدگاه حذف شود؟')) return;
+      try {
+        const u = getCurrentTgUser();
+        const qs = `tgId=${encodeURIComponent(u.id || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
+        const res = await fetchApi(`/api/comments/${encodeURIComponent(commentId)}?${qs}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطا');
+        const s = state.series.find(x => x.id === seriesId);
+        if (s && Array.isArray(s.comments)) {
+          s.comments = s.comments.filter(c => c.id !== commentId);
+        }
+        if (state.profileMeta && Array.isArray(state.profileMeta.myComments)) {
+          state.profileMeta.myComments = state.profileMeta.myComments.filter(c => c.id !== commentId);
+        }
+        showToast('دیدگاه حذف شد', 'info');
+        render();
+      } catch (err) { showToast(err.message || 'خطا در حذف دیدگاه', 'warn'); }
     }
 
     function quickToggleBookmark(seriesId) {
@@ -4027,6 +4124,24 @@
       showToast('اعلان حذف شد', 'info');
       render();
     }
+    async function dismissAllNotifs() {
+      const ids = (state.profileMeta?.notifications?.length ? state.profileMeta.notifications : (state.notifications || [])).map(n => n.id).filter(Boolean);
+      if (!ids.length) return;
+      if (!confirm('همه اعلان‌ها به‌طور کامل حذف شوند؟')) return;
+      try {
+        if (isOwnerAdmin()) {
+          await ownerAdminApi('/api/admin/notifications', { method: 'DELETE' });
+          if (ownerAdminData && Array.isArray(ownerAdminData.notifications)) ownerAdminData.notifications = [];
+        } else {
+          await syncNotifStateToServer('dismiss', ids);
+        }
+        state.dismissedNotifIds = [...new Set([...(state.dismissedNotifIds || []), ...ids])];
+        if (state.profileMeta) state.profileMeta.notifications = [];
+        state.notifications = [];
+        showToast('تمامی اعلان‌ها حذف شدند ✓', 'success');
+        render();
+      } catch (err) { showToast(err.message || 'خطا در حذف اعلان‌ها', 'warn'); }
+    }
     function renderNotifications() {
       const dismissed = new Set(state.dismissedNotifIds || []);
       const readSet = new Set(state.readNotifIds || []);
@@ -4071,7 +4186,12 @@
                 <button onclick="notifTab='${k}'; render()" class="px-3 py-1.5 rounded-xl font-bold shrink-0 border transition ${notifTab===k ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">${lbl}</button>
               `).join('')}
             </div>
-            ${allList.length ? `<button onclick="markNotifsRead(${JSON.stringify(allList.map(x => x.id)).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold shrink-0">همه خوانده شد ✓</button>` : ''}
+            ${allList.length ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="markNotifsRead(${JSON.stringify(allList.map(x => x.id)).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold">همه خوانده شد ✓</button>
+                <button onclick="dismissAllNotifs()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold">حذف همه اعلان‌ها</button>
+              </div>
+            ` : ''}
           </div>
           <div class="surface rounded-2xl p-4 sm:p-5 space-y-2.5">
             ${filtered.length ? filtered.map(n => {
@@ -4298,24 +4418,36 @@
       e.preventDefault();
       const pubEl = document.getElementById('ch-eb-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
+      const fromNum = Number(document.getElementById('ch-eb-from').value);
+      const toNum = Number(document.getElementById('ch-eb-to').value);
+      if (fromNum > toNum) {
+        return showToast('شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد', 'warn');
+      }
+      const displayTitle = (document.getElementById('ch-eb-label')?.value || '').trim();
+      const chCountVal = Number(document.getElementById('ch-eb-count')?.value) || (toNum - fromNum + 1);
       try {
-        setActionLoading(true, 'در حال ثبت دسته‌ای قسمت‌ها...');
+        setActionLoading(true, 'در حال ثبت دکمه قسمت‌ها...');
         const res = await channelAdminApi('/api/channel-admin/episodes/batch', {
           method: 'POST',
           body: JSON.stringify({
             seriesId: chEpSeriesId,
-            fromNum: Number(document.getElementById('ch-eb-from').value),
-            toNum: Number(document.getElementById('ch-eb-to').value),
-            titlePrefix: document.getElementById('ch-eb-prefix').value.trim() || 'قسمت',
+            range_start: fromNum,
+            range_end: toNum,
+            fromNum,
+            toNum,
+            chapter_count: chCountVal,
+            display_title: displayTitle,
+            buttonText: displayTitle,
+            earlyAccess: Boolean(document.getElementById('ch-eb-earlyAccess')?.checked),
             botDownloadUrl: document.getElementById('ch-eb-bot').value.trim(),
             date: formatRelativeFa(publishedAt),
             publishedAt,
           }),
         });
-        showToast(`${toFaNum(res.count || 0)} قسمت با موفقیت ثبت شد`, 'success');
+        showToast('دکمه قسمت‌ها با موفقیت ثبت شد ✓', 'success');
         await loadChannelAdminOverview(true);
         render();
-        showSuccessPopup('ثبت دسته‌ای انجام شد ✓', `${toFaNum(res.count || 0)} قسمت در یک دکمه یکپارچه ثبت شد.`);
+        showSuccessPopup('ثبت انجام شد ✓', `«${displayTitle || ('از ' + fromNum + ' تا ' + toNum)}» (${toFaNum(chCountVal)} قسمت) در یک دکمه ثبت شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
       finally { setActionLoading(false); }
     }
@@ -4328,14 +4460,21 @@
       const contentEl = document.getElementById('ch-e-content');
       const pubEl = document.getElementById('ch-e-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
+      const numVal = Number(document.getElementById('ch-e-num').value) || 1;
+      const dTitle = document.getElementById('ch-e-title').value.trim();
       try {
         setActionLoading(true, 'در حال ثبت قسمت...');
         await channelAdminApi('/api/channel-admin/episodes', {
           method: 'POST',
           body: JSON.stringify({
             seriesId: chEpSeriesId,
-            num: Number(document.getElementById('ch-e-num').value) || 1,
-            title: document.getElementById('ch-e-title').value.trim(),
+            num: numVal,
+            range_start: numVal,
+            range_end: numVal,
+            chapter_count: 1,
+            display_title: dTitle,
+            title: dTitle,
+            earlyAccess: Boolean(document.getElementById('ch-e-earlyAccess')?.checked),
             date: formatRelativeFa(publishedAt),
             publishedAt,
             botDownloadUrl: document.getElementById('ch-e-bot').value.trim(),
@@ -4425,6 +4564,7 @@
                 <button onclick="chResetWorkForm()" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold">+ اثر جدید</button>
               </div>
               ${d.series.length ? d.series.map(s => {
+                const sChCount = (d.episodesBySeries[s.id] || []).reduce((sum, ep) => sum + (Number(ep.chapter_count) || ((Number(ep.range_end ?? ep.batchTo) >= Number(ep.range_start ?? ep.batchFrom)) ? (Number(ep.range_end ?? ep.batchTo) - Number(ep.range_start ?? ep.batchFrom) + 1) : 1)), 0);
                 const stBadge = s.approvalStatus === 'approved'
                   ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">منتشر شده ✓</span>'
                   : (s.approvalStatus === 'rejected'
@@ -4435,7 +4575,7 @@
                     <div class="flex items-start justify-between gap-2">
                       <div>
                         <div class="font-bold text-sm">${escapeHtml(s.titleFa)}</div>
-                        <div class="text-[11px] text-dim mt-0.5">${escapeHtml(s.type)} • ${toFaNum((d.episodesBySeries[s.id] || []).length)} قسمت</div>
+                        <div class="text-[11px] text-dim mt-0.5">${escapeHtml(s.type)} • ${toFaNum(sChCount)} قسمت</div>
                       </div>
                       ${stBadge}
                     </div>
@@ -4471,7 +4611,13 @@
               </div>
               <div><label class="block text-dim mb-1 font-bold">ژانرها (با ویرگول)</label><input id="ch-w-genres" value="${escapeHtml(chWorkForm.genres)}" placeholder="اکشن، فانتزی، تناسخ" class="w-full input-box rounded-xl px-3 py-2" /></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div><label class="block text-dim mb-1 font-bold">لینک تصویر کاور (اختیاری)</label><input id="ch-w-cover" dir="ltr" value="${escapeHtml(chWorkForm.customCover)}" placeholder="https://..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div>
+                  <label class="block text-dim mb-1 font-bold">لینک تصویر کاور (اختیاری)</label>
+                  <div class="flex gap-1.5">
+                    <input id="ch-w-cover" dir="ltr" value="${escapeHtml(chWorkForm.customCover)}" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                    <button type="button" onclick="openGalleryPicker('ch-w-cover')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
+                  </div>
+                </div>
                 <div><label class="block text-dim mb-1 font-bold">یا آپلود مستقیم کاور</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'ch-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
               </div>
               <div><label class="block text-dim mb-1 font-bold">خلاصه داستان</label><textarea id="ch-w-synopsis" rows="3" class="w-full input-box rounded-xl p-3">${escapeHtml(chWorkForm.synopsis)}</textarea></div>
@@ -4482,7 +4628,7 @@
           })() : ''}
 
           ${chPanelTab === 'episodes' ? (() => {
-            const maxEpNum = curEps.reduce((m, ep) => Math.max(m, Number(ep.batchTo) || Number(ep.num) || 0), 0);
+            const maxEpNum = curEps.reduce((m, ep) => Math.max(m, Number(ep.range_end ?? ep.batchTo) || Number(ep.num) || 0), 0);
             const nextEpNum = maxEpNum + 1;
             return `
             <div class="surface rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs">
@@ -4494,51 +4640,53 @@
                   </select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="chEpMode='batch'; render()" class="py-2 rounded-xl font-bold border ${chEpMode==='batch' ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">بسته دسته‌ای (یک دکمه از ۱ تا ۵۰)</button>
+                  <button onclick="chEpMode='batch'; render()" class="py-2 rounded-xl font-bold border ${chEpMode==='batch' ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">دکمه بازه‌ای / چند قسمتی</button>
                   <button onclick="chEpMode='single'; render()" class="py-2 rounded-xl font-bold border ${chEpMode==='single' ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">افزودن قسمت تکی (${toFaNum(nextEpNum)})</button>
                 </div>
                 ${chEpMode === 'batch' ? `
                   <form onsubmit="chSaveBatchEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
-                    <div class="grid grid-cols-2 gap-2.5">
-                      <div><label class="block text-dim mb-1">از قسمت *</label><input id="ch-eb-from" type="number" min="1" required dir="ltr" value="1" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                      <div><label class="block text-dim mb-1">تا قسمت *</label><input id="ch-eb-to" type="number" min="1" required dir="ltr" value="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <div><label class="block text-dim mb-1">متن دقیق دکمه *</label><input id="ch-eb-label" dir="rtl" required placeholder="مثلاً: از قسمت ۱ تا ۲۰" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div><label class="block text-dim mb-1">از قسمت *</label><input id="ch-eb-from" type="number" min="1" required dir="ltr" value="1" oninput="const t=Number(document.getElementById('ch-eb-to')?.value||1); const c=document.getElementById('ch-eb-count'); if(c && t>=Number(this.value)) c.value=t-Number(this.value)+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تا قسمت *</label><input id="ch-eb-to" type="number" min="1" required dir="ltr" value="20" oninput="const f=Number(document.getElementById('ch-eb-from')?.value||1); const c=document.getElementById('ch-eb-count'); if(c && Number(this.value)>=f) c.value=Number(this.value)-f+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تعداد چپتر</label><input id="ch-eb-count" type="number" min="1" dir="ltr" value="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                      <div><label class="block text-dim mb-1">پیشوند عنوان</label><input id="ch-eb-prefix" value="قسمت" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                      <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label><input id="ch-eb-publishedAt" type="datetime-local" dir="ltr" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                    </div>
-                    <div><label class="block text-dim mb-1">لینک مشترک دانلود از ربات آپلودر *</label><input id="ch-eb-bot" required dir="ltr" placeholder="https://t.me/YourBot?start=pack_1_20" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دکمه دسته‌ای (یک دکمه یکجا)</button>
+                    <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label><input id="ch-eb-publishedAt" type="datetime-local" dir="ltr" style="color-scheme:dark;" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <div><label class="block text-dim mb-1">لینک دانلود از ربات آپلودر *</label><input id="ch-eb-bot" required dir="ltr" placeholder="https://t.me/YourBot?start=pack_1_20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <label class="flex items-center gap-2 cursor-pointer text-amber-200"><input id="ch-eb-earlyAccess" type="checkbox" class="accent-amber-400 w-4 h-4" /><span>قفل انتشار (۴ ساعت دسترسی زودتر VIP)</span></label>
+                    <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دکمه و لینک</button>
                   </form>
                 ` : `
                   <form onsubmit="chSaveSingleEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
                     <div class="grid grid-cols-2 gap-2.5">
                       <div><label class="block text-dim mb-1">شماره قسمت *</label><input id="ch-e-num" type="number" step="0.1" required dir="ltr" value="${nextEpNum}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                      <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label><input id="ch-e-publishedAt" type="datetime-local" dir="ltr" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label><input id="ch-e-publishedAt" type="datetime-local" dir="ltr" style="color-scheme:dark;" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     </div>
-                    <div><label class="block text-dim mb-1">عنوان قسمت *</label><input id="ch-e-title" required value="قسمت ${nextEpNum}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <div><label class="block text-dim mb-1">عنوان دکمه / قسمت *</label><input id="ch-e-title" dir="rtl" required value="قسمت ${nextEpNum}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     <div><label class="block text-dim mb-1">لینک دانلود از ربات</label><input id="ch-e-bot" dir="ltr" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     ${isNovel ? `
                       <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="ch-e-content" rows="5" class="w-full input-box rounded-xl p-2.5"></textarea></div>
                     ` : `
                       <div class="space-y-1.5">
-                        <label class="block text-dim font-bold">آپلود مستقیم فایل‌های تصویری صفحات (چندتایی مجاز است)</label>
+                        <div class="flex items-center justify-between gap-2">
+                          <label class="block text-dim font-bold">آپلود مستقیم فایل‌های تصویری صفحات</label>
+                          <button type="button" onclick="openGalleryPicker('ch-e-pages', { appendLine: true })" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold text-[10px]">انتخاب از گالری سایت</button>
+                        </div>
                         <input type="file" accept="image/*" multiple onchange="uploadComicPagesFiles(this, 'ch-e-pages')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" />
                       </div>
                       <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر (هر خط یک لینک)</label><textarea id="ch-e-pages" rows="3" dir="ltr" class="w-full input-box rounded-xl p-2.5"></textarea></div>
                     `}
+                    <label class="flex items-center gap-2 cursor-pointer text-amber-200"><input id="ch-e-earlyAccess" type="checkbox" class="accent-amber-400 w-4 h-4" /><span>قفل انتشار (۴ ساعت دسترسی زودتر VIP)</span></label>
                     <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت قسمت</button>
                   </form>
                 `}
                 <div class="space-y-1.5 max-h-60 overflow-y-auto pt-2 border-t border-white/10">
                   ${curEps.map(ep => {
-                    const epDisplay = ep.isBatch || ep.batchLabel
-                      ? toFaNum(ep.batchLabel || ep.title)
-                      : `قسمت ${toFaNum(ep.num)}: ${escapeHtml(ep.title)}`;
+                    const epDisplay = toFaNum(ep.display_title || ep.batchLabel || ep.title || ('قسمت ' + ep.num));
                     return `
                     <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="font-bold truncate">${epDisplay}</div>
+                        <div class="font-bold truncate" dir="rtl">${escapeHtml(epDisplay)}</div>
                         <div class="text-[10px] text-dim">${escapeHtml(formatRelativeFa(ep.publishedAt || ep.updatedAt || ep.date))}</div>
                       </div>
                       <span class="px-2 py-0.5 rounded-full text-[10px] shrink-0 ${ep.approvalStatus === 'pending' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}">${ep.approvalStatus === 'pending' ? 'منتظر تایید' : 'تایید شده'}</span>
@@ -4584,13 +4732,17 @@
     }
 
     // Owner Admin State (used ONLY when Telegram ID === 5414578437)
-    let ownerAdminTab = 'settings'; // 'settings' | 'works' | 'episodes' | 'vip' | 'members' | 'donations' | 'collab' | 'notifications' | 'tickets'
-    let ownerAdminData = { loaded: false, loading: false, error: '', series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], collabRequests: [], notifications: [], settings: {}, botConfigSummary: {} };
+    let ownerAdminTab = 'settings'; // 'approve-works' | 'works' | 'episodes' | 'gallery' | 'home-settings' | 'banner' | 'collab' | 'vip' | 'members' | 'donations' | 'notifications' | 'tickets' | 'settings'
+    let ownerAdminData = { loaded: false, loading: false, error: '', series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], collabRequests: [], notifications: [], settings: {}, botConfigSummary: {}, botChannels: [], botSubscribersCount: 0 };
     let ownerWorkSearch = '';
     let ownerMemberSearch = '';
-    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+    let ownerBannerOpenIdx = 0;
+    let ownerEpMenuId = '';
+    let ownerBotStatusNote = '';
+    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
     let ownerEpSeriesId = '';
-    let ownerEpForm = { id: '', num: 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true };
+    let ownerEpForm = { id: '', num: 1, display_title: '', title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true, earlyAccess: false };
+    let ownerEpBatchForm = { id: '', buttonText: '', rangeStart: '', rangeEnd: '', chapterCount: '', publishedAt: '', botDownloadUrl: '', sendNotification: true, earlyAccess: false };
     let ownerVipForm = { telegramId: '', username: '', days: 30, expiresAt: '', note: '', active: true };
     let ownerDonForm = { telegramId: '', amountToman: '', note: '' };
 
@@ -4628,6 +4780,8 @@
           notifications: data.notifications || [],
           settings: data.settings || {},
           botConfigSummary: data.botConfigSummary || {},
+          botChannels: data.botChannels || [],
+          botSubscribersCount: Number(data.botSubscribersCount) || 0,
         };
         if (!ownerEpSeriesId && ownerAdminData.series.length) {
           ownerEpSeriesId = ownerAdminData.series[0].id;
@@ -4674,7 +4828,8 @@
     async function ownerSaveBotConfig(e) {
       e.preventDefault();
       try {
-        await ownerAdminApi('/api/admin/bot-config', {
+        setActionLoading(true, 'در حال ذخیره تنظیمات ربات و تنظیم وب‌هوک...');
+        const res = await ownerAdminApi('/api/admin/bot-config', {
           method: 'PUT',
           body: JSON.stringify({
             botToken: document.getElementById('oa-bot-token').value.trim(),
@@ -4682,13 +4837,199 @@
             channelChatId: document.getElementById('oa-bot-channel').value.trim(),
           }),
         });
-        document.getElementById('oa-bot-token').value = '';
-        await refreshAllAfterAdminMutation('تنظیمات ربات ارسال‌کننده کانال ذخیره شد');
-      } catch (err) { showToast(err.message, 'warn'); }
+        const tokEl = document.getElementById('oa-bot-token');
+        if (tokEl) tokEl.value = '';
+        if (Array.isArray(res.botChannels)) ownerAdminData.botChannels = res.botChannels;
+        if (res.webhookStatus) {
+          ownerBotStatusNote = res.webhookStatus.ok
+            ? `وب‌هوک خودکار متصل شد (${res.webhookStatus.url})`
+            : `هشدار وب‌هوک: ${res.webhookStatus.description || 'عدم تنظیم خودکار'}`;
+        } else {
+          ownerBotStatusNote = 'تنظیمات ربات ذخیره شد ✓ (برای دریافت خودکار پی‌وی‌ها، ربات باید روی دامنه HTTPS به وب‌هوک متصل شود).';
+        }
+        await refreshAllAfterAdminMutation('تنظیمات ربات تلگرام ذخیره شد ✓');
+      } catch (err) {
+        showToast(err.message, 'warn');
+      } finally {
+        setActionLoading(false);
+      }
+    }
+
+    async function ownerTestBot() {
+      try {
+        setActionLoading(true, 'در حال ارسال پیام تستی به مدیرکل...');
+        await ownerAdminApi('/api/admin/bot/test', { method: 'POST', body: '{}' });
+        ownerBotStatusNote = 'پیام تستی با موفقیت به پی‌وی مدیرکل (شما) ارسال شد ✅';
+        showToast('پیام تستی به پی‌وی شما ارسال شد ✓', 'success');
+        render();
+      } catch (err) {
+        ownerBotStatusNote = 'خطا در پیام تستی: ' + (err.message || 'بررسی کنید ربات را /start کرده باشید');
+        showToast(err.message || 'ارسال پیام تستی ناموفق بود', 'warn');
+        render();
+      } finally {
+        setActionLoading(false);
+      }
+    }
+
+    async function ownerSyncBotUpdates() {
+      try {
+        setActionLoading(true, 'در حال همگام‌سازی کاربران و کانال‌ها از تلگرام...');
+        const res = await ownerAdminApi('/api/admin/bot/sync-updates', { method: 'POST', body: '{}' });
+        if (Array.isArray(res.channels)) ownerAdminData.botChannels = res.channels;
+        if (res.subscribersCount !== undefined) ownerAdminData.botSubscribersCount = res.subscribersCount;
+        ownerBotStatusNote = res.webhookActive
+          ? 'وب‌هوک روی این توکن فعال است؛ کاربران /start و کانال‌ها به صورت خودکار و لحظه‌ای ثبت می‌شوند ✓'
+          : (res.note || 'همگام‌سازی تلگرام انجام شد ✓');
+        showToast(ownerBotStatusNote, 'success');
+        render();
+      } catch (err) {
+        showToast(err.message || 'خطا در همگام‌سازی با تلگرام', 'warn');
+      } finally {
+        setActionLoading(false);
+      }
+    }
+
+    async function ownerCheckBotChannel() {
+      const inp = document.getElementById('oa-bot-check-ch');
+      const ch = (inp ? inp.value : '').trim();
+      if (!ch) return showToast('آیدی یا یوزرنیم کانال را وارد کنید', 'warn');
+      try {
+        setActionLoading(true, 'در حال استعلام کانال و وضعیت ادمین ربات...');
+        const res = await ownerAdminApi('/api/admin/bot/check-channel', {
+          method: 'POST',
+          body: JSON.stringify({ channel: ch }),
+        });
+        if (Array.isArray(res.channels)) ownerAdminData.botChannels = res.channels;
+        const c = res.channel || {};
+        ownerBotStatusNote = c.isAdmin
+          ? `ربات در کانال «${c.title || ch}» ادمین است و به لیست کانال‌ها اضافه شد ✓`
+          : `کانال «${c.title || ch}» یافت شد اما ربات در آن ادمین نیست (ابتدا ربات را ادمین کانال کنید).`;
+        showToast(ownerBotStatusNote, c.isAdmin ? 'success' : 'warn');
+        if (c.isAdmin && inp) inp.value = '';
+        render();
+      } catch (err) {
+        showToast(err.message || 'کانال یافت نشد یا ربات دسترسی ندارد', 'warn');
+      } finally {
+        setActionLoading(false);
+      }
+    }
+
+    let galleryPickerState = { open: false, targetId: '', appendLine: false, loading: false, items: [], search: '', error: '' };
+    async function openGalleryPicker(targetId, opts = {}) {
+      galleryPickerState = {
+        open: true,
+        targetId,
+        appendLine: Boolean(opts.appendLine),
+        loading: true,
+        items: ownerGalleryState.loaded && ownerGalleryState.items.length ? ownerGalleryState.items : [],
+        search: '',
+        error: '',
+      };
+      renderGalleryPickerModal();
+      try {
+        const endpoint = isOwnerAdmin() ? '/api/admin/gallery' : '/api/channel-admin/gallery';
+        const res = await fetchApi(endpoint, {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': tryGetTgInitData(),
+          },
+        }, 15000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'خطا در دریافت فایل‌های گالری');
+        galleryPickerState.items = data.items || [];
+        if (isOwnerAdmin()) {
+          ownerGalleryState.items = galleryPickerState.items;
+          ownerGalleryState.loaded = true;
+        }
+      } catch (err) {
+        galleryPickerState.error = err.message || 'خطا در دریافت فایل‌های گالری';
+      } finally {
+        galleryPickerState.loading = false;
+        renderGalleryPickerModal();
+      }
+    }
+    function closeGalleryPicker() {
+      galleryPickerState.open = false;
+      const modal = document.getElementById('gallery-picker-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+    function selectGalleryPickerUrl(url) {
+      const el = document.getElementById(galleryPickerState.targetId);
+      if (el) {
+        if (galleryPickerState.appendLine) {
+          const prev = el.value.trim();
+          el.value = (prev ? prev + '\n' : '') + url;
+        } else {
+          el.value = url;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (galleryPickerState.targetId && galleryPickerState.targetId.startsWith('oa-ban-img-') && Array.isArray(ownerBannerDrafts)) {
+        const idx = Number(galleryPickerState.targetId.replace('oa-ban-img-', ''));
+        if (Number.isFinite(idx) && ownerBannerDrafts[idx]) ownerBannerDrafts[idx].imageUrl = url;
+      }
+      closeGalleryPicker();
+      showToast('فایل از گالری سایت انتخاب شد ✓', 'success');
+    }
+    function renderGalleryPickerModal() {
+      const modal = document.getElementById('gallery-picker-modal');
+      if (!modal) return;
+      if (!galleryPickerState.open) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+      const q = (galleryPickerState.search || '').trim().toLowerCase();
+      const filtered = (galleryPickerState.items || []).filter(f => {
+        if (!q) return true;
+        return `${f.fileName || ''} ${f.folderName || ''} ${f.seriesTitle || ''} ${f.url || ''}`.toLowerCase().includes(q);
+      });
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.innerHTML = `
+        <div onclick="event.stopPropagation()" class="w-full max-w-2xl max-h-[86vh] surface rounded-2xl border border-cyan-400/35 shadow-2xl flex flex-col overflow-hidden text-xs">
+          <div class="p-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-sm text-cyan-300">انتخاب تصویر از گالری سایت</div>
+              <div class="text-[10px] text-dim mt-0.5">${toFaNum(filtered.length)} فایل قابل انتخاب</div>
+            </div>
+            <button type="button" onclick="closeGalleryPicker()" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">✕ بستن</button>
+          </div>
+          <div class="p-3 border-b border-white/10">
+            <input value="${escapeHtml(galleryPickerState.search || '')}" oninput="galleryPickerState.search=this.value; renderGalleryPickerModal()" placeholder="جستجوی نام فایل یا نام اثر..." class="w-full input-box rounded-xl px-3 py-2" />
+          </div>
+          <div class="p-3 overflow-y-auto flex-1 space-y-2">
+            ${galleryPickerState.loading && !filtered.length ? '<div class="py-10 text-center text-muted">در حال دریافت تصاویر گالری...</div>' : ''}
+            ${galleryPickerState.error && !filtered.length ? `<div class="py-8 text-center text-rose-300 font-bold">${escapeHtml(galleryPickerState.error)}</div>` : ''}
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${filtered.map(f => {
+                const isImg = !f.mimeType || String(f.mimeType).startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(f.url || '');
+                const safeUrl = escapeHtml(f.url || '').replace(/'/g, '&#39;');
+                return `
+                  <button type="button" onclick="selectGalleryPickerUrl('${safeUrl}')" class="text-right rounded-xl bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/50 overflow-hidden transition flex flex-col">
+                    <div class="h-24 w-full bg-black/40 overflow-hidden">
+                      ${isImg ? `<img src="${escapeHtml(f.url)}" alt="${escapeHtml(f.fileName || '')}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-cyan-300 font-bold">FILE</div>`}
+                    </div>
+                    <div class="p-2 space-y-0.5 w-full">
+                      <div class="font-bold truncate text-[11px]" dir="ltr">${escapeHtml(f.fileName || f.id)}</div>
+                      <div class="text-[10px] text-dim truncate">${escapeHtml(f.folderName || 'گالری')}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${!galleryPickerState.loading && !galleryPickerState.error && !filtered.length ? '<div class="py-10 text-center text-dim">تصویری در گالری یافت نشد. ابتدا در بخش گالری یا فرم فایل آپلود کنید.</div>' : ''}
+          </div>
+        </div>
+      `;
     }
 
     function ownerResetWorkForm() {
-      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
       render();
     }
 
@@ -4834,72 +5175,98 @@
             subtitle: s.synopsis || '',
             badgeText: s.type || 'ویژه قهریار',
             buttonText: 'مطالعه کنید',
-            titleFont: 'YekanBakh',
+            titleFont: 'Yekan Bakh',
             titleWeight: '900',
-            buttonWeight: '800',
+            buttonWeight: '900',
             imageUrl: '',
           }));
-      ownerBannerDrafts = existing.map(x => ({ ...x }));
+      ownerBannerDrafts = existing.map(x => ({
+        ...x,
+        titleFont: String(x.titleFont || 'Yekan Bakh').replace('YekanBakh', 'Yekan Bakh'),
+        titleWeight: normalizeUiWeight(x.titleWeight || '900'),
+        buttonWeight: normalizeUiWeight(x.buttonWeight || '900'),
+      }));
       return ownerBannerDrafts;
     }
 
     function renderOwnerBannerEditor(d) {
       const slides = getOwnerBannerDrafts(d);
+      const weightOpts = [['400', 'معمولی (400)'], ['900', 'بلک (900)'], ['950', 'اکسترا بلک (950)']];
+      const fontOpts = [['Yekan Bakh', 'یکان بخ (Yekan Bakh)'], ['Vazirmatn', 'وزیرمتن (Vazirmatn)'], ['Dana', 'دانا (Dana)']];
       return `
         <div class="space-y-4 text-xs">
           <div class="p-3.5 rounded-xl bg-black/20 border border-violet-400/25 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="font-extrabold text-sm text-violet-300">ویرایشگر حرفه‌ای بنر اسکرولی صفحه اصلی</div>
-              <div class="text-[11px] text-dim mt-0.5">تیتر، زیرمتن، اثر مرتبط، تصویر و فونت و وزن دکمه هر اسلاید را تنظیم کنید</div>
+              <div class="font-bold text-sm text-violet-300">ویرایشگر حرفه‌ای بنر اسکرولی صفحه اصلی</div>
+              <div class="text-[11px] text-dim mt-0.5">اسلایدها هر ۳ ثانیه به‌صورت خودکار ورق می‌خورند • تیتر، فونت و وزن (400 / 900 / 950) را تنظیم کنید</div>
             </div>
             <button type="button" onclick="ownerAddBannerSlide()" class="px-3 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/40 text-sky-200 font-bold">+ اسلاید جدید</button>
           </div>
-          <div class="space-y-3">
-            ${slides.map((b, idx) => `
-              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-amber-300">اسلاید ${toFaNum(idx + 1)}</span>
-                  <button type="button" onclick="ownerDeleteBannerSlide(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف اسلاید</button>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-dim mb-1">اثر مرتبط با بنر</label>
-                    <select onchange="ownerBannerDrafts[${idx}].seriesId=this.value" class="w-full input-box rounded-xl px-3 py-2">
-                      <option value="">انتخاب اثر...</option>
-                      ${(d.series || []).map(s => `<option value="${s.id}" ${b.seriesId === s.id ? 'selected' : ''}>${escapeHtml(s.titleFa)}</option>`).join('')}
-                    </select>
+          <div class="space-y-2.5">
+            ${slides.map((b, idx) => {
+              const isOpen = ownerBannerOpenIdx === idx;
+              return `
+              <div class="rounded-xl bg-white/5 border ${isOpen ? 'border-amber-400/45' : 'border-white/10'} overflow-hidden">
+                <div onclick="ownerBannerOpenIdx=${isOpen ? -1 : idx}; render()" class="p-3 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/5 transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold shrink-0">اسلاید ${toFaNum(idx + 1)}</span>
+                    <span class="font-bold truncate">${escapeHtml(b.title || 'بدون عنوان')}</span>
                   </div>
-                  <div><label class="block text-dim mb-1">برچسب بالای بنر</label><input value="${escapeHtml(b.badgeText || '')}" oninput="ownerBannerDrafts[${idx}].badgeText=this.value" placeholder="پیشنهاد ویژه" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">تیتر اصلی بنر *</label><input value="${escapeHtml(b.title || '')}" oninput="ownerBannerDrafts[${idx}].title=this.value" placeholder="عنوان جذاب بنر..." class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">زیرمتن بنر</label><input value="${escapeHtml(b.subtitle || '')}" oninput="ownerBannerDrafts[${idx}].subtitle=this.value" placeholder="توضیح کوتاه..." class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">متن دکمه بنر</label><input value="${escapeHtml(b.buttonText || 'مطالعه کنید')}" oninput="ownerBannerDrafts[${idx}].buttonText=this.value" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div>
-                    <label class="block text-dim mb-1">فونت تیتر بنر</label>
-                    <select onchange="ownerBannerDrafts[${idx}].titleFont=this.value" class="w-full input-box rounded-xl px-3 py-2">
-                      ${[['YekanBakh', 'یکان بخ (YekanBakh)'], ['Vazirmatn', 'وزیرمتن (Vazirmatn)'], ['Tahoma, sans-serif', 'تاهوما']].map(([f, lbl]) => `<option value="${f}" ${(b.titleFont||'YekanBakh')===f?'selected':''}>${lbl}</option>`).join('')}
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-dim mb-1">وزن فونت تیتر</label>
-                    <select onchange="ownerBannerDrafts[${idx}].titleWeight=this.value" class="w-full input-box rounded-xl px-3 py-2">
-                      ${[['600', 'نیمه‌ضخیم (600)'], ['700', 'ضخیم (700)'], ['800', 'خیلی ضخیم (800)'], ['900', 'فوق‌ضخیم (900)']].map(([w, lbl]) => `<option value="${w}" ${String(b.titleWeight||'900')===w?'selected':''}>${lbl}</option>`).join('')}
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-dim mb-1">وزن فونت دکمه</label>
-                    <select onchange="ownerBannerDrafts[${idx}].buttonWeight=this.value" class="w-full input-box rounded-xl px-3 py-2">
-                      ${[['500', 'متوسط (500)'], ['600', 'نیمه‌ضخیم (600)'], ['700', 'ضخیم (700)'], ['800', 'خیلی ضخیم (800)']].map(([w, lbl]) => `<option value="${w}" ${String(b.buttonWeight||'800')===w?'selected':''}>${lbl}</option>`).join('')}
-                    </select>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="event.stopPropagation(); ownerDeleteBannerSlide(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                    <span class="text-muted text-sm">${isOpen ? '▲' : '▼'}</span>
                   </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div><label class="block text-dim mb-1">لینک تصویر بنر (اختیاری)</label><input id="oa-ban-img-${idx}" dir="ltr" value="${escapeHtml(b.imageUrl || '')}" oninput="ownerBannerDrafts[${idx}].imageUrl=this.value" placeholder="https://..." class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">یا آپلود تصویر بنر</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'oa-ban-img-${idx}'); setTimeout(()=>{ const el=document.getElementById('oa-ban-img-${idx}'); if(el) ownerBannerDrafts[${idx}].imageUrl=el.value; }, 400)" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
-                </div>
+                ${isOpen ? `
+                  <div class="p-3.5 pt-2 border-t border-white/10 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-dim mb-1">اثر مرتبط با بنر</label>
+                        <select onchange="ownerBannerDrafts[${idx}].seriesId=this.value" class="w-full input-box rounded-xl px-3 py-2">
+                          <option value="">انتخاب اثر...</option>
+                          ${(d.series || []).map(s => `<option value="${s.id}" ${b.seriesId === s.id ? 'selected' : ''}>${escapeHtml(s.titleFa)}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div><label class="block text-dim mb-1">برچسب بالای بنر</label><input value="${escapeHtml(b.badgeText || '')}" oninput="ownerBannerDrafts[${idx}].badgeText=this.value" placeholder="پیشنهاد ویژه" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تیتر اصلی بنر *</label><input value="${escapeHtml(b.title || '')}" oninput="ownerBannerDrafts[${idx}].title=this.value" placeholder="عنوان جذاب بنر..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">زیرمتن بنر</label><input value="${escapeHtml(b.subtitle || '')}" oninput="ownerBannerDrafts[${idx}].subtitle=this.value" placeholder="توضیح کوتاه..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">متن دکمه بنر</label><input value="${escapeHtml(b.buttonText || 'مطالعه کنید')}" oninput="ownerBannerDrafts[${idx}].buttonText=this.value" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div>
+                        <label class="block text-dim mb-1">فونت تیتر بنر</label>
+                        <select onchange="ownerBannerDrafts[${idx}].titleFont=this.value" class="w-full input-box rounded-xl px-3 py-2">
+                          ${fontOpts.map(([f, lbl]) => `<option value="${f}" ${(b.titleFont||'Yekan Bakh')===f?'selected':''}>${lbl}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-dim mb-1">وزن فونت تیتر</label>
+                        <select onchange="ownerBannerDrafts[${idx}].titleWeight=this.value" class="w-full input-box rounded-xl px-3 py-2">
+                          ${weightOpts.map(([w, lbl]) => `<option value="${w}" ${normalizeUiWeight(b.titleWeight||'900')===w?'selected':''}>${lbl}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-dim mb-1">وزن فونت دکمه</label>
+                        <select onchange="ownerBannerDrafts[${idx}].buttonWeight=this.value" class="w-full input-box rounded-xl px-3 py-2">
+                          ${weightOpts.map(([w, lbl]) => `<option value="${w}" ${normalizeUiWeight(b.buttonWeight||'900')===w?'selected':''}>${lbl}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-dim mb-1">لینک تصویر بنر (اختیاری)</label>
+                        <div class="flex gap-1.5">
+                          <input id="oa-ban-img-${idx}" dir="ltr" value="${escapeHtml(b.imageUrl || '')}" oninput="ownerBannerDrafts[${idx}].imageUrl=this.value" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                          <button type="button" onclick="openGalleryPicker('oa-ban-img-${idx}')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
+                        </div>
+                      </div>
+                      <div><label class="block text-dim mb-1">یا آپلود تصویر بنر</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'oa-ban-img-${idx}')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
+                    </div>
+                  </div>
+                ` : ''}
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
-          <button type="button" onclick="ownerSaveHeroBanners()" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره بنرهای صفحه اصلی</button>
+          <button type="button" onclick="ownerSaveHeroBanners()" class="w-full py-2.5 rounded-xl btn-accent font-bold">ذخیره بنرهای صفحه اصلی</button>
         </div>
       `;
     }
@@ -4914,17 +5281,19 @@
         subtitle: firstSeries ? (firstSeries.synopsis || '') : '',
         badgeText: 'ویژه قهریار',
         buttonText: 'مطالعه کنید',
-        titleFont: 'YekanBakh',
+        titleFont: 'Yekan Bakh',
         titleWeight: '900',
-        buttonWeight: '800',
+        buttonWeight: '900',
         imageUrl: '',
       });
+      ownerBannerOpenIdx = slides.length - 1;
       render();
     }
 
     function ownerDeleteBannerSlide(idx) {
       const slides = getOwnerBannerDrafts(ownerAdminData);
       slides.splice(idx, 1);
+      if (ownerBannerOpenIdx >= slides.length) ownerBannerOpenIdx = slides.length - 1;
       render();
     }
 
@@ -4954,34 +5323,65 @@
       const genresList = Array.isArray(s.quickGenres) && s.quickGenres.length
         ? s.quickGenres.map(g => g.name || g).join('، ')
         : 'عاشقانه، فانتزی، اکشن، درام، تناسخ، سیستم';
+      const weightOpts = [['400', 'معمولی (400)'], ['900', 'بلک (900)'], ['950', 'اکسترا بلک (950)']];
+      const curBlueW = normalizeUiWeight(hb.blueWeight || '900');
+      const curAccW = normalizeUiWeight(hb.accentWeight || '900');
       return `
         <div class="space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+            <span class="text-dim">برای ویرایش اسلایدهای بنر اسکرولی بالا، به بخش مستقل آن بروید:</span>
+            <button type="button" onclick="navigate('owner-section', { ownerTab: 'banner' })" class="px-3 py-1.5 rounded-xl bg-pink-500/20 border border-pink-400/35 text-pink-200 font-bold shrink-0">ویرایشگر بنر اسکرولی ←</button>
+          </div>
           <form onsubmit="ownerSaveHomeSettings(event)" class="p-3.5 rounded-xl bg-black/20 border border-fuchsia-400/25 space-y-3">
-            <div class="font-bold text-sm text-fuchsia-300">تنظیمات بخش‌های صفحه اصلی</div>
+            <div class="font-bold text-sm text-fuchsia-300">تنظیمات کامل بخش‌های صفحه اصلی</div>
             <div>
               <label class="block text-dim mb-1 font-bold">دکمه‌های ژانر زیر بنر (با ویرگول جدا کنید)</label>
               <input id="hs-genres" value="${escapeHtml(genresList)}" class="w-full input-box rounded-xl px-3 py-2" />
             </div>
-            <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
-              <div class="font-bold text-amber-300">بنر اشتراک ویژه قهریار</div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
+              <div class="font-bold text-amber-300">بنر اشتراک ویژه قهریار (VIP)</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div><label class="block text-dim mb-1">تیتر بنر VIP</label><input id="hs-vip-title" value="${escapeHtml(vipB.title || 'اشتراک ویژه قهریار')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">متن دکمه VIP</label><input id="hs-vip-btn" value="${escapeHtml(vipB.buttonText || 'همین حالا اشتراک بگیر')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
               </div>
               <div><label class="block text-dim mb-1">توضیح بنر VIP</label><input id="hs-vip-sub" value="${escapeHtml(vipB.subtitle || 'تجربه‌ای بهتر، دسترسی کامل به ریدر آنلاین مانهوا، مانها و مانگا بدون محدودیت!')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-dim mb-1">تصویر بنر VIP (لینک یا انتخاب از گالری)</label>
+                  <div class="flex gap-1.5">
+                    <input id="hs-vip-img" dir="ltr" value="${escapeHtml(vipB.imageUrl || '')}" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                    <button type="button" onclick="openGalleryPicker('hs-vip-img')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-dim mb-1">یا آپلود مستقیم تصویر بنر VIP</label>
+                  <input type="file" accept="image/*" onchange="compressCoverFile(this, 'hs-vip-img')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" />
+                </div>
+              </div>
             </div>
-            <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
               <div class="font-bold text-sky-300">دو دکمه آبی و رنگی صفحه اصلی</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div><label class="block text-dim mb-1">متن دکمه آبی</label><input id="hs-blue-lbl" value="${escapeHtml(hb.blueLabel || 'کانال تلگرام قهریار')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                <div><label class="block text-dim mb-1">لینک دکمه آبی</label><input id="hs-blue-url" dir="ltr" value="${escapeHtml(hb.blueUrl || state.botSettings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">متن دکمه آبی</label><input id="hs-blue-lbl" value="${escapeHtml(hb.blueLabel || 'دسترسی سریع‌تر به قسمت‌های جدید')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">لینک دکمه آبی</label><input id="hs-blue-url" dir="ltr" value="${escapeHtml(hb.blueUrl || state.botSettings.channelUrl || 'http://t.me/Qahryar')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div>
+                  <label class="block text-dim mb-1">وزن فونت دکمه آبی</label>
+                  <select id="hs-blue-weight" class="w-full input-box rounded-xl px-3 py-2">
+                    ${weightOpts.map(([w, lbl]) => `<option value="${w}" ${curBlueW===w?'selected':''}>${lbl}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-dim mb-1">وزن فونت دکمه رنگی</label>
+                  <select id="hs-acc-weight" class="w-full input-box rounded-xl px-3 py-2">
+                    ${weightOpts.map(([w, lbl]) => `<option value="${w}" ${curAccW===w?'selected':''}>${lbl}</option>`).join('')}
+                  </select>
+                </div>
                 <div><label class="block text-dim mb-1">متن دکمه رنگی</label><input id="hs-acc-lbl" value="${escapeHtml(hb.accentLabel || 'خواندن')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">مسیر / لینک دکمه رنگی</label><input id="hs-acc-url" dir="ltr" value="${escapeHtml(hb.accentUrl || 'nav:novels')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
               </div>
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره تنظیمات صفحه اصلی</button>
+            <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-bold">ذخیره تنظیمات صفحه اصلی</button>
           </form>
-          ${renderOwnerBannerEditor(d)}
         </div>
       `;
     }
@@ -4995,12 +5395,15 @@
           title: (document.getElementById('hs-vip-title')?.value || '').trim(),
           subtitle: (document.getElementById('hs-vip-sub')?.value || '').trim(),
           buttonText: (document.getElementById('hs-vip-btn')?.value || '').trim(),
+          imageUrl: (document.getElementById('hs-vip-img')?.value || '').trim(),
         },
         homeButtons: {
           blueLabel: (document.getElementById('hs-blue-lbl')?.value || '').trim(),
           blueUrl: (document.getElementById('hs-blue-url')?.value || '').trim(),
+          blueWeight: normalizeUiWeight(document.getElementById('hs-blue-weight')?.value || '900'),
           accentLabel: (document.getElementById('hs-acc-lbl')?.value || '').trim(),
           accentUrl: (document.getElementById('hs-acc-url')?.value || '').trim(),
+          accentWeight: normalizeUiWeight(document.getElementById('hs-acc-weight')?.value || '900'),
         },
       };
       try {
@@ -5235,6 +5638,9 @@
                   ${files.map(f => {
                     const isSel = ownerGalleryState.selectedIds.has(f.id);
                     const isImg = !f.mimeType || String(f.mimeType).startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(f.url || '');
+                    const rawUrlStr = String(f.url || '');
+                    const shortLink = rawUrlStr.replace(/^https?:\/\/[^/]+/, '') || rawUrlStr;
+                    const fullLink = rawUrlStr.startsWith('http') ? rawUrlStr : `${location.origin}${rawUrlStr}`;
                     return `
                       <div class="rounded-xl bg-black/30 border ${isSel ? 'border-cyan-400' : 'border-white/10'} overflow-hidden flex flex-col">
                         <div class="relative h-28 bg-black/40 cursor-pointer" onclick="ownerGalleryState.lightboxUrl='${escapeHtml(f.url)}'; ownerGalleryState.lightboxName='${escapeHtml(f.fileName || fname)}'; render()">
@@ -5243,9 +5649,11 @@
                         </div>
                         <div class="p-2 space-y-1 flex-1 flex flex-col justify-between">
                           <div class="text-[11px] font-bold truncate" dir="ltr">${escapeHtml(f.fileName || f.id)}</div>
+                          <div class="text-[10px] text-cyan-300/90 truncate bg-black/35 rounded px-1.5 py-0.5 font-mono" dir="ltr">${escapeHtml(shortLink)}</div>
                           <div class="text-[10px] text-dim truncate">${formatBytesFa(f.sizeBytes)} • ${escapeHtml(f.uploaderName || 'مدیر کل')} • ${escapeHtml(formatRelativeFa(f.createdAt))}</div>
                           <div class="flex gap-1 pt-1">
-                            <button type="button" onclick="copyText('${escapeHtml(f.url)}', 'لینک کپی شد')" class="flex-1 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-[10px]">کپی</button>
+                            <button type="button" onclick="copyText('${escapeHtml(shortLink)}', 'لینک کوتاه کپی شد ✓')" class="flex-1 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 font-bold text-[10px]">لینک کوتاه</button>
+                            <button type="button" onclick="copyText('${escapeHtml(fullLink)}', 'لینک کامل کپی شد ✓')" class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold text-[10px]">کامل</button>
                             <button type="button" onclick="ownerDeleteGalleryFile('${f.id}')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px]">حذف</button>
                           </div>
                         </div>
@@ -5290,10 +5698,10 @@
         artist: s.artist || '',
         genres: (s.genres || []).join('، '),
         hashtags: (s.hashtags || []).join('، '),
-        uploadBotUrl: s.uploadBotUrl || '',
         customCover: '',
         synopsis: s.synopsis || '',
         onlineReaderEnabled: s.onlineReaderEnabled !== false,
+        earlyAccess: Boolean(s.earlyAccessUntil && new Date(s.earlyAccessUntil).getTime() > Date.now()),
       };
       ownerAdminTab = 'works';
       render();
@@ -5322,9 +5730,10 @@
         artist: document.getElementById('oa-w-artist').value.trim(),
         genres: splitList(document.getElementById('oa-w-genres').value),
         hashtags: splitList(document.getElementById('oa-w-hashtags').value),
-        uploadBotUrl: (document.getElementById('oa-w-bot')?.value || '').trim(),
+        uploadBotUrl: '',
         synopsis: document.getElementById('oa-w-synopsis').value.trim(),
         onlineReaderEnabled: document.getElementById('oa-w-reader').checked,
+        earlyAccess: Boolean(document.getElementById('oa-w-earlyAccess')?.checked),
         approvalStatus: 'approved',
       };
       if (coverVal || !ownerWorkForm.id) payload.customCover = coverVal;
@@ -5376,31 +5785,72 @@
     function ownerOpenWorkEpisodes(id) {
       ownerEpSeriesId = id;
       ownerAdminTab = 'episodes';
+      ownerEpMenuId = '';
+      ownerResetBatchEpForm(false);
       ownerResetEpForm();
+    }
+
+    function ownerResetBatchEpForm(doRender = true) {
+      ownerEpBatchForm = {
+        id: '',
+        buttonText: '',
+        rangeStart: '',
+        rangeEnd: '',
+        chapterCount: '',
+        publishedAt: new Date().toISOString(),
+        botDownloadUrl: '',
+        sendNotification: true,
+        earlyAccess: false,
+      };
+      if (doRender) render();
     }
 
     function ownerResetEpForm() {
       const eps = ownerAdminData.episodesBySeries[ownerEpSeriesId] || [];
-      const maxNum = eps.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0);
-      ownerEpForm = { id: '', num: maxNum + 1, title: '', date: 'امروز', publishedAt: new Date().toISOString(), botDownloadUrl: '', pagesText: '', content: '', sendNotification: true };
+      const maxNum = eps.reduce((m, x) => Math.max(m, Number(x.range_end ?? x.batchTo) || Number(x.num) || 0), 0);
+      ownerEpForm = { id: '', num: maxNum + 1, display_title: '', title: '', date: 'امروز', publishedAt: new Date().toISOString(), botDownloadUrl: '', pagesText: '', content: '', sendNotification: true, earlyAccess: false };
       render();
     }
 
     async function ownerEditEp(epId) {
       try {
         const d = await ownerAdminApi('/api/admin/episodes/' + encodeURIComponent(epId));
-        ownerEpForm = {
-          id: d.id,
-          num: d.num,
-          title: d.title || '',
-          date: d.date || 'امروز',
-          publishedAt: d.publishedAt || d.updatedAt || new Date().toISOString(),
-          botDownloadUrl: d.botDownloadUrl || '',
-          pagesText: (d.pages || []).join('\n'),
-          content: d.content || '',
-          sendNotification: false,
-        };
-        render();
+        const exactTitle = d.display_title || d.batchLabel || d.title || ('قسمت ' + d.num);
+        const hasEarly = Boolean(d.earlyAccessUntil && new Date(d.earlyAccessUntil).getTime() > Date.now());
+        ownerEpMenuId = '';
+        if (d.isBatch || d.entry_type === 'range') {
+          const rs = d.range_start ?? d.batchFrom ?? d.num ?? '';
+          const re = d.range_end ?? d.batchTo ?? rs;
+          ownerEpBatchForm = {
+            id: d.id,
+            buttonText: exactTitle,
+            rangeStart: rs,
+            rangeEnd: re,
+            chapterCount: d.chapter_count || (Number(re) >= Number(rs) && rs !== '' ? (Number(re) - Number(rs) + 1) : ''),
+            publishedAt: d.publishedAt || d.updatedAt || new Date().toISOString(),
+            botDownloadUrl: d.botDownloadUrl || '',
+            sendNotification: false,
+            earlyAccess: hasEarly,
+          };
+          render();
+          document.getElementById('oa-batch-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          ownerEpForm = {
+            id: d.id,
+            num: d.num,
+            display_title: exactTitle,
+            title: exactTitle,
+            date: d.date || 'امروز',
+            publishedAt: d.publishedAt || d.updatedAt || new Date().toISOString(),
+            botDownloadUrl: d.botDownloadUrl || '',
+            pagesText: (d.pages || []).join('\n'),
+            content: d.content || '',
+            sendNotification: false,
+            earlyAccess: hasEarly,
+          };
+          render();
+          document.getElementById('oa-single-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
@@ -5413,14 +5863,22 @@
       const notifyEl = document.getElementById('oa-e-notify');
       const pubEl = document.getElementById('oa-e-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
+      const epNum = Number(document.getElementById('oa-e-num').value) || 1;
+      const exactTitle = document.getElementById('oa-e-title').value.trim();
       const payload = {
         id: ownerEpForm.id || undefined,
         seriesId: ownerEpSeriesId,
-        num: Number(document.getElementById('oa-e-num').value) || 1,
-        title: document.getElementById('oa-e-title').value.trim(),
+        num: epNum,
+        display_title: exactTitle,
+        title: exactTitle,
+        entry_type: 'single',
+        range_start: epNum,
+        range_end: epNum,
+        chapter_count: 1,
         date: formatRelativeFa(publishedAt),
         publishedAt,
         botDownloadUrl: document.getElementById('oa-e-bot').value.trim(),
+        earlyAccess: Boolean(document.getElementById('oa-e-earlyAccess')?.checked),
         isFreeNovel: Boolean(isNovel),
         pages: isNovel ? [] : (pagesEl ? pagesEl.value.split('\n').map(x => x.trim()).filter(Boolean) : []),
         content: isNovel && contentEl ? contentEl.value : '',
@@ -5431,7 +5889,7 @@
         await ownerAdminApi('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
         ownerResetEpForm();
         await refreshAllAfterAdminMutation('قسمت ذخیره شد');
-        showSuccessPopup('قسمت ذخیره شد ✓', `«${payload.title}» با موفقیت ثبت شد.`);
+        showSuccessPopup('قسمت ذخیره شد ✓', `«${exactTitle}» با موفقیت ثبت شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
       finally { setActionLoading(false); }
     }
@@ -5442,21 +5900,35 @@
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
       const buttonText = (document.getElementById('oa-eb-label')?.value || '').trim();
       const botDownloadUrl = (document.getElementById('oa-eb-bot')?.value || '').trim();
+      const rStartRaw = document.getElementById('oa-eb-from')?.value?.trim();
+      const rEndRaw = document.getElementById('oa-eb-to')?.value?.trim();
+      const countRaw = document.getElementById('oa-eb-count')?.value?.trim();
       if (!buttonText || !botDownloadUrl) return showToast('متن دکمه و لینک الزامی است', 'warn');
+      if (rStartRaw && rEndRaw && Number(rStartRaw) > Number(rEndRaw)) {
+        return showToast('شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.', 'warn');
+      }
       try {
         setActionLoading(true, 'در حال ثبت دکمه و لینک...');
         await ownerAdminApi('/api/admin/episodes/batch', {
           method: 'POST',
           body: JSON.stringify({
+            id: ownerEpBatchForm.id || undefined,
             seriesId: ownerEpSeriesId,
+            display_title: buttonText,
             buttonText,
+            range_start: rStartRaw ? Number(rStartRaw) : undefined,
+            range_end: rEndRaw ? Number(rEndRaw) : undefined,
+            chapter_count: countRaw ? Number(countRaw) : undefined,
             date: formatRelativeFa(publishedAt),
             publishedAt,
             botDownloadUrl,
+            earlyAccess: Boolean(document.getElementById('oa-eb-earlyAccess')?.checked),
             sendNotification: Boolean(document.getElementById('oa-eb-notify')?.checked),
           }),
         });
-        await refreshAllAfterAdminMutation(`دکمه «${buttonText}» با موفقیت ثبت شد ✓`);
+        ownerResetBatchEpForm(false);
+        await refreshAllAfterAdminMutation(`دکمه «${buttonText}» با موفقیت ذخیره شد ✓`);
+        showSuccessPopup('دکمه ثبت شد ✓', `«${buttonText}» با موفقیت در پایگاه‌داده ذخیره شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
       finally { setActionLoading(false); }
     }
@@ -5643,7 +6115,14 @@
       const targetUserId = document.getElementById('oa-n-uid')?.value.trim() || '';
       const targetChannel = document.getElementById('oa-n-ch')?.value.trim() || '';
       const sendTelegram = Boolean(document.getElementById('oa-n-tg')?.checked);
+      if (targetType === 'followers' && !seriesId) {
+        return showToast('برای ارسال پیام به دنبال‌کنندگان، ابتدا اثر مرتبط را انتخاب کنید.', 'warn');
+      }
+      if (targetType === 'user' && !targetUserId) {
+        return showToast('آیدی عددی کاربر هدف الزامی است.', 'warn');
+      }
       try {
+        setActionLoading(true, 'در حال ثبت و ارسال اعلان...');
         const res = await ownerAdminApi('/api/admin/notifications', {
           method: 'POST',
           body: JSON.stringify({
@@ -5661,16 +6140,49 @@
         });
         document.getElementById('oa-n-title').value = '';
         document.getElementById('oa-n-msg').value = '';
-        const tgNote = res.telegramDelivery ? (res.telegramDelivery.ok ? ' + ارسال در تلگرام ✓' : ' (ارسال تلگرام ناموفق)') : '';
+        let tgNote = '';
+        if (res.telegramDelivery) {
+          if (res.telegramDelivery.ok) {
+            const sc = res.telegramDelivery.sentCount;
+            const fc = res.telegramDelivery.failedCount;
+            tgNote = sc !== undefined
+              ? ` + ارسال تلگرام: ${toFaNum(sc)} موفق${fc ? ` / ${toFaNum(fc)} ناموفق` : ''}`
+              : ' + ارسال در تلگرام ✓';
+          } else {
+            tgNote = ` (خطای تلگرام: ${res.telegramDelivery.error || 'ناموفق'})`;
+          }
+        }
         await refreshAllAfterAdminMutation('اعلان منتشر شد' + tgNote);
+        if (res.telegramDelivery && !res.telegramDelivery.ok) {
+          showToast(`اعلان ثبت شد اما ارسال تلگرام ناموفق بود: ${res.telegramDelivery.error || ''}`, 'warn');
+        }
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerDeleteNotification(id) {
       try {
         await ownerAdminApi('/api/admin/notifications/' + encodeURIComponent(id), { method: 'DELETE' });
-        await refreshAllAfterAdminMutation('اعلان حذف شد');
+        ownerAdminData.notifications = (ownerAdminData.notifications || []).filter(x => x.id !== id);
+        state.notifications = (state.notifications || []).filter(x => x.id !== id);
+        if (state.profileMeta && Array.isArray(state.profileMeta.notifications)) {
+          state.profileMeta.notifications = state.profileMeta.notifications.filter(x => x.id !== id);
+        }
+        await refreshAllAfterAdminMutation('اعلان حذف شد ✓');
       } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteAllNotifications() {
+      if (!confirm('تمام اعلان‌ها و اطلاعیه‌ها به صورت دائمی حذف شوند؟ این عمل قابل بازگشت نیست.')) return;
+      try {
+        setActionLoading(true, 'در حال حذف همه اعلان‌ها...');
+        await ownerAdminApi('/api/admin/notifications', { method: 'DELETE' });
+        ownerAdminData.notifications = [];
+        state.notifications = [];
+        if (state.profileMeta) state.profileMeta.notifications = [];
+        await refreshAllAfterAdminMutation('همه اعلان‌ها حذف شدند ✓');
+      } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerReplyTicket(id) {
@@ -5818,23 +6330,55 @@
                 <div><label class="block text-dim mb-1 font-bold">لینک پیش‌فرض ربات آپلودر</label><input id="oa-uploadBotUrl" dir="ltr" value="${escapeHtml(d.settings.uploadBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div><label class="block text-dim mb-1 font-bold">آیدی ادمین پشتیبانی</label><input id="oa-adminTelegramId" dir="ltr" value="${escapeHtml(d.settings.adminTelegramId || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1 font-bold">لینک کانال رسمی</label><input id="oa-channelUrl" dir="ltr" value="${escapeHtml(d.settings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">لینک کانال رسمی</label><input id="oa-channelUrl" dir="ltr" value="${escapeHtml(d.settings.channelUrl || 'http://t.me/Qahryar')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div><label class="block text-dim mb-1 font-bold">متن راهنمای VIP</label><textarea id="oa-vipNotice" rows="2" class="w-full input-box rounded-xl p-3">${escapeHtml(d.settings.vipNotice || '')}</textarea></div>
-                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره تنظیمات کل</button>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-bold">ذخیره تنظیمات کل</button>
               </form>
 
-              <form onsubmit="ownerSaveBotConfig(event)" class="p-3.5 rounded-xl bg-black/20 border border-sky-400/25 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-sm text-sky-300">اتصال ربات پست کانال با دکمه شیشه‌ای</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.botConfigSummary?.hasBotToken ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${d.botConfigSummary?.hasBotToken ? 'توکن متصل ✓' : 'بدون توکن'}</span>
+              <form onsubmit="ownerSaveBotConfig(event)" class="p-3.5 rounded-xl bg-black/20 border border-sky-400/25 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-bold text-sm text-sky-300">اتصال ربات تلگرام، پیام‌رسانی و کانال‌ها</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-200">${toFaNum(d.botSubscribersCount || 0)} مشترک ربات</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.botConfigSummary?.hasBotToken ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${d.botConfigSummary?.hasBotToken ? 'توکن متصل ✓' : 'بدون توکن'}</span>
+                  </div>
                 </div>
-                <div><label class="block text-dim mb-1 font-bold">توکن جدید ربات (اختیاری - در صورت ثبت خالی نگذارید)</label><input id="oa-bot-token" type="password" dir="ltr" placeholder="${d.botConfigSummary?.hasBotToken ? 'توکن قبلی ذخیره شده است (برای تغییر وارد کنید)' : '123456:ABC-DEF...'}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1 font-bold">توکن ربات تلگرام (از BotFather)</label><input id="oa-bot-token" type="password" dir="ltr" placeholder="${d.botConfigSummary?.hasBotToken ? 'توکن قبلی ذخیره شده است (برای تغییر وارد کنید)' : '123456:ABC-DEF...'}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div><label class="block text-dim mb-1 font-bold">یوزرنیم ربات مینی‌اپ (بدون @)</label><input id="oa-bot-username" dir="ltr" value="${escapeHtml(d.botConfigSummary?.botUsername || '')}" placeholder="PhonoFileBot" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1 font-bold">آیدی کانال هدف (@Channel یا -100...)</label><input id="oa-bot-channel" dir="ltr" value="${escapeHtml(d.botConfigSummary?.channelChatId || '')}" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">کانال هدف پیش‌فرض (@Channel یا -100...)</label><input id="oa-bot-channel" dir="ltr" value="${escapeHtml(d.botConfigSummary?.channelChatId || '')}" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-extrabold">ذخیره تنظیمات ربات کانال</button>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-bold">ذخیره تنظیمات ربات و اتصال</button>
+                  <button type="button" onclick="ownerTestBot()" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold">ارسال پیام تستی به مدیرکل</button>
+                  <button type="button" onclick="ownerSyncBotUpdates()" class="py-2.5 px-3 rounded-xl bg-violet-500/20 border border-violet-400/35 text-violet-200 font-bold">همگام‌سازی کاربران و کانال‌ها</button>
+                </div>
+                ${ownerBotStatusNote ? `<div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-100 text-[11px] leading-5">${escapeHtml(ownerBotStatusNote)}</div>` : ''}
+
+                <div class="pt-3 border-t border-white/10 space-y-2">
+                  <div class="font-bold text-cyan-300">کانال‌هایی که ربات در آن‌ها ادمین است (${toFaNum((d.botChannels || []).length)})</div>
+                  <div class="flex gap-2">
+                    <input id="oa-bot-check-ch" dir="ltr" placeholder="@Channel یا -1001234567890" class="flex-1 input-box rounded-xl px-3 py-1.5" />
+                    <button type="button" onclick="ownerCheckBotChannel()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">استعلام ادمین</button>
+                  </div>
+                  ${(d.botChannels || []).length ? `
+                    <div class="space-y-1.5 max-h-44 overflow-y-auto">
+                      ${(d.botChannels || []).map(ch => `
+                        <div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-bold truncate">${escapeHtml(ch.title || ch.username || ch.chatId)}</div>
+                            <div class="text-[10px] text-dim truncate" dir="ltr">${ch.username ? '@' + escapeHtml(ch.username) + ' • ' : ''}${escapeHtml(ch.chatId)}</div>
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] ${ch.isAdmin !== false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${ch.isAdmin !== false ? 'ادمین ✓' : 'غیرادمین'}</span>
+                            <button type="button" onclick="const inp=document.getElementById('oa-bot-channel'); if(inp){ inp.value='${escapeHtml(ch.username ? '@' + ch.username : ch.chatId)}'; } showToast('کانال در فیلد هدف قرار گرفت ✓','success');" class="px-2 py-1 rounded-lg bg-white/10 font-bold text-[10px]">انتخاب</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : '<div class="text-[11px] text-dim">هنوز کانالی ثبت نشده است؛ پس از ادمین کردن ربات در کانال، «همگام‌سازی» یا «استعلام ادمین» را بزنید.</div>'}
+                </div>
               </form>
             </div>
           ` : ''}
@@ -5843,7 +6387,7 @@
             <div class="space-y-4 text-xs">
               <form onsubmit="ownerSaveWork(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-sm">${ownerWorkForm.id ? 'ویرایش اثر' : 'افزودن اثر جدید'}</span>
+                  <span class="font-bold text-sm">${ownerWorkForm.id ? 'ویرایش اثر' : 'افزودن اثر جدید'}</span>
                   <button type="button" onclick="ownerResetWorkForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">فرم جدید</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -5855,24 +6399,35 @@
                   <div><label class="block text-dim mb-1">تعداد بازدید</label><input id="oa-w-views" type="number" min="0" dir="ltr" value="${escapeHtml(ownerWorkForm.views)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">وضعیت انتشار</label><select id="oa-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${ownerWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
                   <div><label class="block text-dim mb-1">سال (اختیاری)</label><input id="oa-w-year" type="number" dir="ltr" value="${escapeHtml(ownerWorkForm.year ?? '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">تاریخ و ساعت انتشار</label><input id="oa-w-publishedAt" type="datetime-local" dir="ltr" value="${escapeHtml(toDateTimeLocalValue(ownerWorkForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تاریخ و ساعت انتشار</label><input id="oa-w-publishedAt" type="datetime-local" dir="ltr" style="color-scheme: dark;" value="${escapeHtml(toDateTimeLocalValue(ownerWorkForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">نویسنده (اختیاری — خالی بماند نمایش داده نمی‌شود)</label><input id="oa-w-author" value="${escapeHtml(ownerWorkForm.author || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">طراح (اختیاری — خالی بماند نمایش داده نمی‌شود)</label><input id="oa-w-artist" value="${escapeHtml(ownerWorkForm.artist || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div><label class="block text-dim mb-1">ژانرها (با ویرگول)</label><input id="oa-w-genres" value="${escapeHtml(ownerWorkForm.genres)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">هشتگ‌ها (با ویرگول)</label><input id="oa-w-hashtags" value="${escapeHtml(ownerWorkForm.hashtags)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div><label class="block text-dim mb-1">لینک تصویر کاور (اختیاری)</label><input id="oa-w-cover" dir="ltr" value="${escapeHtml(ownerWorkForm.customCover)}" placeholder="https://..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div>
+                    <label class="block text-dim mb-1">لینک تصویر کاور (اختیاری)</label>
+                    <div class="flex gap-1.5">
+                      <input id="oa-w-cover" dir="ltr" value="${escapeHtml(ownerWorkForm.customCover)}" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                      <button type="button" onclick="openGalleryPicker('oa-w-cover')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
+                    </div>
+                  </div>
                   <div><label class="block text-dim mb-1">یا آپلود مستقیم تصویر کاور از دستگاه</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'oa-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
                 </div>
                 <div><label class="block text-dim mb-1">خلاصه داستان</label><textarea id="oa-w-synopsis" rows="2" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerWorkForm.synopsis)}</textarea></div>
-                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-w-reader" type="checkbox" ${ownerWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ریدر آنلاین فعال باشد</span></label>
-                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره اثر در پایگاه‌داده</button>
+                <div class="flex flex-wrap gap-4">
+                  <label class="flex items-center gap-2 cursor-pointer"><input id="oa-w-reader" type="checkbox" ${ownerWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ریدر آنلاین فعال باشد</span></label>
+                  <label class="flex items-center gap-2 cursor-pointer text-amber-200"><input id="oa-w-earlyAccess" type="checkbox" ${ownerWorkForm.earlyAccess?'checked':''} class="accent-amber-400 w-4 h-4" /><span>قفل انتشار اثر (۴ ساعت دسترسی زودتر VIP)</span></label>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-bold">ذخیره اثر در پایگاه‌داده</button>
               </form>
 
               <div class="space-y-2">
                 <input value="${escapeHtml(ownerWorkSearch)}" oninput="ownerWorkSearch=this.value; render()" placeholder="جستجوی اثر..." class="w-full input-box rounded-xl px-3 py-2" />
-                ${d.series.filter(s => !ownerWorkSearch.trim() || (s.titleFa + ' ' + s.titleEn + ' ' + (s.publisherName || '')).toLowerCase().includes(ownerWorkSearch.trim().toLowerCase())).map(s => `
+                ${d.series.filter(s => !ownerWorkSearch.trim() || (s.titleFa + ' ' + s.titleEn + ' ' + (s.publisherName || '')).toLowerCase().includes(ownerWorkSearch.trim().toLowerCase())).map(s => {
+                  const sChCount = (d.episodesBySeries[s.id] || []).reduce((sum, ep) => sum + (Number(ep.chapter_count) || ((Number(ep.range_end ?? ep.batchTo) >= Number(ep.range_start ?? ep.batchFrom)) ? (Number(ep.range_end ?? ep.batchTo) - Number(ep.range_start ?? ep.batchFrom) + 1) : 1)), 0);
+                  return `
                   <div class="p-3 rounded-xl bg-white/5 border ${s.approvalStatus === 'pending' ? 'border-amber-400/40' : 'border-white/10'} space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <div class="min-w-0 flex-1">
@@ -5883,7 +6438,7 @@
                           ${s.approvalStatus === 'pending' ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">در انتظار تایید ناشر</span>' : ''}
                           ${s.approvalStatus === 'rejected' ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">رد شده</span>' : ''}
                         </div>
-                        <div class="text-[10px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'تیم قهریار')} • نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${(d.episodesBySeries[s.id] || []).length} قسمت</div>
+                        <div class="text-[10px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'Qahryar | قَهریار')} • نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${toFaNum(sChCount)} قسمت</div>
                       </div>
                       <div class="flex flex-wrap gap-1.5">
                         ${s.approvalStatus === 'pending' ? `
@@ -5899,73 +6454,98 @@
                       </div>
                     </div>
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             </div>
           ` : ''}
 
           ${ownerAdminTab === 'episodes' ? `
             <div class="space-y-4 text-xs">
-              <select onchange="ownerEpSeriesId=this.value; ownerResetEpForm()" style="outline:none" class="w-full input-box rounded-xl px-3 py-2.5 font-bold">
+              <select onchange="ownerEpSeriesId=this.value; ownerResetBatchEpForm(false); ownerResetEpForm()" style="outline:none" class="w-full input-box rounded-xl px-3 py-2.5 font-bold">
                 ${d.series.map(s => `<option value="${s.id}" ${s.id === ownerEpSeriesId ? 'selected' : ''}>${escapeHtml(s.titleFa)} (${escapeHtml(s.type)})</option>`).join('')}
               </select>
 
-              <form onsubmit="ownerSaveBatchEps(event)" class="p-3.5 rounded-xl bg-black/20 border border-sky-400/25 space-y-3">
-                <div class="font-extrabold text-sm text-sky-300">افزودن دکمه دانلود (یک دکمه = یک لینک)</div>
+              <form id="oa-batch-form" onsubmit="ownerSaveBatchEps(event)" class="p-3.5 rounded-xl bg-black/20 border ${ownerEpBatchForm.id ? 'border-amber-400/45' : 'border-sky-400/25'} space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-sm text-sky-300">${ownerEpBatchForm.id ? 'ویرایش دکمه بازه‌ای / چند قسمتی' : 'افزودن دکمه دانلود (یک دکمه = یک لینک)'}</span>
+                  ${ownerEpBatchForm.id ? `<button type="button" onclick="ownerResetBatchEpForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">فرم جدید</button>` : ''}
+                </div>
                 <div>
-                  <label class="block text-dim mb-1 font-bold">متن دکمه *</label>
-                  <input id="oa-eb-label" required placeholder="مثلاً: قسمت ۱ تا ۲۰ یا قسمت ۲۱" class="w-full input-box rounded-xl px-3 py-2" />
+                  <label class="block text-dim mb-1 font-bold">متن دقیق دکمه *</label>
+                  <input id="oa-eb-label" dir="rtl" required value="${escapeHtml(ownerEpBatchForm.buttonText || '')}" placeholder="مثلاً: از قسمت ۱ تا ۲۰ یا قسمت ۲۱" class="w-full input-box rounded-xl px-3 py-2" />
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div><label class="block text-dim mb-1">از قسمت (اختیاری)</label><input id="oa-eb-from" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeStart ?? '')}" oninput="const t=Number(document.getElementById('oa-eb-to')?.value||0); const c=document.getElementById('oa-eb-count'); if(c && t>=Number(this.value) && Number(this.value)>0) c.value=t-Number(this.value)+1;" placeholder="1" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تا قسمت (اختیاری)</label><input id="oa-eb-to" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeEnd ?? '')}" oninput="const f=Number(document.getElementById('oa-eb-from')?.value||0); const c=document.getElementById('oa-eb-count'); if(c && Number(this.value)>=f && f>0) c.value=Number(this.value)-f+1;" placeholder="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تعداد چپتر</label><input id="oa-eb-count" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.chapterCount ?? '')}" placeholder="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div>
                   <label class="block text-dim mb-1 font-bold">لینک دانلود / ربات *</label>
-                  <input id="oa-eb-bot" required dir="ltr" placeholder="https://t.me/YourBot?start=batch_1_20" class="w-full input-box rounded-xl px-3 py-2" />
+                  <input id="oa-eb-bot" required dir="ltr" value="${escapeHtml(ownerEpBatchForm.botDownloadUrl || '')}" placeholder="https://t.me/YourBot?start=batch_1_20" class="w-full input-box rounded-xl px-3 py-2" />
                 </div>
                 <div>
-                  <label class="block text-dim mb-1 font-bold whitespace-nowrap">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label>
-                  <input id="oa-eb-publishedAt" type="datetime-local" dir="ltr" style="color-scheme: dark;" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" />
+                  <label class="block text-dim mb-1 font-bold whitespace-nowrap">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa(ownerEpBatchForm.publishedAt)})</span></label>
+                  <input id="oa-eb-publishedAt" type="datetime-local" dir="ltr" style="color-scheme: dark;" value="${escapeHtml(toDateTimeLocalValue(ownerEpBatchForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" />
                 </div>
-                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-eb-notify" type="checkbox" checked class="accent-violet-500 w-4 h-4" /><span>انتشار همزمان در اعلانات کاربران</span></label>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-extrabold">ثبت دکمه و لینک</button>
+                <label class="flex items-center gap-2 cursor-pointer text-amber-200"><input id="oa-eb-earlyAccess" type="checkbox" ${ownerEpBatchForm.earlyAccess?'checked':''} class="accent-amber-400 w-4 h-4" /><span>قفل انتشار (۴ ساعت دسترسی زودتر VIP)</span></label>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-eb-notify" type="checkbox" ${ownerEpBatchForm.sendNotification?'checked':''} class="accent-violet-500 w-4 h-4" /><span>انتشار همزمان در اعلانات کاربران</span></label>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-bold">${ownerEpBatchForm.id ? 'ذخیره تغییرات دکمه' : 'ثبت دکمه و لینک'}</button>
               </form>
 
-              <form onsubmit="ownerSaveEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+              <form id="oa-single-form" onsubmit="ownerSaveEp(event)" class="p-3.5 rounded-xl bg-black/20 border ${ownerEpForm.id ? 'border-amber-400/45' : 'border-white/10'} space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-sm">${ownerEpForm.id ? 'ویرایش قسمت' : 'افزودن قسمت تکی'}</span>
+                  <span class="font-bold text-sm">${ownerEpForm.id ? 'ویرایش قسمت تکی' : 'افزودن قسمت تکی'}</span>
                   <button type="button" onclick="ownerResetEpForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">قسمت جدید</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                   <div><label class="block text-dim mb-1">شماره قسمت *</label><input id="oa-e-num" type="number" step="0.1" required dir="ltr" value="${escapeHtml(ownerEpForm.num)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa(ownerEpForm.publishedAt)})</span></label><input id="oa-e-publishedAt" type="datetime-local" dir="ltr" value="${escapeHtml(toDateTimeLocalValue(ownerEpForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa(ownerEpForm.publishedAt)})</span></label><input id="oa-e-publishedAt" type="datetime-local" dir="ltr" style="color-scheme: dark;" value="${escapeHtml(toDateTimeLocalValue(ownerEpForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
-                <div><label class="block text-dim mb-1">عنوان قسمت *</label><input id="oa-e-title" required value="${escapeHtml(ownerEpForm.title)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">عنوان دقیق دکمه / قسمت *</label><input id="oa-e-title" dir="rtl" required value="${escapeHtml(ownerEpForm.display_title || ownerEpForm.title)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1">لینک دانلود ربات (کاربران عادی)</label><input id="oa-e-bot" dir="ltr" value="${escapeHtml(ownerEpForm.botDownloadUrl)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 ${isNovelEp ? `
                   <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="oa-e-content" rows="6" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.content)}</textarea></div>
                 ` : `
                   <div class="space-y-1.5">
-                    <label class="block text-dim">آپلود مستقیم فایل‌های تصویری صفحات (مانهوا/مانها/مانگا برای ریدر آنلاین VIP)</label>
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="block text-dim font-bold">آپلود مستقیم فایل‌های تصویری صفحات (VIP)</label>
+                      <button type="button" onclick="openGalleryPicker('oa-e-pages', { appendLine: true })" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold text-[10px]">انتخاب از گالری سایت</button>
+                    </div>
                     <input type="file" accept="image/*" multiple onchange="uploadComicPagesFiles(this, 'oa-e-pages')" class="w-full input-box rounded-xl px-3 py-2 text-[11px]" />
                     <label class="block text-dim pt-1">یا لینک تصاویر صفحات ریدر VIP (هر خط یک لینک)</label>
                     <textarea id="oa-e-pages" rows="4" dir="ltr" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.pagesText)}</textarea>
                   </div>
                 `}
+                <label class="flex items-center gap-2 cursor-pointer text-amber-200"><input id="oa-e-earlyAccess" type="checkbox" ${ownerEpForm.earlyAccess?'checked':''} class="accent-amber-400 w-4 h-4" /><span>قفل انتشار (۴ ساعت دسترسی زودتر VIP)</span></label>
                 <label class="flex items-center gap-2 cursor-pointer"><input id="oa-e-notify" type="checkbox" ${ownerEpForm.sendNotification?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ارسال اعلان انتشار برای کاربران</span></label>
-                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره قسمت</button>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-bold">ذخیره قسمت</button>
               </form>
 
-              <div class="space-y-2 max-h-80 overflow-y-auto">
+              <div class="space-y-2 max-h-96 overflow-y-auto">
                 ${curEps.map(ep => {
-                  const epDisplay = ep.isBatch || ep.batchLabel
-                    ? toFaNum(ep.batchLabel || ep.title)
-                    : `قسمت ${toFaNum(ep.num)}: ${escapeHtml(ep.title)}`;
+                  const epDisplay = toFaNum(ep.display_title || ep.batchLabel || ep.title || ('قسمت ' + ep.num));
+                  const isEarly = ep.earlyAccessUntil && new Date(ep.earlyAccessUntil).getTime() > Date.now();
+                  const isMenuOpen = ownerEpMenuId === ep.id;
                   return `
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1"><div class="font-bold truncate">${epDisplay}</div><div class="text-[10px] text-dim">${escapeHtml(formatRelativeFa(ep.publishedAt || ep.updatedAt || ep.date))} • ${formatShamsiFa(ep.publishedAt || ep.updatedAt)}</div></div>
-                    <div class="flex gap-1.5 shrink-0">
-                      <button type="button" onclick="ownerNotifyEpisode('${ownerEpSeriesId}', ${Number(ep.num) || 1}, '${escapeHtml(ep.title || '')}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">اطلاع‌رسانی</button>
-                      <button type="button" onclick="ownerEditEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
-                      <button type="button" onclick="ownerDeleteEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold flex items-center gap-1.5" dir="rtl">
+                          <span class="truncate">${escapeHtml(epDisplay)}</span>
+                          ${isEarly ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] shrink-0">🔒 زودتر VIP</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-dim">${toFaNum(ep.chapter_count || 1)} چپتر • ${escapeHtml(formatRelativeFa(ep.publishedAt || ep.updatedAt || ep.date))} • ${formatShamsiFa(ep.publishedAt || ep.updatedAt)}</div>
+                      </div>
+                      <button type="button" onclick="ownerEpMenuId='${isMenuOpen ? '' : ep.id}'; render()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-bold text-[11px] shrink-0">عملیات ${isMenuOpen ? '▲' : '▾'}</button>
                     </div>
+                    ${isMenuOpen ? `
+                      <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-white/10">
+                        <button type="button" onclick="ownerEpMenuId=''; ownerNotifyEpisode('${ownerEpSeriesId}', ${Number(ep.num) || 1}, '${escapeHtml(ep.display_title || ep.title || '').replace(/'/g, '&#39;')}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold">اطلاع‌رسانی</button>
+                        <button type="button" onclick="ownerEditEp('${ep.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                        <button type="button" onclick="ownerEpMenuId=''; ownerDeleteEp('${ep.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                      </div>
+                    ` : ''}
                   </div>
                 `;
                 }).join('')}
@@ -6148,12 +6728,13 @@
           ${ownerAdminTab === 'notifications' ? `
             <div class="space-y-4 text-xs">
               <form onsubmit="ownerCreateNotification(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
-                <div class="font-extrabold text-sm">ارسال اعلان و اطلاعیه پیشرفته</div>
+                <div class="font-bold text-sm">ارسال اعلان و اطلاعیه پیشرفته</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-dim mb-1">مخاطب ارسال</label>
-                    <select id="oa-n-target" onchange="const u=document.getElementById('oa-n-uid-wrap'), c=document.getElementById('oa-n-ch-wrap'); if(u) u.classList.toggle('hidden', this.value!=='user'); if(c) c.classList.toggle('hidden', this.value!=='channel');" class="w-full input-box rounded-xl px-3 py-2">
+                    <select id="oa-n-target" onchange="const u=document.getElementById('oa-n-uid-wrap'), c=document.getElementById('oa-n-ch-wrap'); if(u) u.classList.toggle('hidden', this.value!=='user'); if(c) c.classList.toggle('hidden', this.value!=='channel'); if(this.value==='followers'){ showToast('لطفاً اثر مرتبط را انتخاب کنید تا فقط به دنبال‌کنندگان آن ارسال شود.','info'); }" class="w-full input-box rounded-xl px-3 py-2">
                       <option value="all">همه کاربران (اعلان عمومی)</option>
+                      <option value="followers">دنبال‌کنندگان یک اثر خاص</option>
                       <option value="user">ارسال به پی‌وی یک کاربر (آیدی عددی)</option>
                       <option value="channel">ارسال در کانال تلگرام</option>
                       <option value="channel_admins">فقط ادمین‌های کانال</option>
@@ -6165,7 +6746,12 @@
                   </div>
                   <div id="oa-n-ch-wrap" class="hidden">
                     <label class="block text-dim mb-1">آیدی کانال (@Channel یا -100...)</label>
-                    <input id="oa-n-ch" dir="ltr" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" />
+                    <input id="oa-n-ch" dir="ltr" value="${escapeHtml(d.botConfigSummary?.channelChatId || '')}" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" />
+                    ${(d.botChannels || []).length ? `
+                      <div class="flex flex-wrap gap-1 mt-1.5">
+                        ${(d.botChannels || []).map(ch => `<button type="button" onclick="const el=document.getElementById('oa-n-ch'); if(el) el.value='${escapeHtml(ch.username ? '@' + ch.username : ch.chatId)}';" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-[10px] font-bold">${escapeHtml(ch.title || ch.username || ch.chatId)}</button>`).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
@@ -6177,7 +6763,7 @@
                 <div><label class="block text-dim mb-1">عنوان اعلان *</label><input id="oa-n-title" required placeholder="مثلاً قسمت جدید منتشر شد!" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-dim mb-1">اثر مرتبط (اختیاری)</label>
+                    <label class="block text-dim mb-1">اثر مرتبط (برای دنبال‌کنندگان الزامی)</label>
                     <select id="oa-n-series" class="w-full input-box rounded-xl px-3 py-2">
                       <option value="">اعلان عمومی</option>
                       ${d.series.map(s => `<option value="${s.id}">${escapeHtml(s.titleFa)}</option>`).join('')}
@@ -6186,19 +6772,25 @@
                   <div><label class="block text-dim mb-1">شماره قسمت (اختیاری)</label><input id="oa-n-ep" type="number" min="0" dir="ltr" value="0" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div><label class="block text-dim mb-1">متن پیام</label><textarea id="oa-n-msg" rows="2" placeholder="توضیحات اعلان..." class="w-full input-box rounded-xl p-2.5"></textarea></div>
-                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-n-tg" type="checkbox" class="accent-sky-400 w-4 h-4" /><span>ارسال همزمان پیام از طریق ربات تلگرام (برای پی‌وی کاربر یا کانال)</span></label>
-                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">انتشار و ارسال اعلان</button>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-n-tg" type="checkbox" class="accent-sky-400 w-4 h-4" /><span>ارسال همزمان پیام از طریق ربات تلگرام (برای پی‌وی کاربر، دنبال‌کنندگان یا کانال)</span></label>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-bold">انتشار و ارسال اعلان</button>
               </form>
-              <div class="space-y-2 max-h-72 overflow-y-auto">
-                ${(d.notifications || []).map(n => `
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                      <div class="font-bold truncate">${escapeHtml(n.title)} <span class="text-[10px] text-sky-300">(${n.targetType === 'user' ? 'پی‌وی: ' + escapeHtml(n.targetUserId) : (n.targetType === 'channel' ? 'کانال' : (n.targetType === 'channel_admins' ? 'ادمین کانال‌ها' : 'عمومی'))})</span></div>
-                      <div class="text-[10px] text-dim truncate">${escapeHtml(n.message || '')}</div>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-sm">تاریخچه اعلان‌ها (${toFaNum((d.notifications || []).length)})</span>
+                  ${(d.notifications || []).length ? `<button type="button" onclick="ownerDeleteAllNotifications()" class="px-3 py-1 rounded-xl bg-rose-500/20 border border-rose-400/35 text-rose-300 font-bold text-[11px]">حذف همه اعلان‌ها</button>` : ''}
+                </div>
+                <div class="space-y-2 max-h-72 overflow-y-auto">
+                  ${(d.notifications || []).map(n => `
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold truncate">${escapeHtml(n.title)} <span class="text-[10px] text-sky-300">(${n.targetType === 'user' ? 'پی‌وی: ' + escapeHtml(n.targetUserId) : (n.targetType === 'channel' ? 'کانال' : (n.targetType === 'channel_admins' ? 'ادمین کانال‌ها' : (n.targetType === 'followers' ? 'دنبال‌کنندگان: ' + escapeHtml(n.seriesTitle || n.seriesId) : 'عمومی')))})</span></div>
+                        <div class="text-[10px] text-dim truncate">${escapeHtml(n.message || '')}</div>
+                      </div>
+                      <button type="button" onclick="ownerDeleteNotification('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">حذف</button>
                     </div>
-                    <button type="button" onclick="ownerDeleteNotification('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">حذف</button>
-                  </div>
-                `).join('') || '<div class="text-center text-dim py-3">هنوز اعلانی ثبت نشده است.</div>'}
+                  `).join('') || '<div class="text-center text-dim py-3">هنوز اعلانی ثبت نشده است.</div>'}
+                </div>
               </div>
             </div>
           ` : ''}
@@ -6206,7 +6798,7 @@
           ${ownerAdminTab === 'tickets' ? `
             <div class="space-y-4 text-xs">
               <div class="space-y-2">
-                <div class="font-extrabold text-sm">پاسخ‌دهی به تیکت‌ها (${toFaNum(d.tickets.length)})</div>
+                <div class="font-bold text-sm">تیکت‌ها و پشتیبانی (${toFaNum(d.tickets.length)})</div>
                 ${d.tickets.map(t => `
                   <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
                     <div class="flex items-center justify-between gap-2">
@@ -6226,11 +6818,22 @@
               </div>
 
               <div class="space-y-2 pt-3 border-t border-white/10">
-                <div class="font-extrabold text-sm">مدیریت دیدگاه‌ها (${toFaNum(d.comments.length)})</div>
+                <div class="font-bold text-sm">مدیریت و ویرایش دیدگاه‌ها (${toFaNum(d.comments.length)})</div>
                 ${d.comments.slice(0, 30).map(c => `
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1"><div class="font-bold">${escapeHtml(c.userName)} <span class="text-dim">(${escapeHtml(c.seriesId)})</span></div><div class="text-muted truncate">${escapeHtml(c.text)}</div></div>
-                    <button type="button" onclick="ownerDeleteComment('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">حذف</button>
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1"><div class="font-bold">${escapeHtml(c.userName)} <span class="text-dim">(${escapeHtml(c.seriesId)})</span></div><div class="text-muted ${ownerEditCommentId === c.id ? 'hidden' : 'truncate'}">${escapeHtml(c.text)}</div></div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button type="button" onclick="ownerEditCommentId='${ownerEditCommentId === c.id ? '' : c.id}'; render()" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                        <button type="button" onclick="ownerDeleteComment('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                      </div>
+                    </div>
+                    ${ownerEditCommentId === c.id ? `
+                      <div class="flex gap-1.5">
+                        <input id="oa-c-edit-${c.id}" value="${escapeHtml(c.text || '')}" class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                        <button type="button" onclick="ownerSaveEditedComment('${c.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ذخیره</button>
+                      </div>
+                    ` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -6238,6 +6841,26 @@
           ` : ''}
         </section>
       `;
+    }
+
+    let ownerEditCommentId = '';
+    async function ownerSaveEditedComment(cid) {
+      const inp = document.getElementById('oa-c-edit-' + cid);
+      const text = inp ? inp.value.trim() : '';
+      if (!text) return showToast('متن دیدگاه نمی‌تواند خالی باشد', 'warn');
+      try {
+        const res = await fetchApi('/api/comments/' + encodeURIComponent(cid), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tryGetTgInitData() },
+          body: JSON.stringify({ text }),
+        }, 15000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'خطا در ویرایش دیدگاه');
+        ownerEditCommentId = '';
+        await refreshAllAfterAdminMutation('دیدگاه ویرایش شد ✓');
+      } catch (err) {
+        showToast(err.message || 'خطا در ویرایش دیدگاه', 'warn');
+      }
     }
 
     function renderProfile() {
@@ -6320,18 +6943,20 @@
 
           <!-- Telegram-Settings Style User Menu Group -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
+            ${owner ? '' : `
             <button onclick="navigate('notifications')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
               <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">اعلانات و اطلاع‌رسانی‌ها</div>
+                  <div class="font-bold">اعلانات و اطلاع‌رسانی‌ها</div>
                   <div class="text-[11px] text-dim mt-0.5">خبر انتشار قسمت‌های جدید، پاسخ‌ها و اطلاعیه‌ها</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(notifCount)} اعلان ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(notifCount)} اعلان ←</span>
             </button>
+            `}
 
             <button onclick="navigate('my-reads')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
               <div class="flex items-center gap-3">
@@ -6339,11 +6964,11 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">اثرهای خوانده شده</div>
+                  <div class="font-bold">اثرهای خوانده شده</div>
                   <div class="text-[11px] text-dim mt-0.5">مشاهده صفحه تاریخچه مطالعه</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(readWorksCount)} اثر ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(readWorksCount)} اثر ←</span>
             </button>
 
             <button onclick="navigate('my-comments')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
@@ -6352,11 +6977,11 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">کامنت‌ها</div>
+                  <div class="font-bold">کامنت‌ها</div>
                   <div class="text-[11px] text-dim mt-0.5">${(chAdmin || owner) ? 'مدیریت و پاسخ به دیدگاه‌های آثار شما' : 'مشاهده صفحه دیدگاه‌های شما'}</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(myCommentsCount)} نظر ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(myCommentsCount)} نظر ←</span>
             </button>
 
             <button onclick="navigate('donations')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
@@ -6365,11 +6990,11 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">دونیت‌ها و حمایت‌ها</div>
+                  <div class="font-bold">دونیت‌ها و حمایت‌ها</div>
                   <div class="text-[11px] text-dim mt-0.5">حمایت از تیم ترجمه و ارتقای سطح</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(donationsCount)} حمایت ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(donationsCount)} حمایت ←</span>
             </button>
 
             <button onclick="navigate('bookmarks')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
@@ -6378,25 +7003,27 @@
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">نشانک‌های من</div>
+                  <div class="font-bold">نشانک‌های من</div>
                   <div class="text-[11px] text-dim mt-0.5">لیست آثار ذخیره‌شده و در حال خواندن</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(bmCount)} اثر ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(bmCount)} اثر ←</span>
             </button>
 
+            ${owner ? '' : `
             <button onclick="navigate('support')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
               <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </span>
                 <div>
-                  <div class="font-extrabold">تیکت‌ها و پشتیبانی</div>
-                  <div class="text-[11px] text-dim mt-0.5">${owner ? 'مشاهده و پاسخ به تیکت‌های کاربران' : 'ارسال تیکت و پیگیری پاسخ مدیریت'}</div>
+                  <div class="font-bold">تیکت‌ها و پشتیبانی</div>
+                  <div class="text-[11px] text-dim mt-0.5">ارسال تیکت و پیگیری پاسخ مدیریت</div>
                 </div>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${toFaNum(ticketsCount)} تیکت ←</span>
+              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(ticketsCount)} تیکت ←</span>
             </button>
+            `}
 
             ${(!chAdmin && !owner) ? `
               <button onclick="navigate('collab')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
@@ -6405,11 +7032,11 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>
                   </span>
                   <div>
-                    <div class="font-extrabold">درخواست همکاری (ادمین کانال‌ها)</div>
+                    <div class="font-bold">درخواست همکاری (ادمین کانال‌ها)</div>
                     <div class="text-[11px] text-dim mt-0.5">ارسال آثار کانال شما در قهریار</div>
                   </div>
                 </div>
-                <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${escapeHtml(state.profileMeta?.collabRequest?.status || 'ارسال درخواست')} ←</span>
+                <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${escapeHtml(state.profileMeta?.collabRequest?.status || 'ارسال درخواست')} ←</span>
               </button>
             ` : ''}
           </section>
@@ -6423,11 +7050,11 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/></svg>
                   </span>
                   <div>
-                    <div class="font-extrabold text-sky-300">پنل ادمین کانال (ثبت و ویرایش آثار)</div>
+                    <div class="font-bold text-sky-300">پنل ادمین کانال (ثبت و ویرایش آثار)</div>
                     <div class="text-[11px] text-dim mt-0.5">دسترسی مجاز: ${escapeHtml(allowedTypesLabel)}</div>
                   </div>
                 </div>
-                <span class="px-3 py-1.5 rounded-full bg-sky-500/20 text-sky-200 font-extrabold text-xs shrink-0">ورود به پنل ←</span>
+                <span class="px-3 py-1.5 rounded-full bg-sky-500/20 text-sky-200 font-bold text-xs shrink-0">ورود به پنل ←</span>
               </button>
             </section>
           ` : ''}
@@ -6440,16 +7067,16 @@
               ['approve-works', 'تایید آثار ناشران', 'بررسی، تایید یا رد آثار ارسالی ادمین کانال‌ها', pWorks ? `${toFaNum(pWorks)} منتظر ←` : 'بررسی ←', 'bg-amber-500/20 text-amber-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/>'],
               ['works', 'مدیریت آثار', 'افزودن، ویرایش، وضعیت نمایش و پست کانال', `${toFaNum(state.series.length)} اثر ←`, 'bg-violet-500/20 text-violet-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>'],
               ['episodes', 'قسمت‌ها و آپلود صفحات', 'آپلود تصاویر ریدر، لینک ربات و دسته‌ای', 'آپلود ←', 'bg-sky-500/20 text-sky-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>'],
-              ['gallery', 'گالری فایل‌ها', 'پوشه ادمین‌ها، مدیر کل و کاربران + لینک مستقیم', 'پوشه‌ها ←', 'bg-cyan-500/20 text-cyan-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>'],
-              ['home-settings', 'تنظیمات صفحه اصلی', 'بنر اسکرولی، دکمه‌ها، بنر VIP و کلیدهای آبی و رنگی', 'سفارشی‌سازی ←', 'bg-fuchsia-500/20 text-fuchsia-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>'],
+              ['gallery', 'گالری فایل‌ها', 'پوشه ادمین‌ها، مدیر کل و کاربران + لینک کوتاه', 'پوشه‌ها ←', 'bg-cyan-500/20 text-cyan-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>'],
+              ['home-settings', 'تنظیمات صفحه اصلی', 'دکمه‌ها، بنر VIP، تصویر و وزن کلیدهای آبی و رنگی', 'سفارشی‌سازی ←', 'bg-fuchsia-500/20 text-fuchsia-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>'],
               ['banner', 'بنر اسکرولی صفحه اصلی', 'ویرایش تیتر، فونت، وزن دکمه و اسلایدها', 'اسلایدها ←', 'bg-pink-500/20 text-pink-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>'],
               ['collab', 'دسترسی ادمین کانال‌ها', 'معرفی ادمین، تعیین نوع مجاز و درخواست‌ها', pCollab ? `${toFaNum(pCollab)} درخواست ←` : 'دسترسی‌ها ←', 'bg-teal-500/20 text-teal-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>'],
               ['vip', 'کاربران ویژه (VIP)', 'تعریف، تمدید و حذف اشتراک VIP', 'اشتراک‌ها ←', 'bg-yellow-500/20 text-yellow-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/>'],
               ['members', 'اعضای ربات و نقش‌ها', 'تغییر نقش، ارتقای سطح و مسدودسازی', 'کاربران ←', 'bg-emerald-500/20 text-emerald-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>'],
-              ['donations', 'دونیت‌ها و حمایت‌ها', 'تایید، رد، حذف و ثبت دونیت با آیدی', 'تراکنش‌ها ←', 'bg-rose-500/20 text-rose-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/>'],
-              ['notifications', 'اعلانات و اطلاعیه‌ها', 'ارسال عمومی، پی‌وی، کانال و ادمین‌ها', 'ارسال اعلان ←', 'bg-orange-500/20 text-orange-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>'],
-              ['tickets', 'تیکت‌ها و دیدگاه‌ها', 'پاسخ‌دهی به تیکت‌ها و مدیریت کامنت‌ها', 'پاسخ‌دهی ←', 'bg-indigo-500/20 text-indigo-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>'],
-              ['settings', 'تنظیمات ربات و مینی‌اپ', 'توکن ربات کانال، لینک‌ها و متن VIP', 'پیکربندی ←', 'bg-slate-500/25 text-slate-200', '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>'],
+              ['donations', 'دونیت‌ها و حمایت‌ها', 'تایید، رد و مدیریت حمایت‌های مالی', 'تراکنش‌ها ←', 'bg-rose-500/20 text-rose-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/>'],
+              ['notifications', 'اعلانات و اطلاعیه‌ها', 'ارسال عمومی، پی‌وی، کانال، دنبال‌کنندگان و حذف همه', `${toFaNum(notifCount)} اعلان ←`, 'bg-orange-500/20 text-orange-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>'],
+              ['tickets', 'تیکت‌ها، پشتیبانی و دیدگاه‌ها', 'پاسخ‌دهی به تیکت‌ها، پشتیبانی و مدیریت کامنت‌ها', `${toFaNum(ticketsCount)} تیکت ←`, 'bg-indigo-500/20 text-indigo-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>'],
+              ['settings', 'تنظیمات ربات و مینی‌اپ', 'توکن ربات، کانال‌های ادمین، لینک‌ها و متن VIP', 'پیکربندی ←', 'bg-slate-500/25 text-slate-200', '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>'],
             ];
             return `
               <section class="space-y-2">
@@ -6491,7 +7118,7 @@
         members: 'اعضای ربات و نقش‌ها',
         donations: 'دونیت‌ها و حمایت‌ها',
         notifications: 'اعلانات و اطلاعیه‌ها',
-        tickets: 'تیکت‌ها و دیدگاه‌ها',
+        tickets: 'تیکت‌ها، پشتیبانی و دیدگاه‌ها',
         settings: 'تنظیمات ربات و مینی‌اپ',
       };
       return `
@@ -6509,11 +7136,25 @@
     /* ==========================================================
        11. UNIFIED READER DISPATCH (NOVELS -> WEB NOVEL READER, COMICS -> VIP OVERLAY)
        ========================================================== */
+    function formatEarlyRemainingText(untilIso) {
+      const ms = untilIso ? Date.parse(untilIso) : 0;
+      if (!Number.isFinite(ms) || ms <= Date.now()) return '';
+      const mins = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
+      return mins >= 60 ? `${toFaNum(Math.floor(mins / 60))} ساعت و ${toFaNum(mins % 60)} دقیقه` : `${toFaNum(mins)} دقیقه`;
+    }
+
     async function ensureEpisodeContentLoaded(ep) {
       if (!ep || ep.content || loadedEpisodeContents.has(ep.id)) return ep;
       const u = getCurrentTgUser();
       const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
       const res = await fetchApi(`/api/episodes/${encodeURIComponent(ep.id)}/read?${qs}`);
+      if (res.status === 403) {
+        const errData = await res.json().catch(() => ({}));
+        const err = new Error(errData.error || 'این قسمت در قفل انتشار ۴ ساعته VIP قرار دارد.');
+        err.status = 403;
+        err.data = errData;
+        throw err;
+      }
       if (!res.ok) throw new Error('خطا در دریافت متن قسمت');
       const data = await res.json();
       ep.content = data.content || '';
@@ -6541,11 +7182,25 @@
       const chIdx = Math.max(0, sorted.findIndex(c => c.id === chapterId));
       const ch = sorted[chIdx] || sorted[0];
 
+      const lockUntil = ch.earlyAccessUntil || s.earlyAccessUntil || '';
+      const earlyRem = formatEarlyRemainingText(lockUntil);
+      if (earlyRem && !isUserVip() && !isOwnerAdmin()) {
+        showToast(`دسترسی زودهنگام VIP: بازگشایی برای کاربران عادی تا ${earlyRem} دیگر`, 'warn');
+        showVipGateModal(`${s.titleFa} — قفل انتشار VIP (${earlyRem} باقی‌مانده)`);
+        return;
+      }
+
       if (isNovel) {
         try {
           await ensureEpisodeContentLoaded(ch);
         } catch (err) {
-          showToast('خطا در دریافت متن قسمت', 'warn');
+          if (err && err.status === 403 && err.data && err.data.earlyAccessLocked) {
+            const rem = formatEarlyRemainingText(err.data.earlyAccessUntil) || 'چند دقیقه';
+            showToast(`این قسمت تا ${rem} دیگر ویژه VIP است.`, 'warn');
+            showVipGateModal(`${s.titleFa} — قفل انتشار VIP (${rem} باقی‌مانده)`);
+            return;
+          }
+          showToast(err?.message || 'خطا در دریافت متن قسمت', 'warn');
           return;
         }
         const hasText = Boolean(ch && ch.content && String(ch.content).trim());
@@ -6561,7 +7216,7 @@
         state.readChapters[s.id] = state.readChapters[s.id] || [];
         if (!state.readChapters[s.id].includes(ch.id)) state.readChapters[s.id].push(ch.id);
         state.history = state.history.filter(h => h.seriesId !== s.id);
-        state.history.unshift({ seriesId: s.id, chapterId: ch.id, chapterNum: ch.num, title: ch.title, time: 'همین الان' });
+        state.history.unshift({ seriesId: s.id, chapterId: ch.id, chapterNum: ch.num, title: ch.display_title || ch.title, time: 'همین الان' });
         saveState();
 
         // Route directly to the single unified Novel Reader inside Novels section!
@@ -6583,6 +7238,13 @@
           const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
           const res = await fetchApi(`/api/episodes/${encodeURIComponent(ch.id)}/read?${qs}`);
           if (res.status === 403) {
+            const errData = await res.json().catch(() => ({}));
+            if (errData.earlyAccessLocked) {
+              const rem = formatEarlyRemainingText(errData.earlyAccessUntil) || 'چند دقیقه';
+              showToast(`این قسمت تا ${rem} دیگر ویژه VIP است.`, 'warn');
+              showVipGateModal(`${s.titleFa} — قفل انتشار VIP (${rem} باقی‌مانده)`);
+              return;
+            }
             state.serverVip = { isVip: false, vipRecord: null };
             showVipGateModal(s.titleFa);
             return;
@@ -6603,7 +7265,7 @@
       state.readChapters[s.id] = state.readChapters[s.id] || [];
       if (!state.readChapters[s.id].includes(ch.id)) state.readChapters[s.id].push(ch.id);
       state.history = state.history.filter(h => h.seriesId !== s.id);
-      state.history.unshift({ seriesId: s.id, chapterId: ch.id, chapterNum: ch.num, title: ch.title, time: 'همین الان' });
+      state.history.unshift({ seriesId: s.id, chapterId: ch.id, chapterNum: ch.num, title: ch.display_title || ch.title, time: 'همین الان' });
       saveState();
 
       document.getElementById('reader-overlay').classList.remove('hidden');
@@ -6627,12 +7289,16 @@
 
       overlay.className = `fixed inset-0 z-[60] flex flex-col overflow-hidden reader-bg-${prefs.bg}`;
       document.getElementById('reader-series-title').textContent = readerSeries.titleFa;
-      document.getElementById('reader-chapter-title').textContent = `قسمت ${toFaNum(readerChapter.num)}: ${readerChapter.title}`;
-      document.getElementById('reader-channel-link').href = state.botSettings.channelUrl;
+      const rTitleEl = document.getElementById('reader-chapter-title');
+      if (rTitleEl) {
+        rTitleEl.dir = 'rtl';
+        rTitleEl.textContent = toFaNum(readerChapter.display_title || readerChapter.batchLabel || readerChapter.title || ('قسمت ' + readerChapter.num));
+      }
+      document.getElementById('reader-channel-link').href = state.botSettings.channelUrl || 'http://t.me/Qahryar';
 
       const select = document.getElementById('reader-chapter-select');
       select.innerHTML = [...readerSeries.chapters].sort((a, b) => a.num - b.num).map(ch =>
-        `<option value="${ch.id}" ${ch.id === readerChapter.id ? 'selected' : ''}>قسمت ${toFaNum(ch.num)}</option>`
+        `<option value="${ch.id}" ${ch.id === readerChapter.id ? 'selected' : ''}>${escapeHtml(toFaNum(ch.display_title || ch.batchLabel || ch.title || ('قسمت ' + ch.num)))}</option>`
       ).join('');
 
       const wrap = document.getElementById('reader-content-wrap');

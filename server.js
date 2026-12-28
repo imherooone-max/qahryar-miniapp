@@ -25,13 +25,13 @@ const USE_LOCAL_STORE = !process.env.K_SERVICE && process.env.LOCAL_TEST_STORE =
 const ALL_COLS = [
   'appSettings', 'privateConfig', 'series', 'episodes', 'episodePages', 'pageAssets',
   'vipUsers', 'comments', 'tickets', 'donations', 'userProfiles', 'collabRequests',
-  'notifications', 'galleryFiles',
+  'notifications', 'galleryFiles', 'botSubscribers', 'botChannels',
 ];
 const localStore = Object.fromEntries(ALL_COLS.map(c => [c, new Map()]));
 
 const FS_COL_TTL_LONG = 10 * 60 * 1000;
 const FS_COL_TTL_MED = 5 * 60 * 1000;
-const LONG_TTL_COLS = new Set(['appSettings', 'privateConfig', 'series', 'episodes', 'comments', 'vipUsers', 'notifications', 'galleryFiles']);
+const LONG_TTL_COLS = new Set(['appSettings', 'privateConfig', 'series', 'episodes', 'comments', 'vipUsers', 'notifications', 'galleryFiles', 'botSubscribers', 'botChannels']);
 const MIRROR_PATH = process.env.FS_MIRROR_PATH || '/tmp/qahryar-fs-mirror.json';
 const FS_QUOTA_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -74,7 +74,7 @@ function getSeedCollectionMap(col) {
       const seedPath = path.join(__dirname, 'seed-data.json');
       const seed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : {};
       if (seed.settings) {
-        seedCacheMap.get('appSettings').set('main', { ...seed.settings, reactionsResetV2: true, viewsNormalizedV3: true });
+        seedCacheMap.get('appSettings').set('main', { ...seed.settings, channelUrl: seed.settings.channelUrl || 'http://t.me/Qahryar', reactionsResetV2: true, viewsNormalizedV3: true });
       }
       const defaultVals = [485, 420, 390, 460, 345, 315];
       (seed.series || []).forEach((s, idx) => {
@@ -86,7 +86,7 @@ function getSeedCollectionMap(col) {
           approvalStatus: s.approvalStatus || 'approved',
           publisherId: s.publisherId || OWNER_TELEGRAM_ID,
           publisherName: s.publisherName || 'Qahryar | قَهریار',
-          publisherChannel: s.publisherChannel || 'کانال رسمی استودیو قهریار',
+          publisherChannel: s.publisherChannel || 'Qahryar',
           publisherUsername: s.publisherUsername || 'Qahryar',
           reactions: { ...ZERO_REACTIONS },
         });
@@ -990,7 +990,7 @@ async function getCatalogSnapshot() {
         fsListCollection('comments'),
       ]);
 
-      const settings = settingsDoc ? settingsDoc.data : {};
+      const settings = settingsDoc ? { ...settingsDoc.data, channelUrl: settingsDoc.data?.channelUrl || 'http://t.me/Qahryar' } : { channelUrl: 'http://t.me/Qahryar' };
       const covers = new Map();
       const seriesList = [];
 
@@ -1002,8 +1002,9 @@ async function getCatalogSnapshot() {
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
         light.publisherName = s.publisherName || 'Qahryar | قَهریار';
-        light.publisherChannel = s.publisherChannel || '';
-        light.publisherUsername = s.publisherUsername || '';
+        light.publisherChannel = (s.publisherChannel && s.publisherChannel !== 'کانال رسمی استودیو قهریار') ? s.publisherChannel : 'Qahryar';
+        light.publisherUsername = s.publisherUsername || 'Qahryar';
+        light.earlyAccessUntil = s.earlyAccessUntil || '';
         light.reactions = normalizeReactions(s.reactions);
         if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
           light.coverUrl = rawCover;
@@ -1024,21 +1025,33 @@ async function getCatalogSnapshot() {
       const epMetaById = new Map();
       for (const doc of episodeDocs) {
         const ep = { id: doc.id, ...doc.data };
+        const rStart = Number.isFinite(Number(ep.range_start ?? ep.batchFrom)) ? Number(ep.range_start ?? ep.batchFrom) : (Number(ep.num) || 1);
+        const rEnd = Number.isFinite(Number(ep.range_end ?? ep.batchTo)) ? Number(ep.range_end ?? ep.batchTo) : rStart;
+        const chCount = Number.isFinite(Number(ep.chapter_count)) && Number(ep.chapter_count) > 0
+          ? Math.floor(Number(ep.chapter_count))
+          : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
+        const dTitle = ep.display_title || ep.batchLabel || ep.title || '';
         const meta = {
           id: ep.id,
           seriesId: ep.seriesId,
-          num: Number(ep.num) || 1,
-          title: ep.title || '',
+          num: Number(ep.num) || rStart || 1,
+          display_title: dTitle,
+          entry_type: ep.entry_type || (rEnd > rStart ? 'range' : 'single'),
+          range_start: rStart,
+          range_end: rEnd,
+          chapter_count: chCount,
+          title: dTitle,
           date: ep.date || '',
           publishedAt: ep.publishedAt || ep.updatedAt || '',
+          earlyAccessUntil: ep.earlyAccessUntil || '',
           updatedAt: ep.updatedAt || '',
           likes: Number(ep.likes) || 0,
           botDownloadUrl: ep.botDownloadUrl || '',
-          isBatch: Boolean(ep.isBatch),
+          isBatch: Boolean(ep.isBatch || ep.entry_type === 'range' || rEnd > rStart),
           batchGroupId: ep.batchGroupId || '',
-          batchFrom: ep.batchFrom || null,
-          batchTo: ep.batchTo || null,
-          batchLabel: ep.batchLabel || '',
+          batchFrom: ep.batchFrom || rStart || null,
+          batchTo: ep.batchTo || rEnd || null,
+          batchLabel: ep.batchLabel || (ep.isBatch ? dTitle : ''),
           isFreeNovel: Boolean(ep.isFreeNovel),
           approvalStatus: ep.approvalStatus || 'approved',
           pagesCount: Number(ep.pagesCount) || 0,
@@ -1341,18 +1354,103 @@ function filterNotificationsForUser(items, tgId, role = 'user', opts = {}) {
   const joinedMs = opts.joinedAt ? Date.parse(opts.joinedAt) : 0;
   const cutoffMs = Number.isFinite(joinedMs) && joinedMs > 0 ? (joinedMs - 60000) : 0;
   const dismissed = new Set(Array.isArray(opts.dismissedIds) ? opts.dismissedIds.map(String) : []);
+  const subSet = new Set(Array.isArray(opts.subscribedSeries) ? opts.subscribedSeries.map(String) : []);
   return (items || []).filter(n => {
     if (dismissed.has(String(n.id))) return false;
     const t = n.targetType || 'all';
     if (t === 'user') return Boolean(uid && String(n.targetUserId || '') === uid);
+    if (t === 'followers') {
+      if (!isOwner && (!n.seriesId || !subSet.has(String(n.seriesId)))) return false;
+    }
     if (cutoffMs && !isOwner && n.createdAt) {
       const nMs = Date.parse(n.createdAt);
       if (Number.isFinite(nMs) && nMs < cutoffMs) return false;
     }
-    if (t === 'all' || t === 'channel') return true;
+    if (t === 'all' || t === 'channel' || t === 'followers') return true;
     if (t === 'channel_admins') return isChAdmin;
     return true;
   });
+}
+
+function sumChapterCount(eps) {
+  return (eps || []).reduce((sum, ep) => {
+    const cc = Number(ep.chapter_count);
+    if (Number.isFinite(cc) && cc > 0) return sum + cc;
+    const rs = Number(ep.range_start ?? ep.batchFrom);
+    const re = Number(ep.range_end ?? ep.batchTo);
+    if (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) return sum + (re - rs + 1);
+    return sum + 1;
+  }, 0);
+}
+
+async function checkEpisodeOverlap(seriesId, rStart, rEnd, excludeId = '') {
+  const cat = await getCatalogSnapshot();
+  const existing = (cat && cat.epsBySeries && cat.epsBySeries.get(seriesId)) || [];
+  for (const ep of existing) {
+    if (excludeId && ep.id === excludeId) continue;
+    const es = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
+    const ee = Number(ep.range_end ?? ep.batchTo ?? ep.num);
+    if (Number.isFinite(es) && Number.isFinite(ee) && Math.max(rStart, es) <= Math.min(rEnd, ee)) {
+      return ep;
+    }
+  }
+  return null;
+}
+
+async function handleTelegramWebhookUpdate(update) {
+  if (!update || typeof update !== 'object') return { handled: false };
+  const nowIso = new Date().toISOString();
+  const msg = update.message || update.edited_message;
+  if (msg && msg.chat && msg.chat.type === 'private' && msg.from && !msg.from.is_bot) {
+    const chatId = String(msg.chat.id);
+    const subDoc = {
+      id: chatId,
+      chatId,
+      userId: String(msg.from.id || chatId),
+      username: cleanStr(msg.from.username || '', 64),
+      firstName: cleanStr(msg.from.first_name || '', 64),
+      lastName: cleanStr(msg.from.last_name || '', 64),
+      lastMessage: cleanStr(msg.text || '', 200),
+      blocked: false,
+      startedAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const old = await fsGetDoc('botSubscribers', chatId).catch(() => null);
+    if (old && old.data && old.data.startedAt) subDoc.startedAt = old.data.startedAt;
+    await fsSetDoc('botSubscribers', chatId, subDoc);
+    if (msg.text && msg.text.startsWith('/start')) {
+      const cfg = await getTelegramBotConfig();
+      if (cfg.token) {
+        await sendTelegramBotMessage({
+          chatId,
+          title: 'خوش آمدید به استودیو قهریار',
+          message: 'حساب شما برای دریافت اعلان قسمت‌های جدید و اطلاعیه‌های مینی‌اپ قهریار ثبت شد ✅',
+        }).catch(() => {});
+      }
+    }
+    return { handled: true, type: 'subscriber', chatId };
+  }
+  const memberEvt = update.my_chat_member;
+  if (memberEvt && memberEvt.chat && ['channel', 'supergroup'].includes(memberEvt.chat.type)) {
+    const ch = memberEvt.chat;
+    const chId = String(ch.id);
+    const status = memberEvt.new_chat_member && memberEvt.new_chat_member.status;
+    const isAdmin = ['administrator', 'creator'].includes(status);
+    if (isAdmin) {
+      await fsSetDoc('botChannels', chId, {
+        id: chId,
+        chatId: chId,
+        title: cleanStr(ch.title || chId, 160),
+        username: cleanStr(ch.username || '', 64),
+        isAdmin: true,
+        updatedAt: nowIso,
+      });
+    } else {
+      await fsDeleteDoc('botChannels', chId).catch(() => {});
+    }
+    return { handled: true, type: 'channel_member', chatId: chId, isAdmin };
+  }
+  return { handled: false };
 }
 
 async function createNotificationDoc({
@@ -1376,7 +1474,7 @@ async function createNotificationDoc({
     seriesTitle: cleanStr(seriesTitle, 160),
     episodeNum: Number(episodeNum) || 0,
     type: cleanStr(type, 40),
-    targetType: ['all', 'user', 'channel', 'channel_admins'].includes(targetType) ? targetType : 'all',
+    targetType: ['all', 'user', 'channel', 'channel_admins', 'followers'].includes(targetType) ? targetType : 'all',
     targetUserId: targetUserId ? cleanStr(targetUserId, 64) : '',
     targetChannel: targetChannel ? cleanStr(targetChannel, 80) : '',
     createdAt: nowIso,
@@ -1390,7 +1488,7 @@ async function createNotificationDoc({
 async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' }) {
   const cfg = await getTelegramBotConfig();
   if (!cfg.token || !chatId) {
-    return { ok: false, skipped: true };
+    return { ok: false, skipped: true, error: 'توکن یا آیدی مقصد مشخص نشده است.' };
   }
   const apiBase = `https://api.telegram.org/bot${cfg.token}`;
   const text = `🔔 <b>${escapeTelegramHtml(title)}</b>\n\n${escapeTelegramHtml(message)}`;
@@ -1413,11 +1511,12 @@ async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' })
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12000),
     });
     const out = await resp.json().catch(() => ({}));
-    return { ok: Boolean(out.ok), error: out.description || '' };
+    return { ok: Boolean(out.ok), errorCode: out.error_code || 0, error: out.description || '' };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: err && err.name === 'TimeoutError' ? 'Timeout در اتصال به تلگرام' : (err.message || 'خطا در اتصال') };
   }
 }
 
@@ -1444,7 +1543,7 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
   const rawSyn = String(s.synopsis || '').trim();
   const shortSyn = escapeTelegramHtml(rawSyn.length > 260 ? rawSyn.slice(0, 257) + '...' : rawSyn);
   const epLine = latestEpisode
-    ? `\n📖 آخرین قسمت: <b>قسمت ${escapeTelegramHtml(latestEpisode.num)}</b>${latestEpisode.title ? ' — ' + escapeTelegramHtml(latestEpisode.title) : ''}`
+    ? `\n📖 آخرین قسمت: <b>${escapeTelegramHtml(latestEpisode.display_title || latestEpisode.title || ('قسمت ' + latestEpisode.num))}</b>`
     : (episodesCount > 0 ? `\n📚 تعداد قسمت‌ها: <b>${episodesCount}</b>` : '');
   const genresLine = Array.isArray(s.genres) && s.genres.length
     ? `\n🏷 ژانرها: ${escapeTelegramHtml(s.genres.slice(0, 4).join(' • '))}`
@@ -1557,6 +1656,10 @@ async function handleRequest(req, res) {
     if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
       return sendFile(req, res, path.join(__dirname, 'admin.html'), 'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && pathname === '/favicon.ico') {
+      res.writeHead(204);
+      return res.end();
+    }
     if (req.method === 'GET' && pathname.startsWith('/fonts/')) {
       const safeRel = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
       const ext = path.extname(safeRel).toLowerCase();
@@ -1568,6 +1671,12 @@ async function handleRequest(req, res) {
     }
     if (req.method === 'GET' && pathname === '/health') {
       return sendJson(req, res, 200, { ok: true, database: DATABASE_ID });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/telegram/webhook') {
+      const update = await readJsonBody(req, 1024 * 1024).catch(() => ({}));
+      const out = await handleTelegramWebhookUpdate(update);
+      return sendJson(req, res, 200, { ok: true, ...out });
     }
 
     // ---------- Cached Cover Image Endpoint ----------
@@ -1668,7 +1777,13 @@ async function handleRequest(req, res) {
         const latest3 = eps.slice(-3).reverse().map(ep => ({
           id: ep.id,
           num: ep.num,
-          title: ep.title,
+          display_title: ep.display_title || ep.title,
+          title: ep.display_title || ep.title,
+          entry_type: ep.entry_type || 'single',
+          range_start: ep.range_start ?? ep.batchFrom ?? ep.num,
+          range_end: ep.range_end ?? ep.batchTo ?? ep.num,
+          chapter_count: ep.chapter_count || 1,
+          earlyAccessUntil: ep.earlyAccessUntil || '',
           date: ep.date,
           publishedAt: ep.publishedAt || ep.updatedAt || '',
           batchGroupId: ep.batchGroupId || '',
@@ -1678,17 +1793,9 @@ async function handleRequest(req, res) {
           botDownloadUrl: ep.botDownloadUrl,
         }));
         const cmts = cat.commentsBySeries.get(s.id) || [];
-        const totalChapters = eps.reduce((sum, ep) => {
-          const cc = Number(ep.chapter_count);
-          if (Number.isFinite(cc) && cc > 0) return sum + cc;
-          const rs = Number(ep.range_start ?? ep.batchFrom);
-          const re = Number(ep.range_end ?? ep.batchTo);
-          if (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) return sum + (re - rs + 1);
-          return sum + 1;
-        }, 0);
         return {
           ...s,
-          episodeCount: totalChapters,
+          episodeCount: sumChapterCount(eps),
           latestChapters: latest3,
           commentCount: cmts.length,
         };
@@ -1697,6 +1804,7 @@ async function handleRequest(req, res) {
       const notifications = filterNotificationsForUser(allNotifications, caller.tgId, role, {
         joinedAt: profile && profile.joinedAt,
         dismissedIds: (profile && profile.dismissedNotifIds) || [],
+        subscribedSeries: (profile && profile.subscribedSeries) || [],
       });
       const allowedTypes = isOwner
         ? ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
@@ -1716,7 +1824,7 @@ async function handleRequest(req, res) {
         role,
         allowedTypes,
         channelProfile: (profile && profile.channelProfile) || null,
-        settings: { ...(cat.settings || {}), botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '' },
+        settings: { ...(cat.settings || {}), channelUrl: (cat.settings && cat.settings.channelUrl) || 'http://t.me/Qahryar', botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '' },
         vipStatus,
         series: visible,
         notifications: notifications.slice(0, 30),
@@ -1732,7 +1840,7 @@ async function handleRequest(req, res) {
           readNotifIds: (profile && profile.readNotifIds) || [],
           dismissedNotifIds: (profile && profile.dismissedNotifIds) || [],
           followedChannels: (profile && profile.followedChannels) || [],
-          subscribedSeries: (profile && profile.subscribedSeries) || {},
+          subscribedSeries: (profile && profile.subscribedSeries) || [],
           allowedTypes,
           joinedAt: (profile && profile.joinedAt) || new Date().toISOString(),
           ...levelInfo,
@@ -1753,6 +1861,7 @@ async function handleRequest(req, res) {
       const notifications = filterNotificationsForUser(allNotifications, caller.tgId, role, {
         joinedAt: profile && profile.joinedAt,
         dismissedIds: (profile && profile.dismissedNotifIds) || [],
+        subscribedSeries: (profile && profile.subscribedSeries) || [],
       });
       return sendJson(req, res, 200, { notifications: notifications.slice(0, 60) });
     }
@@ -1815,10 +1924,10 @@ async function handleRequest(req, res) {
       ]);
       const novels = filterVisibleSeries(cat.seriesList, vipStatus.isVip, isOwner)
         .filter(s => s.type === 'وب‌ناول')
-        .map(s => ({
-          ...s,
-          chapters: (cat.epsBySeries.get(s.id) || []).filter(ep => isOwner || ep.approvalStatus !== 'pending').map(ep => ({ ...ep })),
-        }));
+        .map(s => {
+          const eps = (cat.epsBySeries.get(s.id) || []).filter(ep => isOwner || ep.approvalStatus !== 'pending').map(ep => ({ ...ep }));
+          return { ...s, episodeCount: sumChapterCount(eps), chapters: eps };
+        });
       return sendJson(req, res, 200, { novels });
     }
 
@@ -1846,7 +1955,7 @@ async function handleRequest(req, res) {
         .filter(ep => isOwner || canSeeOwn || ep.approvalStatus !== 'pending')
         .map(ep => ({ ...ep }));
       const comments = (cat.commentsBySeries.get(s.id) || []).map(c => ({ ...c }));
-      return sendJson(req, res, 200, { series: { ...s, chapters, comments } });
+      return sendJson(req, res, 200, { series: { ...s, episodeCount: sumChapterCount(chapters), chapters, comments } });
     }
 
     // ---------- Section Endpoint: Single Episode Text (Novel) or VIP Pages (Comic) ----------
@@ -1871,17 +1980,27 @@ async function handleRequest(req, res) {
       if (!isOwner && profile && profile.data.banned) {
         return sendJson(req, res, 403, { error: 'حساب شما مسدود شده است.' });
       }
+      const vipStatus = await resolveCallerVip(caller.tgId, caller.username, isOwner);
+      const lockUntil = epDoc.data.earlyAccessUntil || s.earlyAccessUntil || '';
+      const lockMs = lockUntil ? Date.parse(lockUntil) : 0;
+      if (Number.isFinite(lockMs) && lockMs > Date.now() && !vipStatus.isVip && !isOwner && !canSeeOwn) {
+        return sendJson(req, res, 403, {
+          error: 'این قسمت در قفل انتشار ۴ ساعته (دسترسی زودهنگام VIP) قرار دارد.',
+          earlyAccessLocked: true,
+          earlyAccessUntil: lockUntil,
+        });
+      }
       if (s.type === 'وب‌ناول') {
         return sendJson(req, res, 200, {
           id: epDoc.id,
           num: epDoc.data.num,
-          title: epDoc.data.title,
+          display_title: epDoc.data.display_title || epDoc.data.title,
+          title: epDoc.data.display_title || epDoc.data.title,
           date: epDoc.data.date,
           pages: [],
           content: epDoc.data.content || '',
         });
       }
-      const vipStatus = await resolveCallerVip(caller.tgId, caller.username, isOwner);
       if (!vipStatus.isVip && !isOwner && !canSeeOwn) {
         return sendJson(req, res, 403, { error: 'دسترسی به ریدر آنلاین ویژه کاربران VIP است.' });
       }
@@ -2024,7 +2143,9 @@ async function handleRequest(req, res) {
         readNotifIds: Array.isArray(body.readNotifIds) ? body.readNotifIds.slice(0, 200) : (base.readNotifIds || []),
         dismissedNotifIds: Array.isArray(body.dismissedNotifIds) ? body.dismissedNotifIds.slice(0, 200) : (base.dismissedNotifIds || []),
         followedChannels: Array.isArray(body.followedChannels) ? body.followedChannels.slice(0, 100) : (base.followedChannels || []),
-        subscribedSeries: body.subscribedSeries !== undefined ? clampMap(body.subscribedSeries, 300) : (base.subscribedSeries || {}),
+        subscribedSeries: body.subscribedSeries !== undefined
+          ? (Array.isArray(body.subscribedSeries) ? body.subscribedSeries.map(x => cleanStr(x, 120)).filter(Boolean).slice(0, 300) : [])
+          : (Array.isArray(base.subscribedSeries) ? base.subscribedSeries : []),
         joinedAt: base.joinedAt || nowIso,
         lastSeenAt: nowIso,
         updatedAt: nowIso,
@@ -2282,10 +2403,112 @@ async function handleRequest(req, res) {
       return sendJson(req, res, 200, { ok: true, donation: doc });
     }
 
+    async function collectGalleryItems() {
+      const [galDocs, seriesDocs, _epDocs, setDoc] = await Promise.all([
+        fsListCollection('galleryFiles'),
+        fsListCollection('series'),
+        fsListCollection('episodes'),
+        fsGetDoc('appSettings', 'main').catch(() => null),
+      ]);
+      const itemsMap = new Map();
+      for (const d of galDocs) {
+        const it = d.data || {};
+        const folderName = it.seriesTitle && it.episodeNum
+          ? `${it.seriesTitle} / قسمت ${it.episodeNum}`
+          : (it.folderName || 'آپلودهای عمومی');
+        itemsMap.set(d.id, {
+          id: d.id,
+          url: it.url || '',
+          fileName: it.fileName || it.url?.split('/').pop() || d.id,
+          sizeBytes: Number(it.sizeBytes) || 0,
+          mimeType: it.mimeType || 'image/jpeg',
+          folderType: it.folderType || 'admins',
+          folderName,
+          seriesTitle: it.seriesTitle || '',
+          episodeNum: it.episodeNum || '',
+          uploaderName: it.uploaderName || 'مدیر کل',
+          createdAt: it.createdAt || '',
+          source: 'gallery',
+        });
+      }
+      for (const s of seriesDocs) {
+        const sd = s.data || {};
+        if (!sd.customCover) continue;
+        const url = (sd.customCover.startsWith('http://') || sd.customCover.startsWith('https://'))
+          ? sd.customCover
+          : `/api/covers/${s.id}`;
+        const gid = `cover-${s.id}`;
+        if (!itemsMap.has(gid)) {
+          itemsMap.set(gid, {
+            id: gid,
+            seriesId: s.id,
+            url,
+            fileName: `cover-${s.id}.jpg`,
+            sizeBytes: sd.customCover.startsWith('data:') ? Math.round(sd.customCover.length * 0.75) : 0,
+            mimeType: 'image/jpeg',
+            folderType: sd.publisherId && sd.publisherId !== OWNER_TELEGRAM_ID ? 'admins' : 'owner',
+            folderName: `${sd.titleFa || s.id} / کاور اثر`,
+            seriesTitle: sd.titleFa || s.id,
+            episodeNum: '',
+            uploaderName: sd.publisherName || 'مدیر کل',
+            createdAt: sd.updatedAt || sd.publishedAt || '',
+            source: 'cover',
+          });
+        }
+      }
+      const banners = (setDoc && setDoc.data && Array.isArray(setDoc.data.heroBanners)) ? setDoc.data.heroBanners : [];
+      banners.forEach((b, idx) => {
+        if (!b || !b.imageUrl) return;
+        const gid = `banner-${b.id || idx}`;
+        if (!itemsMap.has(gid)) {
+          itemsMap.set(gid, {
+            id: gid,
+            url: b.imageUrl,
+            fileName: `banner-${idx + 1}.jpg`,
+            sizeBytes: b.imageUrl.startsWith('data:') ? Math.round(b.imageUrl.length * 0.75) : 0,
+            mimeType: 'image/jpeg',
+            folderType: 'owner',
+            folderName: 'بنرهای صفحه اصلی / اسلایدر',
+            seriesTitle: b.title || 'بنر صفحه اصلی',
+            episodeNum: '',
+            uploaderName: 'مدیر کل',
+            createdAt: setDoc.data.updatedAt || '',
+            source: 'banner',
+          });
+        }
+      });
+      if (setDoc && setDoc.data && setDoc.data.vipBanner && setDoc.data.vipBanner.imageUrl) {
+        const vbImg = setDoc.data.vipBanner.imageUrl;
+        if (!itemsMap.has('vip-banner-img')) {
+          itemsMap.set('vip-banner-img', {
+            id: 'vip-banner-img',
+            url: vbImg,
+            fileName: 'vip-banner.jpg',
+            sizeBytes: vbImg.startsWith('data:') ? Math.round(vbImg.length * 0.75) : 0,
+            mimeType: 'image/jpeg',
+            folderType: 'owner',
+            folderName: 'بنرهای صفحه اصلی / اشتراک ویژه',
+            seriesTitle: 'بنر VIP صفحه اصلی',
+            episodeNum: '',
+            uploaderName: 'مدیر کل',
+            createdAt: setDoc.data.updatedAt || '',
+            source: 'banner',
+          });
+        }
+      }
+      return Array.from(itemsMap.values())
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    }
+
     // ---------- Channel Admin API (Publisher Workflow Requiring Owner Approval) ----------
     if (pathname.startsWith('/api/channel-admin/')) {
       const { caller, isOwner, profile } = await verifyChannelAdminOrOwnerAuth(req);
       await ensureSeeded();
+
+      if (req.method === 'GET' && pathname === '/api/channel-admin/gallery') {
+        const items = await collectGalleryItems();
+        return sendJson(req, res, 200, { ok: true, items });
+      }
 
       if (req.method === 'GET' && pathname === '/api/channel-admin/overview') {
         const [seriesDocs, epDocs, commDocs] = await Promise.all([
@@ -2455,28 +2678,43 @@ async function handleRequest(req, res) {
         if (!isOwner && String(sDoc.data.publisherId || '') !== caller.tgId) {
           return sendJson(req, res, 403, { error: 'اجازه ویرایش این اثر را ندارید.' });
         }
-        const fromNum = Math.floor(Number(b.fromNum));
-        const toNum = Math.floor(Number(b.toNum));
-        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 2000) {
-          return sendJson(req, res, 400, { error: 'بازه قسمت نامعتبر است.' });
+        const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
+        const hasRange = Number.isFinite(Number(b.range_start ?? b.fromNum)) && Number.isFinite(Number(b.range_end ?? b.toNum)) && Number(b.range_start ?? b.fromNum) >= 1;
+        const fromNum = hasRange ? Math.floor(Number(b.range_start ?? b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
+        const toNum = hasRange ? Math.floor(Number(b.range_end ?? b.toNum)) : fromNum;
+        if (fromNum > toNum || (toNum - fromNum + 1) > 2000) {
+          return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
         const botDownloadUrl = cleanStr(b.botDownloadUrl, 500);
         if (!botDownloadUrl) return sendJson(req, res, 400, { error: 'لینک ربات آپلودر الزامی است.' });
+        const id = b.id ? cleanId(b.id, 'ep') : `${seriesId}-btn-${fromNum}-${toNum}-${crypto.randomBytes(2).toString('hex')}`;
+        const overlap = await checkEpisodeOverlap(seriesId, fromNum, toNum, b.id ? id : '');
+        if (overlap) {
+          return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
+        }
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
+        const earlyAccessUntil = b.earlyAccess ? new Date(Date.now() + 4 * 3600 * 1000).toISOString() : cleanStr(b.earlyAccessUntil || '', 40);
         const batchGroupId = `batch-${fromNum}-${toNum}-${crypto.randomBytes(3).toString('hex')}`;
-        const batchLabel = cleanStr(b.batchLabel || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`), 120);
-        const id = `${seriesId}-batch-${fromNum}-${toNum}-${crypto.randomBytes(2).toString('hex')}`;
+        const batchLabel = rawBtnText || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`);
+        const entryType = fromNum === toNum ? 'single' : 'range';
+        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (toNum - fromNum + 1);
         const epDoc = {
           id,
           seriesId,
           num: fromNum,
           isBatch: true,
+          display_title: batchLabel,
+          entry_type: entryType,
+          range_start: fromNum,
+          range_end: toNum,
+          chapter_count: chapterCount,
           title: batchLabel,
           date: dateLabel,
           publishedAt,
+          earlyAccessUntil,
           likes: 0,
           botDownloadUrl,
           batchGroupId,
@@ -2493,10 +2731,9 @@ async function handleRequest(req, res) {
         await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (isOwner && b.sendNotification) {
-          const rangeText = fromNum === toNum ? `قسمت ${fromNum}` : `قسمت‌های ${fromNum} تا ${toNum}`;
           await createNotificationDoc({
-            title: `انتشار ${rangeText} — ${sDoc.data.titleFa || seriesId}`,
-            message: `${rangeText} از اثر «${sDoc.data.titleFa || seriesId}» منتشر شد.`,
+            title: `انتشار ${batchLabel} — ${sDoc.data.titleFa || seriesId}`,
+            message: `${batchLabel} از اثر «${sDoc.data.titleFa || seriesId}» منتشر شد.`,
             seriesId,
             seriesTitle: sDoc.data.titleFa || '',
             episodeNum: toNum,
@@ -2516,18 +2753,37 @@ async function handleRequest(req, res) {
           return sendJson(req, res, 403, { error: 'اجازه افزودن قسمت به این اثر را ندارید.' });
         }
         const num = Number(b.num) || 1;
+        const rangeStart = Number.isFinite(Number(b.range_start)) ? Number(b.range_start) : num;
+        const rangeEnd = Number.isFinite(Number(b.range_end)) ? Number(b.range_end) : rangeStart;
+        if (rangeStart > rangeEnd) {
+          return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
+        }
         const id = b.id ? cleanId(b.id, 'ep') : `${seriesId}-ch-${String(num).replace('.', '_')}-${crypto.randomBytes(2).toString('hex')}`;
+        const overlap = await checkEpisodeOverlap(seriesId, rangeStart, rangeEnd, b.id ? id : '');
+        if (overlap) {
+          return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
+        }
+        const displayTitle = cleanStr(b.display_title || b.title || `قسمت ${num}`, 160);
+        const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
+        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول' || Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
+        const earlyAccessUntil = b.earlyAccess ? new Date(Date.now() + 4 * 3600 * 1000).toISOString() : cleanStr(b.earlyAccessUntil || '', 40);
         const epDoc = {
           id,
           seriesId,
           num,
-          title: cleanStr(b.title || `قسمت ${num}`, 160),
+          display_title: displayTitle,
+          entry_type: entryType,
+          range_start: rangeStart,
+          range_end: rangeEnd,
+          chapter_count: chapterCount,
+          title: displayTitle,
           date: cleanStr(b.date || 'امروز', 40),
           publishedAt,
+          earlyAccessUntil,
           likes: Number(b.likes) || 0,
           botDownloadUrl: cleanStr(b.botDownloadUrl, 500),
           isFreeNovel,
@@ -2602,7 +2858,7 @@ async function handleRequest(req, res) {
       await ensureSeeded();
 
       if (req.method === 'GET' && pathname === '/api/admin/overview') {
-        const [seriesDocs, epDocs, vipDocs, ticketDocs, donDocs, commDocs, profileDocs, setDoc, collabDocs, notifDocs, botCfg] = await Promise.all([
+        const [seriesDocs, epDocs, vipDocs, ticketDocs, donDocs, commDocs, profileDocs, setDoc, collabDocs, notifDocs, botCfg, botChannelDocs, botSubDocs] = await Promise.all([
           fsListCollection('series'),
           fsListCollection('episodes'),
           fsListCollection('vipUsers'),
@@ -2614,6 +2870,8 @@ async function handleRequest(req, res) {
           fsListCollection('collabRequests'),
           fsListCollection('notifications'),
           getTelegramBotConfig(),
+          fsListCollection('botChannels').catch(() => []),
+          fsListCollection('botSubscribers').catch(() => []),
         ]);
         const series = seriesDocs.map(d => {
           const { customCover, ...rest } = d.data;
@@ -2622,8 +2880,8 @@ async function handleRequest(req, res) {
             approvalStatus: d.data.approvalStatus || 'approved',
             publisherId: d.data.publisherId || OWNER_TELEGRAM_ID,
             publisherName: d.data.publisherName || 'Qahryar | قَهریار',
-            publisherChannel: d.data.publisherChannel || '',
-            publisherUsername: d.data.publisherUsername || '',
+            publisherChannel: (d.data.publisherChannel && d.data.publisherChannel !== 'کانال رسمی استودیو قهریار') ? d.data.publisherChannel : 'Qahryar',
+            publisherUsername: d.data.publisherUsername || 'Qahryar',
             ...rest,
             reactions: normalizeReactions(d.data.reactions),
             hasCustomCover: Boolean(customCover),
@@ -2634,7 +2892,22 @@ async function handleRequest(req, res) {
         });
         const episodesBySeries = {};
         for (const doc of epDocs) {
-          const ep = { id: doc.id, approvalStatus: doc.data.approvalStatus || 'approved', ...doc.data };
+          const raw = doc.data || {};
+          const rStart = Number.isFinite(Number(raw.range_start ?? raw.batchFrom)) ? Number(raw.range_start ?? raw.batchFrom) : (Number(raw.num) || 1);
+          const rEnd = Number.isFinite(Number(raw.range_end ?? raw.batchTo)) ? Number(raw.range_end ?? raw.batchTo) : rStart;
+          const chCount = Number.isFinite(Number(raw.chapter_count)) && Number(raw.chapter_count) > 0 ? Math.floor(Number(raw.chapter_count)) : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
+          const dTitle = raw.display_title || raw.batchLabel || raw.title || '';
+          const ep = {
+            id: doc.id,
+            approvalStatus: raw.approvalStatus || 'approved',
+            ...raw,
+            display_title: dTitle,
+            title: dTitle,
+            entry_type: raw.entry_type || (rEnd > rStart ? 'range' : 'single'),
+            range_start: rStart,
+            range_end: rEnd,
+            chapter_count: chCount,
+          };
           delete ep.content;
           if (!episodesBySeries[ep.seriesId]) episodesBySeries[ep.seriesId] = [];
           episodesBySeries[ep.seriesId].push(ep);
@@ -2684,7 +2957,9 @@ async function handleRequest(req, res) {
           comments: commDocs.map(d => ({ id: d.id, ...d.data })).sort((a, b) => String(b.id).localeCompare(String(a.id))),
           collabRequests: collabDocs.map(d => ({ id: d.id, ...d.data })).sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))),
           notifications: notifDocs.map(d => ({ id: d.id, ...d.data })).sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))).slice(0, 50),
-          settings: setDoc ? setDoc.data : {},
+          settings: setDoc ? { ...setDoc.data, channelUrl: (setDoc.data && setDoc.data.channelUrl) || 'http://t.me/Qahryar' } : { channelUrl: 'http://t.me/Qahryar' },
+          botChannels: botChannelDocs.map(d => d.data),
+          botSubscribersCount: botSubDocs.filter(d => !d.data?.blocked).length,
           botConfigSummary: {
             hasBotToken: Boolean(botCfg.token),
             botUsername: botCfg.botUsername || '',
@@ -2736,9 +3011,12 @@ async function handleRequest(req, res) {
           synopsis: cleanStr(b.synopsis, 3000),
           publisherId: cleanStr(b.publisherId || oldData.publisherId || OWNER_TELEGRAM_ID, 80),
           publisherName: cleanStr(b.publisherName || oldData.publisherName || 'Qahryar | قَهریار', 100),
-          publisherChannel: cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'کانال رسمی استودیو قهریار', 120),
+          publisherChannel: cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'Qahryar', 120),
           publisherUsername: cleanStr(b.publisherUsername ?? oldData.publisherUsername ?? 'Qahryar', 64).replace(/^@/, ''),
           publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || new Date().toISOString(), 40),
+          earlyAccessUntil: b.earlyAccess === true
+            ? new Date(Date.now() + 4 * 3600 * 1000).toISOString()
+            : (b.earlyAccess === false ? '' : cleanStr(b.earlyAccessUntil ?? oldData.earlyAccessUntil ?? '', 40)),
           updatedAt: new Date().toISOString(),
         };
         await fsSetDoc('series', id, data);
@@ -2832,9 +3110,20 @@ async function handleRequest(req, res) {
           fsGetDoc('episodePages', id),
         ]);
         if (!epDoc) return sendJson(req, res, 404, { error: 'قسمت یافت نشد.' });
+        const raw = epDoc.data || {};
+        const rStart = Number.isFinite(Number(raw.range_start ?? raw.batchFrom)) ? Number(raw.range_start ?? raw.batchFrom) : (Number(raw.num) || 1);
+        const rEnd = Number.isFinite(Number(raw.range_end ?? raw.batchTo)) ? Number(raw.range_end ?? raw.batchTo) : rStart;
+        const chCount = Number.isFinite(Number(raw.chapter_count)) && Number(raw.chapter_count) > 0 ? Math.floor(Number(raw.chapter_count)) : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
+        const dTitle = raw.display_title || raw.batchLabel || raw.title || '';
         return sendJson(req, res, 200, {
           id: epDoc.id,
-          ...epDoc.data,
+          ...raw,
+          display_title: dTitle,
+          title: dTitle,
+          entry_type: raw.entry_type || (rEnd > rStart ? 'range' : 'single'),
+          range_start: rStart,
+          range_end: rEnd,
+          chapter_count: chCount,
           pages: pgDoc && Array.isArray(pgDoc.data.pages) ? pgDoc.data.pages : [],
         });
       }
@@ -2845,20 +3134,6 @@ async function handleRequest(req, res) {
         invalidateCatalogCache();
         return sendJson(req, res, 200, { ok: true });
       }
-
-      const checkEpisodeOverlap = async (seriesId, rStart, rEnd, excludeId = '') => {
-        const cat = await getCatalog(true);
-        const existing = cat.episodesBySeries.get(seriesId) || [];
-        for (const ep of existing) {
-          if (excludeId && ep.id === excludeId) continue;
-          const es = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
-          const ee = Number(ep.range_end ?? ep.batchTo ?? ep.num);
-          if (Number.isFinite(es) && Number.isFinite(ee) && Math.max(rStart, es) <= Math.min(rEnd, ee)) {
-            return ep;
-          }
-        }
-        return null;
-      };
 
       if (req.method === 'POST' && pathname === '/api/admin/episodes/batch') {
         const b = await readJsonBody(req);
@@ -2876,7 +3151,8 @@ async function handleRequest(req, res) {
         if (fromNum > toNum) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
-        const overlap = await checkEpisodeOverlap(seriesId, fromNum, toNum, cleanStr(b.id || '', 120));
+        const id = b.id ? cleanId(b.id, 'ep') : `${seriesId}-btn-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+        const overlap = await checkEpisodeOverlap(seriesId, fromNum, toNum, b.id ? id : '');
         if (overlap) {
           return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
         }
@@ -2889,7 +3165,6 @@ async function handleRequest(req, res) {
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const earlyAccessUntil = b.earlyAccess ? new Date(Date.now() + 4 * 3600 * 1000).toISOString() : cleanStr(b.earlyAccessUntil || '', 40);
         const batchGroupId = `BG-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
-        const id = `${seriesId}-btn-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
         const epDoc = {
           id,
           seriesId,
@@ -3353,13 +3628,16 @@ async function handleRequest(req, res) {
         const title = cleanStr(b.title, 180);
         const message = cleanStr(b.message, 1200);
         if (!title) return sendJson(req, res, 400, { error: 'عنوان اعلان الزامی است.' });
-        const targetType = ['all', 'user', 'channel', 'channel_admins'].includes(b.targetType) ? b.targetType : 'all';
+        const targetType = ['all', 'user', 'channel', 'channel_admins', 'followers'].includes(b.targetType) ? b.targetType : 'all';
         const targetUserId = cleanStr(b.targetUserId || '', 64);
         const targetChannel = cleanStr(b.targetChannel || '', 80);
         if (targetType === 'user' && !targetUserId) {
           return sendJson(req, res, 400, { error: 'آیدی عددی کاربر هدف برای ارسال پی‌وی الزامی است.' });
         }
         const seriesId = b.seriesId ? cleanId(b.seriesId, 'work') : '';
+        if (targetType === 'followers' && !seriesId) {
+          return sendJson(req, res, 400, { error: 'برای ارسال به دنبال‌کنندگان، انتخاب اثر الزامی است.' });
+        }
         const doc = await createNotificationDoc({
           title,
           message,
@@ -3374,11 +3652,63 @@ async function handleRequest(req, res) {
         let telegramDelivery = null;
         if (b.sendTelegram) {
           const cfg = await getTelegramBotConfig();
-          const chatId = targetType === 'user'
-            ? targetUserId
-            : (targetType === 'channel' ? (targetChannel || cfg.channelChatId) : '');
-          if (chatId) {
-            telegramDelivery = await sendTelegramBotMessage({ chatId, title, message, seriesId });
+          if (!cfg.token) {
+            telegramDelivery = { ok: false, error: 'توکن ربات تنظیم نشده است.' };
+          } else if (targetType === 'user' || targetType === 'channel') {
+            const chatId = targetType === 'user' ? targetUserId : (targetChannel || cfg.channelChatId);
+            if (!chatId) {
+              telegramDelivery = { ok: false, error: 'آیدی مقصد مشخص نیست.' };
+            } else {
+              telegramDelivery = await sendTelegramBotMessage({ chatId, title, message, seriesId });
+            }
+          } else {
+            const [subDocs, profDocs] = await Promise.all([
+              fsListCollection('botSubscribers').catch(() => []),
+              fsListCollection('userProfiles').catch(() => []),
+            ]);
+            let targets = [];
+            if (targetType === 'followers') {
+              const followerIds = new Set(
+                profDocs
+                  .filter(p => Array.isArray(p.data?.subscribedSeries) && p.data.subscribedSeries.includes(seriesId))
+                  .map(p => String(p.data.telegramId || p.id))
+              );
+              const subSet = new Set(subDocs.filter(d => !d.data?.blocked).map(d => String(d.data.chatId || d.id)));
+              targets = [...followerIds].filter(id => subSet.has(id) || true);
+            } else if (targetType === 'channel_admins') {
+              targets = profDocs
+                .filter(p => p.data?.role === 'channel_admin' || String(p.id) === OWNER_TELEGRAM_ID)
+                .map(p => String(p.data.telegramId || p.id));
+            } else {
+              targets = subDocs.filter(d => !d.data?.blocked).map(d => String(d.data.chatId || d.id));
+            }
+            targets = [...new Set(targets)].slice(0, 200);
+            let sent = 0;
+            let failed = 0;
+            let blocked = 0;
+            let lastErr = '';
+            for (let i = 0; i < targets.length; i++) {
+              const cid = targets[i];
+              const r = await sendTelegramBotMessage({ chatId: cid, title, message, seriesId });
+              if (r.ok) sent++;
+              else {
+                failed++;
+                lastErr = r.error || lastErr;
+                if (Number(r.errorCode) === 403 || /blocked|deactivated|chat not found/i.test(String(r.error || ''))) {
+                  blocked++;
+                  await fsUpdateFields('botSubscribers', cid, { blocked: true }).catch(() => {});
+                }
+              }
+              if (i < targets.length - 1) await new Promise(res => setTimeout(res, 38));
+            }
+            telegramDelivery = {
+              ok: sent > 0 || targets.length === 0,
+              total: targets.length,
+              sent,
+              failed,
+              blocked,
+              error: targets.length === 0 ? 'هنوز کاربری ربات را /start نکرده است.' : (sent === 0 ? lastErr : ''),
+            };
           }
         }
         return sendJson(req, res, 200, { ok: true, notification: doc, telegramDelivery });
@@ -3418,15 +3748,15 @@ async function handleRequest(req, res) {
         if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
         const chatTarget = rawTarget.startsWith('@') || /^-?\d+$/.test(rawTarget) ? rawTarget : `@${rawTarget}`;
         try {
-          const chatRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`);
+          const chatRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`, { signal: AbortSignal.timeout(12000) });
           const chatData = await chatRes.json();
           if (!chatData.ok) return sendJson(req, res, 400, { error: chatData.description || 'کانال یافت نشد.' });
-          const meRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getMe`);
+          const meRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getMe`, { signal: AbortSignal.timeout(12000) });
           const meData = await meRes.json();
           const botId = meData.ok && meData.result ? meData.result.id : null;
           let isAdmin = false;
           if (botId) {
-            const memRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`);
+            const memRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`, { signal: AbortSignal.timeout(12000) });
             const memData = await memRes.json();
             isAdmin = memData.ok && memData.result && ['administrator', 'creator'].includes(memData.result.status);
           }
@@ -3439,9 +3769,42 @@ async function handleRequest(req, res) {
             updatedAt: new Date().toISOString(),
           };
           if (isAdmin) await fsSetDoc('botChannels', chDoc.id, chDoc);
-          return sendJson(req, res, 200, { ok: true, channel: chDoc });
+          const list = await fsListCollection('botChannels').catch(() => []);
+          return sendJson(req, res, 200, { ok: true, channel: chDoc, channels: list.map(d => d.data) });
         } catch (err) {
           return sendJson(req, res, 502, { error: err.message || 'خطا در ارتباط با تلگرام' });
+        }
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/bot/sync-updates') {
+        const cfg = await getTelegramBotConfig();
+        if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
+        try {
+          const updRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'my_chat_member']))}`, {
+            signal: AbortSignal.timeout(12000),
+          });
+          const updData = await updRes.json();
+          let imported = 0;
+          if (updData.ok && Array.isArray(updData.result)) {
+            for (const u of updData.result) {
+              const r = await handleTelegramWebhookUpdate(u);
+              if (r.handled) imported++;
+            }
+          }
+          const [chDocs, subDocs] = await Promise.all([
+            fsListCollection('botChannels').catch(() => []),
+            fsListCollection('botSubscribers').catch(() => []),
+          ]);
+          return sendJson(req, res, 200, {
+            ok: true,
+            imported,
+            webhookActive: !updData.ok && /webhook/i.test(String(updData.description || '')),
+            note: updData.ok ? `${imported} رویداد جدید همگام‌سازی شد.` : (updData.description || ''),
+            channels: chDocs.map(d => d.data),
+            subscribersCount: subDocs.filter(d => !d.data?.blocked).length,
+          });
+        } catch (err) {
+          return sendJson(req, res, 502, { error: err.message || 'خطا در همگام‌سازی تلگرام' });
         }
       }
 
@@ -3465,8 +3828,28 @@ async function handleRequest(req, res) {
           updatedAt: nowIso,
         });
         invalidateBotConfigCache();
+        let webhookStatus = null;
+        const publicBase = process.env.PUBLIC_BASE_URL || (req.headers['x-forwarded-proto'] === 'https' && req.headers.host ? `https://${req.headers.host}` : '');
+        if (nextToken && /^https:\/\//i.test(publicBase) && !publicBase.includes('127.0.0.1') && !publicBase.includes('localhost')) {
+          try {
+            const whUrl = `${publicBase.replace(/\/$/, '')}/api/telegram/webhook`;
+            const whRes = await fetch(`https://api.telegram.org/bot${nextToken}/setWebhook`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: whUrl, allowed_updates: ['message', 'my_chat_member', 'edited_message'] }),
+              signal: AbortSignal.timeout(10000),
+            });
+            const whJson = await whRes.json().catch(() => ({}));
+            webhookStatus = { ok: Boolean(whJson.ok), url: whUrl, description: whJson.description || '' };
+          } catch (e) {
+            webhookStatus = { ok: false, description: e.message };
+          }
+        }
+        const chDocs = await fsListCollection('botChannels').catch(() => []);
         return sendJson(req, res, 200, {
           ok: true,
+          webhookStatus,
+          botChannels: chDocs.map(d => d.data),
           botConfigSummary: {
             hasBotToken: Boolean(nextToken || process.env.TELEGRAM_BOT_TOKEN),
             botUsername,
@@ -3485,7 +3868,7 @@ async function handleRequest(req, res) {
         const resPost = await sendTelegramChannelPost({
           seriesId,
           seriesData: sDoc.data,
-          episodesCount: epDocs.length,
+          episodesCount: sumChapterCount(epDocs.map(d => d.data)),
           latestEpisode: epDocs[0]?.data || null,
           customNote: cleanStr(b.customNote || '', 600),
         });
@@ -3513,9 +3896,9 @@ async function handleRequest(req, res) {
           subtitle: cleanStr(item.subtitle, 400),
           badgeText: cleanStr(item.badgeText, 80),
           buttonText: cleanStr(item.buttonText || 'مطالعه کنید', 60),
-          titleFont: cleanStr(item.titleFont || 'Vazirmatn', 60),
+          titleFont: cleanStr(item.titleFont || 'Yekan Bakh', 60),
           titleWeight: cleanStr(item.titleWeight || '900', 10),
-          buttonWeight: cleanStr(item.buttonWeight || '800', 10),
+          buttonWeight: cleanStr(item.buttonWeight || '900', 10),
           imageUrl: cleanStr(item.imageUrl, 500000),
         })).filter(x => x.title || x.seriesId);
         const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
@@ -3527,81 +3910,7 @@ async function handleRequest(req, res) {
       }
 
       if (req.method === 'GET' && pathname === '/api/admin/gallery') {
-        const [galDocs, seriesDocs, epDocs, setDoc] = await Promise.all([
-          fsListCollection('galleryFiles'),
-          fsListCollection('series'),
-          fsListCollection('episodes'),
-          fsGetDoc('appSettings', 'main').catch(() => null),
-        ]);
-        const itemsMap = new Map();
-        for (const d of galDocs) {
-          const it = d.data || {};
-          const folderName = it.seriesTitle && it.episodeNum
-            ? `${it.seriesTitle} / قسمت ${it.episodeNum}`
-            : (it.folderName || 'آپلودهای عمومی');
-          itemsMap.set(d.id, {
-            id: d.id,
-            url: it.url || '',
-            fileName: it.fileName || it.url?.split('/').pop() || d.id,
-            sizeBytes: Number(it.sizeBytes) || 0,
-            mimeType: it.mimeType || 'image/jpeg',
-            folderType: it.folderType || 'admins',
-            folderName,
-            seriesTitle: it.seriesTitle || '',
-            episodeNum: it.episodeNum || '',
-            uploaderName: it.uploaderName || 'مدیر کل',
-            createdAt: it.createdAt || '',
-            source: 'gallery',
-          });
-        }
-        for (const s of seriesDocs) {
-          const sd = s.data || {};
-          if (!sd.customCover) continue;
-          const url = (sd.customCover.startsWith('http://') || sd.customCover.startsWith('https://'))
-            ? sd.customCover
-            : `/api/covers/${s.id}`;
-          const gid = `cover-${s.id}`;
-          if (!itemsMap.has(gid)) {
-            itemsMap.set(gid, {
-              id: gid,
-              seriesId: s.id,
-              url,
-              fileName: `cover-${s.id}.jpg`,
-              sizeBytes: sd.customCover.startsWith('data:') ? Math.round(sd.customCover.length * 0.75) : 0,
-              mimeType: 'image/jpeg',
-              folderType: sd.publisherId && sd.publisherId !== OWNER_TELEGRAM_ID ? 'admins' : 'owner',
-              folderName: `${sd.titleFa || s.id} / کاور اثر`,
-              seriesTitle: sd.titleFa || s.id,
-              episodeNum: '',
-              uploaderName: sd.publisherName || 'مدیر کل',
-              createdAt: sd.updatedAt || sd.publishedAt || '',
-              source: 'cover',
-            });
-          }
-        }
-        const banners = (setDoc && setDoc.data && Array.isArray(setDoc.data.heroBanners)) ? setDoc.data.heroBanners : [];
-        banners.forEach((b, idx) => {
-          if (!b || !b.imageUrl) return;
-          const gid = `banner-${b.id || idx}`;
-          if (!itemsMap.has(gid)) {
-            itemsMap.set(gid, {
-              id: gid,
-              url: b.imageUrl,
-              fileName: `banner-${idx + 1}.jpg`,
-              sizeBytes: b.imageUrl.startsWith('data:') ? Math.round(b.imageUrl.length * 0.75) : 0,
-              mimeType: 'image/jpeg',
-              folderType: 'owner',
-              folderName: 'بنرهای صفحه اصلی / اسلایدر',
-              seriesTitle: b.title || 'بنر صفحه اصلی',
-              episodeNum: '',
-              uploaderName: 'مدیر کل',
-              createdAt: setDoc.data.updatedAt || '',
-              source: 'banner',
-            });
-          }
-        });
-        const items = Array.from(itemsMap.values())
-          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const items = await collectGalleryItems();
         return sendJson(req, res, 200, { ok: true, items });
       }
 
