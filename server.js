@@ -698,8 +698,15 @@ async function getCatalogSnapshot() {
           num: Number(ep.num) || 1,
           title: ep.title || '',
           date: ep.date || '',
+          publishedAt: ep.publishedAt || ep.updatedAt || '',
+          updatedAt: ep.updatedAt || '',
           likes: Number(ep.likes) || 0,
           botDownloadUrl: ep.botDownloadUrl || '',
+          isBatch: Boolean(ep.isBatch),
+          batchGroupId: ep.batchGroupId || '',
+          batchFrom: ep.batchFrom || null,
+          batchTo: ep.batchTo || null,
+          batchLabel: ep.batchLabel || '',
           isFreeNovel: Boolean(ep.isFreeNovel),
           approvalStatus: ep.approvalStatus || 'approved',
           pagesCount: Number(ep.pagesCount) || 0,
@@ -1928,10 +1935,12 @@ async function handleRequest(req, res) {
 
       if (req.method === 'PUT' && pathname === '/api/channel-admin/profile') {
         const b = await readJsonBody(req);
+        const prevChProf = (profile && profile.channelProfile) || {};
         const channelProfile = {
           channelName: cleanStr(b.channelName || (profile && profile.firstName) || 'ناشر همکار', 100),
           channelHandle: cleanStr(b.channelHandle || '', 80).replace(/^@/, ''),
           bio: cleanStr(b.bio || '', 300),
+          avatarUrl: cleanStr(b.avatarUrl !== undefined ? b.avatarUrl : (prevChProf.avatarUrl || ''), 500000),
         };
         const nowIso = new Date().toISOString();
         await fsUpdateFields('userProfiles', caller.tgId, { channelProfile, updatedAt: nowIso });
@@ -1998,6 +2007,7 @@ async function handleRequest(req, res) {
           publisherName: cleanStr(b.publisherName || chProf.channelName || caller.firstName || 'ناشر همکار', 100),
           publisherChannel: cleanStr(b.publisherChannel || chProf.channelHandle || caller.username || '', 120).replace(/^@/, ''),
           publisherUsername: cleanStr(caller.username || oldData.publisherUsername || '', 64).replace(/^@/, ''),
+          publisherAvatar: cleanStr(chProf.avatarUrl || oldData.publisherAvatar || '', 500000),
           publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || nowIso, 40),
           updatedAt: nowIso,
         };
@@ -2038,51 +2048,39 @@ async function handleRequest(req, res) {
         }
         const fromNum = Math.floor(Number(b.fromNum));
         const toNum = Math.floor(Number(b.toNum));
-        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 200) {
-          return sendJson(req, res, 400, { error: 'بازه قسمت نامعتبر است (حداکثر ۲۰۰ قسمت).' });
+        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 2000) {
+          return sendJson(req, res, 400, { error: 'بازه قسمت نامعتبر است.' });
         }
         const botDownloadUrl = cleanStr(b.botDownloadUrl, 500);
         if (!botDownloadUrl) return sendJson(req, res, 400, { error: 'لینک ربات آپلودر الزامی است.' });
-        const titlePrefix = cleanStr(b.titlePrefix || 'قسمت', 80);
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
-        const existingEps = await fsQueryEqual('episodes', 'seriesId', seriesId);
-        const existingByNum = new Map(existingEps.map(d => [Number(d.data.num), d]));
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const batchGroupId = `batch-${fromNum}-${toNum}-${crypto.randomBytes(3).toString('hex')}`;
         const batchLabel = cleanStr(b.batchLabel || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`), 120);
-        const writes = [];
-        for (let num = fromNum; num <= toNum; num++) {
-          const prev = existingByNum.get(num);
-          const id = prev ? prev.id : `${seriesId}-ch-${num}-${crypto.randomBytes(2).toString('hex')}`;
-          writes.push({
-            type: 'set',
-            col: 'episodes',
-            id,
-            data: {
-              ...(prev ? prev.data : {}),
-              id,
-              seriesId,
-              num,
-              title: (prev && prev.data.title) ? prev.data.title : `${titlePrefix} ${num}`,
-              date: dateLabel,
-              publishedAt,
-              likes: prev ? (Number(prev.data.likes) || 0) : 0,
-              botDownloadUrl,
-              batchGroupId,
-              batchFrom: fromNum,
-              batchTo: toNum,
-              batchLabel,
-              isFreeNovel,
-              approvalStatus: isOwner ? 'approved' : 'pending',
-              pagesCount: prev ? (Number(prev.data.pagesCount) || 0) : 0,
-              content: isFreeNovel ? ((prev && prev.data.content) || '') : '',
-              updatedAt: nowIso,
-            },
-          });
-        }
-        await fsBatchWrite(writes);
+        const id = `${seriesId}-batch-${fromNum}-${toNum}-${crypto.randomBytes(2).toString('hex')}`;
+        const epDoc = {
+          id,
+          seriesId,
+          num: fromNum,
+          isBatch: true,
+          title: batchLabel,
+          date: dateLabel,
+          publishedAt,
+          likes: 0,
+          botDownloadUrl,
+          batchGroupId,
+          batchFrom: fromNum,
+          batchTo: toNum,
+          batchLabel,
+          isFreeNovel,
+          approvalStatus: isOwner ? 'approved' : 'pending',
+          pagesCount: 0,
+          content: '',
+          updatedAt: nowIso,
+        };
+        await fsSetDoc('episodes', id, epDoc);
         await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (isOwner && b.sendNotification) {
@@ -2097,7 +2095,7 @@ async function handleRequest(req, res) {
             targetType: 'all',
           });
         }
-        return sendJson(req, res, 200, { ok: true, count: toNum - fromNum + 1 });
+        return sendJson(req, res, 200, { ok: true, count: 1, episode: epDoc });
       }
 
       if (req.method === 'POST' && pathname === '/api/channel-admin/episodes') {
@@ -2446,51 +2444,41 @@ async function handleRequest(req, res) {
         if (!sDoc) return sendJson(req, res, 404, { error: 'اثر یافت نشد.' });
         const fromNum = Math.floor(Number(b.fromNum));
         const toNum = Math.floor(Number(b.toNum));
-        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 200) {
-          return sendJson(req, res, 400, { error: 'بازه قسمت باید معتبر و حداکثر ۲۰۰ قسمت در هر مرحله باشد.' });
+        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 2000) {
+          return sendJson(req, res, 400, { error: 'بازه قسمت باید معتبر باشد.' });
         }
         const botDownloadUrl = cleanStr(b.botDownloadUrl, 500);
         if (!botDownloadUrl) {
           return sendJson(req, res, 400, { error: 'لینک ربات آپلودر الزامی است.' });
         }
-        const titlePrefix = cleanStr(b.titlePrefix || 'قسمت', 80);
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
-        const existingEps = await fsQueryEqual('episodes', 'seriesId', seriesId);
-        const existingByNum = new Map(existingEps.map(d => [Number(d.data.num), d]));
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const batchGroupId = `BG-${Date.now().toString(36)}-${fromNum}-${toNum}`;
-        const batchLabel = fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`;
-        const writes = [];
-        const created = [];
-        for (let num = fromNum; num <= toNum; num++) {
-          const prev = existingByNum.get(num);
-          const id = prev ? prev.id : `${seriesId}-ch-${num}-${crypto.randomBytes(2).toString('hex')}`;
-          const epDoc = {
-            ...(prev ? prev.data : {}),
-            id,
-            seriesId,
-            num,
-            title: (prev && prev.data.title) ? prev.data.title : `${titlePrefix} ${num}`,
-            date: dateLabel,
-            publishedAt,
-            batchGroupId,
-            batchFrom: fromNum,
-            batchTo: toNum,
-            batchLabel,
-            likes: prev ? (Number(prev.data.likes) || 0) : 0,
-            botDownloadUrl,
-            isFreeNovel,
-            approvalStatus: 'approved',
-            pagesCount: prev ? (Number(prev.data.pagesCount) || 0) : 0,
-            content: isFreeNovel ? ((prev && prev.data.content) || '') : '',
-            updatedAt: nowIso,
-          };
-          writes.push({ type: 'set', col: 'episodes', id, data: epDoc });
-          created.push({ id, num, title: epDoc.title });
-        }
-        await fsBatchWrite(writes);
+        const batchLabel = cleanStr(b.batchLabel || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`), 120);
+        const id = `${seriesId}-batch-${fromNum}-${toNum}-${crypto.randomBytes(2).toString('hex')}`;
+        const epDoc = {
+          id,
+          seriesId,
+          num: fromNum,
+          isBatch: true,
+          title: batchLabel,
+          date: dateLabel,
+          publishedAt,
+          batchGroupId,
+          batchFrom: fromNum,
+          batchTo: toNum,
+          batchLabel,
+          likes: 0,
+          botDownloadUrl,
+          isFreeNovel,
+          approvalStatus: 'approved',
+          pagesCount: 0,
+          content: '',
+          updatedAt: nowIso,
+        };
+        await fsSetDoc('episodes', id, epDoc);
         await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (b.sendNotification) {
@@ -2504,7 +2492,7 @@ async function handleRequest(req, res) {
             type: 'chapter',
           });
         }
-        return sendJson(req, res, 200, { ok: true, count: created.length, episodes: created });
+        return sendJson(req, res, 200, { ok: true, count: 1, episodes: [{ id, num: fromNum, title: batchLabel }] });
       }
 
       if (req.method === 'POST' && pathname === '/api/admin/episodes') {
