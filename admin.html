@@ -334,7 +334,9 @@
         <button class="tab-btn active" data-tab="series" type="button">آثار و دسته‌بندی</button>
         <button class="tab-btn" data-tab="episodes" type="button">قسمت‌ها و لینک ربات / ریدر</button>
         <button class="tab-btn" data-tab="vip" type="button">کاربران VIP</button>
-        <button class="tab-btn" data-tab="tickets" type="button">تیکت‌ها و دونیت‌ها</button>
+        <button class="tab-btn" data-tab="members" type="button">اعضای ربات</button>
+        <button class="tab-btn" data-tab="tickets" type="button">تیکت‌ها و پشتیبانی</button>
+        <button class="tab-btn" data-tab="donations" type="button">دونیت‌ها و سطح اکانت</button>
         <button class="tab-btn" data-tab="comments" type="button">دیدگاه‌ها</button>
         <button class="tab-btn" data-tab="settings" type="button">تنظیمات ربات و ادمین</button>
       </nav>
@@ -384,7 +386,15 @@
               </div>
               <div class="field">
                 <label>سال انتشار</label>
-                <input id="sf-year" type="number" value="2025" />
+                <input id="sf-year" type="number" value="2026" />
+              </div>
+              <div class="field">
+                <label>امتیاز (۰ تا ۵)</label>
+                <input id="sf-rating" type="number" step="0.1" min="0" max="5" value="4.8" dir="ltr" />
+              </div>
+              <div class="field">
+                <label>تعداد بازدید</label>
+                <input id="sf-views" type="number" min="0" value="100" dir="ltr" />
               </div>
               <div class="field">
                 <label>نویسنده</label>
@@ -540,15 +550,51 @@
         </div>
       </section>
 
-      <!-- TAB 4: TICKETS & DONATIONS -->
+      <!-- TAB 4: BOT MEMBERS -->
+      <section id="tab-members" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">اعضای ربات و مینی‌اپ (<span id="members-count">0</span>)</div>
+            <input id="member-search" placeholder="جستجوی آیدی، نام یا یوزرنیم..." style="padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); font-size:12px; min-width:220px;" />
+          </div>
+          <div id="members-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: TICKETS -->
       <section id="tab-tickets" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-head"><div class="card-title">تیکت‌ها و درخواست‌های پشتیبانی</div></div>
+          <div id="tickets-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: DONATIONS -->
+      <section id="tab-donations" class="tab-panel hidden">
         <div class="split-2">
           <div class="card">
-            <div class="card-head"><div class="card-title">درخواست‌ها و گزارش‌های کاربران</div></div>
-            <div id="tickets-list"></div>
+            <div class="card-head"><div class="card-title">ثبت دونیت با آیدی عددی</div></div>
+            <form id="don-form" class="form-grid">
+              <div class="field">
+                <label>آیدی عددی تلگرام *</label>
+                <input id="df-telegramId" required placeholder="مثلاً 123456789" dir="ltr" />
+              </div>
+              <div class="field">
+                <label>مبلغ دونیت (تومان) *</label>
+                <input id="df-amountToman" type="number" min="1000" step="1000" required placeholder="1500000" dir="ltr" />
+              </div>
+              <div class="field full">
+                <label>توضیحات مدیریت</label>
+                <input id="df-note" placeholder="حمایت مالی و ارتقای سطح اکانت..." />
+              </div>
+              <div class="field full">
+                <button class="btn btn-primary" type="submit">ثبت دونیت و ارتقای سطح</button>
+              </div>
+            </form>
           </div>
+
           <div class="card">
-            <div class="card-head"><div class="card-title">گزارش دونیت‌ها و حمایت‌ها</div></div>
+            <div class="card-head"><div class="card-title">گزارش دونیت‌ها (<span id="donations-count">0</span>)</div></div>
             <div id="donations-list"></div>
           </div>
         </div>
@@ -638,6 +684,7 @@
       series: [],
       episodesBySeries: {},
       vipUsers: [],
+      members: [],
       tickets: [],
       donations: [],
       comments: [],
@@ -729,6 +776,7 @@
       const data = await api('/api/admin/overview');
       state.series = data.series || [];
       state.vipUsers = data.vipUsers || [];
+      state.members = data.members || [];
       state.tickets = data.tickets || [];
       state.donations = data.donations || [];
       state.comments = data.comments || [];
@@ -755,7 +803,9 @@
       populateSeriesDropdown();
       renderEpisodesList();
       renderVipList();
-      renderTicketsAndDonations();
+      renderMembersList();
+      renderTicketsList();
+      renderDonationsList();
       renderCommentsList();
       fillSettingsForm();
     }
@@ -765,9 +815,10 @@
       const activeVips = state.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
       document.getElementById('stats-grid').innerHTML = `
         <div class="stat-card"><div class="stat-label">کل آثار</div><div class="stat-value">${state.series.length}</div></div>
-        <div class="stat-card"><div class="stat-label">کل قسمت‌ها</div><div class="stat-value">${totalEps}</div></div>
+        <div class="stat-card"><div class="stat-label">اعضای ربات</div><div class="stat-value">${state.members.length}</div></div>
         <div class="stat-card"><div class="stat-label">کاربران VIP فعال</div><div class="stat-value">${activeVips}</div></div>
-        <div class="stat-card"><div class="stat-label">تیکت‌های باز</div><div class="stat-value">${state.tickets.filter(t => t.status !== 'انجام شد').length}</div></div>
+        <div class="stat-card"><div class="stat-label">کل قسمت‌ها</div><div class="stat-value">${totalEps}</div></div>
+        <div class="stat-card"><div class="stat-label">تیکت‌های باز</div><div class="stat-value">${state.tickets.filter(t => t.status !== 'انجام شد' && t.status !== 'پاسخ داده شده').length}</div></div>
       `;
     }
 
@@ -801,7 +852,7 @@
               ${visBadge(s.visibility || 'all')}
             </div>
             <div class="item-sub">
-              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت
+              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
               ${s.uploadBotUrl ? ' • لینک اختصاصی ربات دارد' : ''}
             </div>
           </div>
@@ -817,7 +868,9 @@
     function resetSeriesForm() {
       document.getElementById('series-form').reset();
       document.getElementById('sf-id').value = '';
-      document.getElementById('sf-year').value = '2025';
+      document.getElementById('sf-year').value = '2026';
+      document.getElementById('sf-rating').value = '4.8';
+      document.getElementById('sf-views').value = '100';
       document.getElementById('sf-onlineReaderEnabled').checked = true;
       document.getElementById('series-form-title').textContent = 'افزودن اثر جدید';
     }
@@ -832,7 +885,9 @@
       document.getElementById('sf-type').value = s.type || 'مانهوا';
       document.getElementById('sf-visibility').value = s.visibility || 'all';
       document.getElementById('sf-status').value = s.status || 'در حال انتشار';
-      document.getElementById('sf-year').value = s.year || 2025;
+      document.getElementById('sf-rating').value = Number(s.rating ?? 4.8);
+      document.getElementById('sf-views').value = Number(s.views ?? 100);
+      document.getElementById('sf-year').value = s.year || 2026;
       document.getElementById('sf-author').value = s.author || '';
       document.getElementById('sf-artist').value = s.artist || '';
       document.getElementById('sf-genres').value = (s.genres || []).join('، ');
@@ -867,6 +922,7 @@
       e.preventDefault();
       const splitList = (val) => val.split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
       const id = document.getElementById('sf-id').value.trim();
+      const coverVal = document.getElementById('sf-customCover').value.trim();
       const payload = {
         id: id || undefined,
         titleFa: document.getElementById('sf-titleFa').value.trim(),
@@ -874,16 +930,18 @@
         type: document.getElementById('sf-type').value,
         visibility: document.getElementById('sf-visibility').value,
         status: document.getElementById('sf-status').value,
-        year: Number(document.getElementById('sf-year').value) || 2025,
+        rating: Number(document.getElementById('sf-rating').value),
+        views: Number(document.getElementById('sf-views').value),
+        year: Number(document.getElementById('sf-year').value) || 2026,
         author: document.getElementById('sf-author').value.trim(),
         artist: document.getElementById('sf-artist').value.trim(),
         genres: splitList(document.getElementById('sf-genres').value),
         hashtags: splitList(document.getElementById('sf-hashtags').value),
         uploadBotUrl: document.getElementById('sf-uploadBotUrl').value.trim(),
-        customCover: document.getElementById('sf-customCover').value.trim(),
         synopsis: document.getElementById('sf-synopsis').value.trim(),
         onlineReaderEnabled: document.getElementById('sf-onlineReaderEnabled').checked,
       };
+      if (coverVal || !id) payload.customCover = coverVal;
       try {
         await api('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
         resetSeriesForm();
@@ -926,7 +984,7 @@
       const maxNum = eps.reduce((m, e) => Math.max(m, Number(e.num) || 0), 0);
       document.getElementById('ef-num').value = maxNum + 1;
       document.getElementById('ef-title').value = '';
-      document.getElementById('ef-date').value = '۱۴۰۳/۱۰/۰۷';
+      document.getElementById('ef-date').value = 'امروز';
       document.getElementById('ef-botDownloadUrl').value = '';
       document.getElementById('ef-pages').value = '';
       document.getElementById('ef-content').value = '';
@@ -1094,40 +1152,172 @@
       }
     });
 
-    // TICKETS & DONATIONS
-    function renderTicketsAndDonations() {
+    // MEMBERS (LIST + BAN/UNBAN)
+    const memberSearchInput = document.getElementById('member-search');
+    if (memberSearchInput) memberSearchInput.addEventListener('input', renderMembersList);
+
+    function renderMembersList() {
+      const q = (memberSearchInput ? memberSearchInput.value : '').trim().toLowerCase();
+      const filtered = state.members.filter(m =>
+        !q || String(m.telegramId || m.id || '').includes(q) || (m.tgUsername || '').toLowerCase().includes(q) || (m.firstName || '').toLowerCase().includes(q)
+      );
+      document.getElementById('members-count').textContent = filtered.length;
+      const box = document.getElementById('members-list');
+      if (!filtered.length) {
+        box.innerHTML = '<div class="item-sub">هنوز عضوی یافت نشد.</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(m => {
+        const isOwner = Boolean(m.isOwner || String(m.telegramId || m.id) === '5414578437');
+        const uname = String(m.username || m.tgUsername || '').replace(/^@/, '');
+        const hasVip = Boolean(m.vipActive ?? m.isVip);
+        const lvl = m.level ?? Math.floor((Number(m.totalDonationToman) || 0) / 1000000);
+        return `
+          <div class="list-item">
+            <div class="item-main">
+              <div class="item-title">
+                <span>${esc(m.firstName || 'کاربر')}</span>
+                <span class="badge" dir="ltr">ID: ${esc(m.telegramId || m.id)}</span>
+                ${uname ? `<span class="badge badge-sky" dir="ltr">@${esc(uname)}</span>` : ''}
+                ${isOwner ? '<span class="badge badge-all">مالک کل</span>' : ''}
+                ${hasVip ? '<span class="badge badge-vip">VIP</span>' : ''}
+                ${m.banned ? '<span class="badge badge-admin">مسدود شده</span>' : ''}
+                <span class="badge">سطح ${lvl}</span>
+              </div>
+              <div class="item-sub">دونیت تاییدشده: ${Number(m.totalDonationToman || 0).toLocaleString('en-US')} تومان ${m.banReason ? '• دلیل: ' + esc(m.banReason) : ''}</div>
+            </div>
+            <div class="item-actions">
+              ${!isOwner ? `
+                <button class="btn btn-sm ${m.banned ? 'btn-success' : 'btn-danger'}" type="button" onclick="window.__toggleBan('${esc(m.telegramId || m.id)}', ${m.banned ? 'false' : 'true'})">
+                  ${m.banned ? 'رفع مسدودیت' : 'مسدود کردن'}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.__toggleBan = async (tgId, banned) => {
+      const reason = banned ? (prompt('دلیل مسدودیت (اختیاری):', 'نقض قوانین مینی‌اپ') ?? 'مسدود شده توسط مدیریت') : '';
+      try {
+        await api('/api/admin/members/' + encodeURIComponent(tgId) + '/ban', {
+          method: 'POST',
+          body: JSON.stringify({ banned, reason }),
+        });
+        await loadAllAdminData();
+        showToast(banned ? 'کاربر مسدود شد' : 'مسدودیت کاربر برداشته شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // TICKETS (SEPARATE TAB + REPLY)
+    function renderTicketsList() {
       const tBox = document.getElementById('tickets-list');
       tBox.innerHTML = state.tickets.length ? state.tickets.map(t => `
-        <div class="list-item">
-          <div class="item-main">
-            <div class="item-title">${esc(t.title)} <span class="badge">${esc(t.type)}</span> <span class="badge ${t.status === 'انجام شد' ? 'badge-all' : 'badge-vip'}">${esc(t.status)}</span></div>
-            <div class="item-sub">${esc(t.userName || t.userId || '')} • ${esc(t.note || '')}</div>
+        <div class="list-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div class="item-title">${esc(t.title)} <span class="badge">${esc(t.type)}</span> <span class="badge ${t.status === 'انجام شد' || t.status === 'پاسخ داده شده' ? 'badge-all' : 'badge-vip'}">${esc(t.status)}</span></div>
+            <div class="item-sub" dir="ltr">ID: ${esc(t.userId || '')}</div>
           </div>
-          <div class="item-actions">
-            ${t.status !== 'انجام شد' ? `<button class="btn btn-sm btn-success" type="button" onclick="window.__resolveTicket('${esc(t.id)}')">انجام شد</button>` : ''}
+          <div class="item-sub">${esc(t.userName || '')} • ${esc(t.note || '')}</div>
+          ${t.adminReply ? `<div class="alert alert-info" style="margin-top:6px;">پاسخ فعلی: ${esc(t.adminReply)}</div>` : ''}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <select id="ts-${esc(t.id)}" style="padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;">
+              <option value="در حال بررسی" ${t.status==='در حال بررسی'?'selected':''}>در حال بررسی</option>
+              <option value="پاسخ داده شده" ${t.status==='پاسخ داده شده'?'selected':''}>پاسخ داده شده</option>
+              <option value="انجام شد" ${t.status==='انجام شد'?'selected':''}>انجام شد</option>
+            </select>
+            <input id="tr-${esc(t.id)}" value="${esc(t.adminReply || '')}" placeholder="پاسخ مدیریت به این تیکت..." style="flex:1; min-width:180px; padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;" />
+            <button class="btn btn-sm btn-primary" type="button" onclick="window.__saveTicket('${esc(t.id)}')">ثبت پاسخ</button>
           </div>
         </div>
       `).join('') : '<div class="item-sub">تیکتی ثبت نشده است.</div>';
+    }
 
+    window.__saveTicket = async (id) => {
+      const status = document.getElementById('ts-' + id)?.value || 'پاسخ داده شده';
+      const adminReply = document.getElementById('tr-' + id)?.value.trim() || '';
+      try {
+        await api('/api/admin/tickets/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ status: adminReply && status === 'در حال بررسی' ? 'پاسخ داده شده' : status, adminReply }),
+        });
+        await loadAllAdminData();
+        showToast('پاسخ و وضعیت تیکت ثبت شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // DONATIONS (SEPARATE TAB + MANUAL CREDIT BY NUMERIC ID + REPLY)
+    function renderDonationsList() {
+      document.getElementById('donations-count').textContent = state.donations.length;
       const dBox = document.getElementById('donations-list');
       dBox.innerHTML = state.donations.length ? state.donations.map(d => `
-        <div class="list-item">
-          <div class="item-main">
-            <div class="item-title">${esc(d.amountLabel)} <span class="badge badge-all">${esc(d.userName || d.userId || 'کاربر')}</span></div>
-            <div class="item-sub">${esc(d.date || '')} ${d.note ? '• ' + esc(d.note) : ''}</div>
+        <div class="list-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div class="item-title">
+              <span>${esc(d.amountLabel || (Number(d.amountToman || 0).toLocaleString('en-US') + ' تومان'))}</span>
+              <span class="badge badge-sky" dir="ltr">ID: ${esc(d.userId || d.telegramId || '')}</span>
+              <span class="badge ${d.status === 'تایید شده' || d.status === 'تایید شد' ? 'badge-all' : 'badge-vip'}">${esc(d.status || 'تایید شده')}</span>
+            </div>
+            <div class="item-sub">${esc(d.userName || '')} • ${esc(d.date || '')}</div>
+          </div>
+          ${d.note ? `<div class="item-sub">${esc(d.note)}</div>` : ''}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <select id="ds-${esc(d.id)}" style="padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;">
+              <option value="در انتظار تایید" ${d.status==='در انتظار تایید'?'selected':''}>در انتظار تایید</option>
+              <option value="تایید شده" ${d.status==='تایید شده' || d.status==='تایید شد' || !d.status ? 'selected':''}>تایید شده</option>
+              <option value="رد شده" ${d.status==='رد شده' || d.status==='رد شد' ? 'selected':''}>رد شده</option>
+            </select>
+            <input id="dr-${esc(d.id)}" value="${esc(d.adminReply || '')}" placeholder="پاسخ مدیریت به دونیت..." style="flex:1; min-width:160px; padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;" />
+            <button class="btn btn-sm btn-success" type="button" onclick="window.__saveDonation('${esc(d.id)}')">ذخیره</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteDonation('${esc(d.id)}')">حذف</button>
           </div>
         </div>
       `).join('') : '<div class="item-sub">دونیتی ثبت نشده است.</div>';
     }
 
-    window.__resolveTicket = async (id) => {
+    document.getElementById('don-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        telegramId: document.getElementById('df-telegramId').value.trim(),
+        amountToman: Number(document.getElementById('df-amountToman').value) || 0,
+        note: document.getElementById('df-note').value.trim(),
+      };
       try {
-        await api('/api/admin/tickets/' + encodeURIComponent(id), {
+        const res = await api('/api/admin/donations', { method: 'POST', body: JSON.stringify(payload) });
+        document.getElementById('don-form').reset();
+        await loadAllAdminData();
+        showToast(`دونیت ثبت شد • سطح فعلی کاربر: سطح ${res.level ?? 0}`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    window.__saveDonation = async (id) => {
+      const status = document.getElementById('ds-' + id)?.value || 'تایید شد';
+      const adminReply = document.getElementById('dr-' + id)?.value.trim() || '';
+      try {
+        await api('/api/admin/donations/' + encodeURIComponent(id), {
           method: 'PATCH',
-          body: JSON.stringify({ status: 'انجام شد' }),
+          body: JSON.stringify({ status, adminReply }),
         });
         await loadAllAdminData();
-        showToast('وضعیت تیکت بروزرسانی شد');
+        showToast('وضعیت و پاسخ دونیت ذخیره شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.__deleteDonation = async (id) => {
+      if (!confirm('این رکورد دونیت حذف و از مجموع کاربر کسر شود؟')) return;
+      try {
+        await api('/api/admin/donations/' + encodeURIComponent(id), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('رکورد دونیت حذف شد');
       } catch (err) {
         showToast(err.message);
       }
