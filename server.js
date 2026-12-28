@@ -418,13 +418,44 @@ function calcPointsAndLevel(totalToman, stats = {}) {
   const membershipPoints = Math.round(membershipDays * 0.00008 * 100000) / 100000;
   const totalPoints = Math.round((donationPoints + commentPoints + reactionPoints + uploadPoints + membershipPoints) * 100000) / 100000;
 
-  const level = Math.floor(totalPoints / 1000000);
-  const remainder = totalPoints % 1000000;
-  const progressPct = Math.min(100, Math.round((remainder / 1000000) * 100));
-  const remainingToNext = Math.max(0, Math.round((1000000 - remainder) * 100) / 100);
+  const LEVELS = [
+    { min: 0, title: 'تازه‌وارد' },
+    { min: 2000, title: 'خواننده فعال' },
+    { min: 10000, title: 'حامی کلاب' },
+    { min: 30000, title: 'پشتیبان نقره‌ای' },
+    { min: 100000, title: 'پشتیبان طلایی' },
+    { min: 250000, title: 'قهرمان قهریار' },
+    { min: 500000, title: 'اسطوره' },
+    { min: 1000000, title: 'افسانه‌ای' },
+  ];
+  let level = 0;
+  let curMin = 0;
+  let nextMin = 2000;
+  let levelTitle = LEVELS[0].title;
+  if (totalPoints >= 1000000) {
+    level = 7 + Math.floor((totalPoints - 1000000) / 1000000);
+    curMin = (level - 6) * 1000000;
+    nextMin = curMin + 1000000;
+    levelTitle = 'افسانه‌ای';
+  } else {
+    for (let i = LEVELS.length - 1; i >= 0; i--) {
+      if (totalPoints >= LEVELS[i].min) {
+        level = i;
+        curMin = LEVELS[i].min;
+        nextMin = LEVELS[i + 1] ? LEVELS[i + 1].min : 1000000;
+        levelTitle = LEVELS[i].title;
+        break;
+      }
+    }
+  }
+  const span = Math.max(1, nextMin - curMin);
+  const progressPct = Math.min(100, Math.max(0, Math.round(((totalPoints - curMin) / span) * 100)));
+  const remainingToNext = Math.max(0, Math.round((nextMin - totalPoints) * 100) / 100);
   return {
     totalDonationToman: donationToman,
     totalPoints,
+    levelTitle,
+    nextLevelThreshold: nextMin,
     pointsBreakdown: {
       donationPoints,
       commentPoints,
@@ -1138,13 +1169,18 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
   const apiBase = `https://api.telegram.org/bot${cfg.token}`;
 
   const postJson = async (method, payload) => {
-    const resp = await fetch(`${apiBase}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const out = await resp.json().catch(() => ({}));
-    return out;
+    try {
+      const resp = await fetch(`${apiBase}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
+      const out = await resp.json().catch(() => ({}));
+      return out;
+    } catch (err) {
+      return { ok: false, description: err && err.name === 'TimeoutError' ? 'زمان انتظار پاسخ از تلگرام به پایان رسید.' : (err && err.message) || 'خطا در ارتباط با تلگرام' };
+    }
   };
 
   const normalizeChatId = raw => {
@@ -1703,20 +1739,46 @@ async function handleRequest(req, res) {
     }
 
     if (req.method === 'POST' && pathname === '/api/episode-pages/upload') {
-      const { caller } = await verifyChannelAdminOrOwnerAuth(req);
+      const { caller, isOwner } = await verifyChannelAdminOrOwnerAuth(req);
       const b = await readJsonBody(req, 6 * 1024 * 1024);
       const dataUrl = cleanStr(b.dataUrl || '', 4 * 1024 * 1024);
       if (!dataUrl.startsWith('data:image/')) {
         return sendJson(req, res, 400, { error: 'فایل تصویر معتبر نیست.' });
       }
       const id = 'PA-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex');
-      await fsSetDoc('pageAssets', id, {
-        id,
-        uploaderId: caller.tgId,
-        dataUrl,
-        createdAt: new Date().toISOString(),
-      });
-      return sendJson(req, res, 200, { ok: true, id, url: `/api/page-asset/${id}` });
+      const nowIso = new Date().toISOString();
+      const seriesId = cleanId(b.seriesId || '', 'work');
+      const seriesTitle = cleanStr(b.seriesTitle || '', 160);
+      const episodeNum = cleanStr(b.episodeNum || '', 24);
+      const folderType = ['owner', 'admins', 'users'].includes(b.folderType)
+        ? b.folderType
+        : (isOwner ? 'owner' : 'admins');
+      const folderName = cleanStr(
+        b.folderName || (seriesTitle ? `${seriesTitle}${episodeNum ? ' — قسمت ' + episodeNum : ''}` : 'آپلودهای عمومی'),
+        180
+      );
+      const url = `/api/page-asset/${id}`;
+      await Promise.all([
+        fsSetDoc('pageAssets', id, {
+          id,
+          uploaderId: caller.tgId,
+          dataUrl,
+          createdAt: nowIso,
+        }),
+        fsSetDoc('galleryFiles', id, {
+          id,
+          url,
+          folderType,
+          folderName,
+          seriesId: b.seriesId ? seriesId : '',
+          seriesTitle,
+          episodeNum,
+          uploaderId: caller.tgId,
+          uploaderName: caller.firstName || '',
+          createdAt: nowIso,
+        }),
+      ]);
+      return sendJson(req, res, 200, { ok: true, id, url, folderType, folderName });
     }
 
     // Fast Single-Reaction Toggle/Switch Per User Per Series (Field Patch, No 200KB Rewrites)
@@ -3012,18 +3074,73 @@ async function handleRequest(req, res) {
         return sendJson(req, res, 200, { ok: true, heroBanners, settings: doc });
       }
 
+      if (req.method === 'GET' && pathname === '/api/admin/gallery') {
+        const docs = await fsListCollection('galleryFiles');
+        const items = docs
+          .map(d => ({ id: d.id, ...d.data }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        return sendJson(req, res, 200, { ok: true, items });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/gallery') {
+        const b = await readJsonBody(req, 6 * 1024 * 1024);
+        const folderType = ['owner', 'admins', 'users'].includes(b.folderType) ? b.folderType : 'owner';
+        const folderName = cleanStr(b.folderName || 'آپلود دستی', 180);
+        const seriesTitle = cleanStr(b.seriesTitle || '', 160);
+        const episodeNum = cleanStr(b.episodeNum || '', 24);
+        const nowIso = new Date().toISOString();
+        const id = 'GAL-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex');
+        let fileUrl = cleanStr(b.url || '', 2000);
+        if (b.dataUrl && String(b.dataUrl).startsWith('data:image/')) {
+          await fsSetDoc('pageAssets', id, {
+            id,
+            uploaderId: 'owner',
+            dataUrl: cleanStr(b.dataUrl, 4 * 1024 * 1024),
+            createdAt: nowIso,
+          });
+          fileUrl = `/api/page-asset/${id}`;
+        }
+        if (!fileUrl) return sendJson(req, res, 400, { error: 'لینک یا فایل تصویر الزامی است.' });
+        const item = {
+          id,
+          url: fileUrl,
+          folderType,
+          folderName,
+          seriesTitle,
+          episodeNum,
+          uploaderId: 'owner',
+          uploaderName: 'مالک کل',
+          createdAt: nowIso,
+        };
+        await fsSetDoc('galleryFiles', id, item);
+        return sendJson(req, res, 200, { ok: true, item });
+      }
+
+      const galDeleteMatch = pathname.match(/^\/api\/admin\/gallery\/([^/]+)$/);
+      if (req.method === 'DELETE' && galDeleteMatch) {
+        const gid = cleanId(decodeURIComponent(galDeleteMatch[1]), 'gal');
+        await Promise.all([
+          fsDeleteDoc('galleryFiles', gid).catch(() => {}),
+          fsDeleteDoc('pageAssets', gid).catch(() => {}),
+        ]);
+        return sendJson(req, res, 200, { ok: true });
+      }
+
       if (req.method === 'PUT' && pathname === '/api/admin/settings') {
         const b = await readJsonBody(req);
         const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
         const prev = (prevDoc && prevDoc.data) || {};
         const doc = {
           ...prev,
-          mainBotUrl: cleanStr(b.mainBotUrl, 500),
-          uploadBotUrl: cleanStr(b.uploadBotUrl, 500),
-          adminTelegramId: cleanStr(b.adminTelegramId, 64),
-          channelUrl: cleanStr(b.channelUrl, 500),
-          vipNotice: cleanStr(b.vipNotice, 1000),
+          mainBotUrl: b.mainBotUrl !== undefined ? cleanStr(b.mainBotUrl, 500) : (prev.mainBotUrl || ''),
+          uploadBotUrl: b.uploadBotUrl !== undefined ? cleanStr(b.uploadBotUrl, 500) : (prev.uploadBotUrl || ''),
+          adminTelegramId: b.adminTelegramId !== undefined ? cleanStr(b.adminTelegramId, 64) : (prev.adminTelegramId || ''),
+          channelUrl: b.channelUrl !== undefined ? cleanStr(b.channelUrl, 500) : (prev.channelUrl || ''),
+          vipNotice: b.vipNotice !== undefined ? cleanStr(b.vipNotice, 1000) : (prev.vipNotice || ''),
           heroBanners: Array.isArray(b.heroBanners) ? b.heroBanners : (prev.heroBanners || []),
+          quickGenres: Array.isArray(b.quickGenres) ? b.quickGenres : (prev.quickGenres || null),
+          vipBanner: b.vipBanner && typeof b.vipBanner === 'object' ? b.vipBanner : (prev.vipBanner || null),
+          homeButtons: b.homeButtons && typeof b.homeButtons === 'object' ? b.homeButtons : (prev.homeButtons || null),
           reactionsResetV2: true,
           viewsNormalizedV3: true,
           updatedAt: new Date().toISOString(),
