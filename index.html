@@ -909,8 +909,8 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10.6;
-      min-height: 244px;
-      max-height: 275px;
+      min-height: 248px;
+      max-height: 278px;
       border-radius: 22px;
       overflow: hidden;
       background-color: #130b24;
@@ -995,6 +995,7 @@
     }
     .hero-banner-cta {
       align-self: center;
+      flex-shrink: 0;
       margin-top: 4px;
       padding: 7px 20px;
       border-radius: 9999px;
@@ -1624,7 +1625,7 @@
     }
 
     const PREFS_KEY = 'qahryar_device_prefs_v1';
-    const HOME_CACHE_KEY = 'qahryar_home_swr_v2';
+    const HOME_CACHE_KEY = 'qahryar_home_swr_v3';
     const PRIMARY_CLOUD_RUN = 'https://qahryar-miniapp-11056337461.us-east1.run.app';
     const ALT_CLOUD_RUN = 'https://qahryar-miniapp-vr4xo77d3a-ue.a.run.app';
     const API_BASES = (() => {
@@ -1956,8 +1957,20 @@
       try {
         const u = getCurrentTgUser();
         const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&firstName=${encodeURIComponent(u.first_name || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
-        const res = await fetchApi(`/api/home?${qs}`, {}, 11000);
-        if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
+        let res = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            res = await fetchApi(`/api/home?${qs}`, {}, 24000);
+            if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
+            break;
+          } catch (e) {
+            lastErr = e;
+            res = null;
+            if (attempt === 0) await new Promise(r => setTimeout(r, 700));
+          }
+        }
+        if (!res) throw (lastErr || new Error('Bootstrap failed'));
         const data = await res.json();
 
         if (data.banned) {
@@ -2296,7 +2309,7 @@
           root.innerHTML = `
             <div class="surface rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 my-10">
               <div class="text-base font-bold text-rose-300">خطا در دریافت اطلاعات از پایگاه داده</div>
-              <p class="text-xs text-muted leading-6">اتصال برقرار نشد. بدون نیاز به فیلترشکن دوباره تلاش کنید.</p>
+              <p class="text-xs text-muted leading-6">اتصال برقرار نشد. لطفاً فیلترشکن خود را روشن کنید و دوباره تلاش کنید.</p>
               <button onclick="bootstrapFromDatabase()" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
             </div>`;
         } else {
@@ -2450,7 +2463,7 @@
       const ctaText = (!item.buttonText || item.buttonText === 'خواندن اثر') ? 'مطالعه کنید' : item.buttonText;
       return `
         <div class="hero-banner-card" ontouchstart="onHeroTouchStart(event)" ontouchend="onHeroTouchEnd(event)">
-          <img src="${bannerImg}" alt="خواندن و دانلود ${escapeHtml(item.titleFa)} در قهریار" class="hero-banner-art" />
+          <img src="${bannerImg}" onerror="this.onerror=null;this.src=makeBannerDataUrl(state.series.find(x=>x.id==='${escapeHtml(item.id||'')}')||{titleFa:'قهریار',paletteIndex:0})" alt="خواندن و دانلود ${escapeHtml(item.titleFa)} در قهریار" class="hero-banner-art" />
           <div class="hero-banner-grad"></div>
 
           <div class="hero-banner-content">
