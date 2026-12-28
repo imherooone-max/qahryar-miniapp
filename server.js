@@ -206,11 +206,13 @@ function getFallbackCollection(col) {
   if (cc && cc.map && cc.map.size > 0) {
     return Array.from(cc.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
   }
-  const seedMap = getSeedCollectionMap(col);
   const map = new Map();
-  for (const [id, data] of seedMap.entries()) {
-    if (!fsDeletedIds.has(`${col}:${id}`)) {
-      map.set(id, structuredClone(data));
+  if (USE_LOCAL_STORE) {
+    const seedMap = getSeedCollectionMap(col);
+    for (const [id, data] of seedMap.entries()) {
+      if (!fsDeletedIds.has(`${col}:${id}`)) {
+        map.set(id, structuredClone(data));
+      }
     }
   }
   // Overlay any cached docs created during cooldown
@@ -221,7 +223,7 @@ function getFallbackCollection(col) {
     if (entry.data === null || fsDeletedIds.has(k)) map.delete(id);
     else map.set(id, structuredClone(entry.data));
   }
-  fsColCache.set(col, { map, expiresAt: Date.now() + 60000, fromSeed: true });
+  fsColCache.set(col, { map, expiresAt: Date.now() + 60000, fromSeed: USE_LOCAL_STORE });
   return Array.from(map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
 }
 
@@ -2808,22 +2810,21 @@ async function handleRequest(req, res) {
         const seriesId = cleanId(b.seriesId, 'work');
         const sDoc = await fsGetDoc('series', seriesId);
         if (!sDoc) return sendJson(req, res, 404, { error: 'اثر یافت نشد.' });
-        const fromNum = Math.floor(Number(b.fromNum));
-        const toNum = Math.floor(Number(b.toNum));
-        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum || (toNum - fromNum + 1) > 2000) {
-          return sendJson(req, res, 400, { error: 'بازه قسمت باید معتبر باشد.' });
-        }
         const botDownloadUrl = cleanStr(b.botDownloadUrl, 500);
         if (!botDownloadUrl) {
-          return sendJson(req, res, 400, { error: 'لینک ربات آپلودر الزامی است.' });
+          return sendJson(req, res, 400, { error: 'لینک دانلود / ربات الزامی است.' });
         }
+        const rawBtnText = cleanStr(b.buttonText || b.batchLabel || '', 120);
+        const hasRange = Number.isFinite(Number(b.fromNum)) && Number.isFinite(Number(b.toNum)) && Number(b.fromNum) >= 1;
+        const fromNum = hasRange ? Math.floor(Number(b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
+        const toNum = hasRange ? Math.floor(Number(b.toNum)) : fromNum;
+        const batchLabel = rawBtnText || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`);
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
         const nowIso = new Date().toISOString();
         const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
-        const batchGroupId = `BG-${Date.now().toString(36)}-${fromNum}-${toNum}`;
-        const batchLabel = cleanStr(b.batchLabel || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`), 120);
-        const id = `${seriesId}-batch-${fromNum}-${toNum}-${crypto.randomBytes(2).toString('hex')}`;
+        const batchGroupId = `BG-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+        const id = `${seriesId}-btn-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
         const epDoc = {
           id,
           seriesId,
@@ -2848,10 +2849,9 @@ async function handleRequest(req, res) {
         await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (b.sendNotification) {
-          const rangeText = fromNum === toNum ? `قسمت ${fromNum}` : `قسمت‌های ${fromNum} تا ${toNum}`;
           await createNotificationDoc({
-            title: `انتشار ${rangeText} — ${sDoc.data.titleFa || seriesId}`,
-            message: `${rangeText} از اثر «${sDoc.data.titleFa || seriesId}» منتشر و آماده دانلود/مطالعه شد.`,
+            title: `انتشار ${batchLabel} — ${sDoc.data.titleFa || seriesId}`,
+            message: `${batchLabel} از اثر «${sDoc.data.titleFa || seriesId}» منتشر و آماده دانلود شد.`,
             seriesId,
             seriesTitle: sDoc.data.titleFa || '',
             episodeNum: toNum,
@@ -3379,54 +3379,162 @@ async function handleRequest(req, res) {
       }
 
       if (req.method === 'GET' && pathname === '/api/admin/gallery') {
-        const docs = await fsListCollection('galleryFiles');
-        const items = docs
-          .map(d => ({ id: d.id, ...d.data }))
+        const [galDocs, seriesDocs, epDocs, setDoc] = await Promise.all([
+          fsListCollection('galleryFiles'),
+          fsListCollection('series'),
+          fsListCollection('episodes'),
+          fsGetDoc('appSettings', 'main').catch(() => null),
+        ]);
+        const itemsMap = new Map();
+        for (const d of galDocs) {
+          const it = d.data || {};
+          const folderName = it.seriesTitle && it.episodeNum
+            ? `${it.seriesTitle} / قسمت ${it.episodeNum}`
+            : (it.folderName || 'آپلودهای عمومی');
+          itemsMap.set(d.id, {
+            id: d.id,
+            url: it.url || '',
+            fileName: it.fileName || it.url?.split('/').pop() || d.id,
+            sizeBytes: Number(it.sizeBytes) || 0,
+            mimeType: it.mimeType || 'image/jpeg',
+            folderType: it.folderType || 'admins',
+            folderName,
+            seriesTitle: it.seriesTitle || '',
+            episodeNum: it.episodeNum || '',
+            uploaderName: it.uploaderName || 'مدیر کل',
+            createdAt: it.createdAt || '',
+            source: 'gallery',
+          });
+        }
+        for (const s of seriesDocs) {
+          const sd = s.data || {};
+          if (!sd.customCover) continue;
+          const url = (sd.customCover.startsWith('http://') || sd.customCover.startsWith('https://'))
+            ? sd.customCover
+            : `/api/covers/${s.id}`;
+          const gid = `cover-${s.id}`;
+          if (!itemsMap.has(gid)) {
+            itemsMap.set(gid, {
+              id: gid,
+              seriesId: s.id,
+              url,
+              fileName: `cover-${s.id}.jpg`,
+              sizeBytes: sd.customCover.startsWith('data:') ? Math.round(sd.customCover.length * 0.75) : 0,
+              mimeType: 'image/jpeg',
+              folderType: sd.publisherId && sd.publisherId !== OWNER_TELEGRAM_ID ? 'admins' : 'owner',
+              folderName: `${sd.titleFa || s.id} / کاور اثر`,
+              seriesTitle: sd.titleFa || s.id,
+              episodeNum: '',
+              uploaderName: sd.publisherName || 'مدیر کل',
+              createdAt: sd.updatedAt || sd.publishedAt || '',
+              source: 'cover',
+            });
+          }
+        }
+        const banners = (setDoc && setDoc.data && Array.isArray(setDoc.data.heroBanners)) ? setDoc.data.heroBanners : [];
+        banners.forEach((b, idx) => {
+          if (!b || !b.imageUrl) return;
+          const gid = `banner-${b.id || idx}`;
+          if (!itemsMap.has(gid)) {
+            itemsMap.set(gid, {
+              id: gid,
+              url: b.imageUrl,
+              fileName: `banner-${idx + 1}.jpg`,
+              sizeBytes: b.imageUrl.startsWith('data:') ? Math.round(b.imageUrl.length * 0.75) : 0,
+              mimeType: 'image/jpeg',
+              folderType: 'owner',
+              folderName: 'بنرهای صفحه اصلی / اسلایدر',
+              seriesTitle: b.title || 'بنر صفحه اصلی',
+              episodeNum: '',
+              uploaderName: 'مدیر کل',
+              createdAt: setDoc.data.updatedAt || '',
+              source: 'banner',
+            });
+          }
+        });
+        const items = Array.from(itemsMap.values())
           .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         return sendJson(req, res, 200, { ok: true, items });
       }
 
       if (req.method === 'POST' && pathname === '/api/admin/gallery') {
-        const b = await readJsonBody(req, 6 * 1024 * 1024);
+        const b = await readJsonBody(req, 12 * 1024 * 1024);
         const folderType = ['owner', 'admins', 'users'].includes(b.folderType) ? b.folderType : 'owner';
         const folderName = cleanStr(b.folderName || 'آپلود دستی', 180);
         const seriesTitle = cleanStr(b.seriesTitle || '', 160);
         const episodeNum = cleanStr(b.episodeNum || '', 24);
         const nowIso = new Date().toISOString();
-        const id = 'GAL-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex');
-        let fileUrl = cleanStr(b.url || '', 2000);
-        if (b.dataUrl && String(b.dataUrl).startsWith('data:image/')) {
-          await fsSetDoc('pageAssets', id, {
+        const inputFiles = Array.isArray(b.files) && b.files.length ? b.files : [b];
+        const created = [];
+        for (const f of inputFiles.slice(0, 30)) {
+          const id = 'GAL-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(3).toString('hex');
+          let fileUrl = cleanStr(f.url || '', 2000);
+          let sizeBytes = Number(f.sizeBytes) || 0;
+          const fileName = cleanStr(f.fileName || '', 160) || `${id}.jpg`;
+          const mimeType = cleanStr(f.mimeType || 'image/jpeg', 80);
+          if (f.dataUrl && String(f.dataUrl).startsWith('data:')) {
+            if (!sizeBytes) sizeBytes = Math.round(String(f.dataUrl).length * 0.75);
+            await fsSetDoc('pageAssets', id, {
+              id,
+              uploaderId: 'owner',
+              dataUrl: cleanStr(f.dataUrl, 6 * 1024 * 1024),
+              createdAt: nowIso,
+            });
+            fileUrl = `/api/page-asset/${id}`;
+          }
+          if (!fileUrl) continue;
+          const item = {
             id,
+            url: fileUrl,
+            fileName,
+            sizeBytes,
+            mimeType,
+            folderType,
+            folderName: seriesTitle && episodeNum ? `${seriesTitle} / قسمت ${episodeNum}` : folderName,
+            seriesTitle,
+            episodeNum,
             uploaderId: 'owner',
-            dataUrl: cleanStr(b.dataUrl, 4 * 1024 * 1024),
+            uploaderName: 'مالک کل',
             createdAt: nowIso,
-          });
-          fileUrl = `/api/page-asset/${id}`;
+          };
+          await fsSetDoc('galleryFiles', id, item);
+          created.push({ ...item, source: 'gallery' });
         }
-        if (!fileUrl) return sendJson(req, res, 400, { error: 'لینک یا فایل تصویر الزامی است.' });
-        const item = {
-          id,
-          url: fileUrl,
-          folderType,
-          folderName,
-          seriesTitle,
-          episodeNum,
-          uploaderId: 'owner',
-          uploaderName: 'مالک کل',
-          createdAt: nowIso,
-        };
-        await fsSetDoc('galleryFiles', id, item);
-        return sendJson(req, res, 200, { ok: true, item });
+        if (!created.length) return sendJson(req, res, 400, { error: 'لینک یا فایل معتبر الزامی است.' });
+        return sendJson(req, res, 200, { ok: true, item: created[0], items: created });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/gallery/bulk-delete') {
+        const b = await readJsonBody(req);
+        const ids = Array.isArray(b.ids) ? b.ids.map(x => cleanId(x, 'gal')).filter(Boolean) : [];
+        for (const gid of ids) {
+          if (gid.startsWith('cover-')) {
+            const sid = gid.replace(/^cover-/, '');
+            await fsUpdateFields('series', sid, { customCover: '' }).catch(() => {});
+            invalidateCatalogCache();
+          } else {
+            await Promise.all([
+              fsDeleteDoc('galleryFiles', gid).catch(() => {}),
+              fsDeleteDoc('pageAssets', gid).catch(() => {}),
+            ]);
+          }
+        }
+        return sendJson(req, res, 200, { ok: true, deleted: ids.length });
       }
 
       const galDeleteMatch = pathname.match(/^\/api\/admin\/gallery\/([^/]+)$/);
       if (req.method === 'DELETE' && galDeleteMatch) {
         const gid = cleanId(decodeURIComponent(galDeleteMatch[1]), 'gal');
-        await Promise.all([
-          fsDeleteDoc('galleryFiles', gid).catch(() => {}),
-          fsDeleteDoc('pageAssets', gid).catch(() => {}),
-        ]);
+        if (gid.startsWith('cover-')) {
+          const sid = gid.replace(/^cover-/, '');
+          await fsUpdateFields('series', sid, { customCover: '' }).catch(() => {});
+          invalidateCatalogCache();
+        } else {
+          await Promise.all([
+            fsDeleteDoc('galleryFiles', gid).catch(() => {}),
+            fsDeleteDoc('pageAssets', gid).catch(() => {}),
+          ]);
+        }
         return sendJson(req, res, 200, { ok: true });
       }
 
