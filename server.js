@@ -1263,7 +1263,11 @@ function sendFile(req, res, filePath, contentType) {
       sendJson(req, res, 404, { error: 'Not found' });
       return;
     }
-    maybeCompressAndSend(req, res, 200, contentType, buf, { 'Cache-Control': 'no-cache' });
+    const isHtml = String(contentType || '').includes('text/html');
+    const cacheHeaders = isHtml
+      ? { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' }
+      : { 'Cache-Control': 'public, max-age=86400' };
+    maybeCompressAndSend(req, res, 200, contentType, buf, cacheHeaders);
   });
 }
 
