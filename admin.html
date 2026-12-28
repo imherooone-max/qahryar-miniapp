@@ -338,6 +338,8 @@
         <button class="tab-btn" data-tab="tickets" type="button">تیکت‌ها و پشتیبانی</button>
         <button class="tab-btn" data-tab="donations" type="button">دونیت‌ها و سطح اکانت</button>
         <button class="tab-btn" data-tab="comments" type="button">دیدگاه‌ها</button>
+        <button class="tab-btn" data-tab="collab" type="button">همکاری کانال‌ها</button>
+        <button class="tab-btn" data-tab="notifications" type="button">اعلانات کاربران</button>
         <button class="tab-btn" data-tab="settings" type="button">تنظیمات ربات و ادمین</button>
       </nav>
 
@@ -394,7 +396,7 @@
               </div>
               <div class="field">
                 <label>تعداد بازدید</label>
-                <input id="sf-views" type="number" min="0" value="100" dir="ltr" />
+                <input id="sf-views" type="number" min="0" value="350" dir="ltr" />
               </div>
               <div class="field">
                 <label>نویسنده</label>
@@ -454,6 +456,42 @@
             <select id="ep-series-select" style="min-width:260px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); font-size:13px;"></select>
           </div>
         </div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-head">
+            <div class="card-title">افزودن گروهی قسمت‌ها با یک لینک مشترک ربات آپلودر (مثلاً ۱ تا ۲۰)</div>
+          </div>
+          <form id="ep-batch-form" class="form-grid">
+            <div class="field">
+              <label>از قسمت</label>
+              <input id="eb-from" type="number" min="1" value="1" required dir="ltr" />
+            </div>
+            <div class="field">
+              <label>تا قسمت</label>
+              <input id="eb-to" type="number" min="1" value="20" required dir="ltr" />
+            </div>
+            <div class="field">
+              <label>پیشوند عنوان</label>
+              <input id="eb-prefix" value="قسمت" placeholder="قسمت" />
+            </div>
+            <div class="field">
+              <label>تاریخ انتشار</label>
+              <input id="eb-date" value="امروز" placeholder="امروز" />
+            </div>
+            <div class="field full">
+              <label>لینک مشترک دانلود از ربات آپلودر</label>
+              <input id="eb-botDownloadUrl" type="url" required placeholder="https://t.me/YourFileBot?start=pack_1_20" dir="ltr" />
+            </div>
+            <div class="field full">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px;">
+                <input id="eb-notify" type="checkbox" style="width:auto;" />
+                <span>ارسال اعلان به کاربران پس از ثبت گروهی قسمت‌ها</span>
+              </label>
+            </div>
+            <div class="field full" style="flex-direction:row; gap:10px;">
+              <button class="btn btn-primary" type="submit">ثبت گروهی قسمت‌ها</button>
+            </div>
+          </form>
+        </div>
         <div class="split-2">
           <div class="card">
             <div class="card-head">
@@ -485,6 +523,12 @@
               <div class="field full hidden" id="ef-content-wrap">
                 <label>متن کامل قسمت وب‌ناول (پاراگراف‌ها با خط جدید جدا شوند - رایگان برای همه)</label>
                 <textarea id="ef-content" rows="9" placeholder="متن کامل داستان این قسمت..."></textarea>
+              </div>
+              <div class="field full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px;">
+                  <input id="ef-notify" type="checkbox" style="width:auto;" />
+                  <span>ارسال اعلان به کاربران پس از ذخیره این قسمت</span>
+                </label>
               </div>
               <div class="field full" style="flex-direction:row; gap:10px;">
                 <button class="btn btn-primary" type="submit">ذخیره قسمت</button>
@@ -608,6 +652,56 @@
         </div>
       </section>
 
+      <!-- TAB: COLLABORATION REQUESTS -->
+      <section id="tab-collab" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">درخواست‌های همکاری و مدیریت ادمین کانال‌ها</div>
+          </div>
+          <div id="collab-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: NOTIFICATIONS -->
+      <section id="tab-notifications" class="tab-panel hidden">
+        <div class="split-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">ارسال اعلان جدید به همه کاربران</div>
+            </div>
+            <form id="notif-form" class="form-grid">
+              <div class="field full">
+                <label>عنوان اعلان</label>
+                <input id="nf-title" required placeholder="مثلاً قسمت جدید مانهوای امپراتور منتشر شد" />
+              </div>
+              <div class="field">
+                <label>اثر مرتبط (اختیاری)</label>
+                <select id="nf-seriesId">
+                  <option value="">اعلان عمومی (بدون اثر خاص)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>شماره قسمت (اختیاری)</label>
+                <input id="nf-episodeNum" type="number" min="1" placeholder="مثلاً 12" dir="ltr" />
+              </div>
+              <div class="field full">
+                <label>متن پیام اعلان</label>
+                <textarea id="nf-message" rows="3" required placeholder="متن اطلاع‌رسانی برای نمایش در بخش اعلانات پروفایل کاربران..."></textarea>
+              </div>
+              <div class="field full" style="flex-direction:row; gap:10px;">
+                <button class="btn btn-primary" type="submit">انتشار اعلان</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">اعلانات منتشرشده</div>
+            </div>
+            <div id="notifications-list"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 6: SETTINGS -->
       <section id="tab-settings" class="tab-panel hidden">
         <div class="card" style="max-width:680px;">
@@ -635,6 +729,29 @@
             </div>
             <div class="field full">
               <button class="btn btn-primary" type="submit">ذخیره تنظیمات</button>
+            </div>
+          </form>
+        </div>
+        <div class="card" style="max-width:680px; margin-top:16px;">
+          <div class="card-head">
+            <div class="card-title">تنظیمات ربات پست خودکار کانال و دکمه شیشه‌ای</div>
+          </div>
+          <div id="bot-token-status" class="item-sub" style="margin-bottom:12px;"></div>
+          <form id="bot-config-form" class="form-grid">
+            <div class="field full">
+              <label>توکن ربات تلگرام (BotFather Token — اختیاری جهت جایگزینی توکن ذخیره‌شده در سرور)</label>
+              <input id="bc-botToken" type="password" autocomplete="off" placeholder="123456789:AAH..." dir="ltr" />
+            </div>
+            <div class="field">
+              <label>یوزرنیم ربات (بدون @ یا با @)</label>
+              <input id="bc-botUsername" placeholder="@YourBot" dir="ltr" />
+            </div>
+            <div class="field">
+              <label>آیدی کانال تلگرام (مثل @QahryarChannel یا -100...)</label>
+              <input id="bc-channelChatId" placeholder="@QahryarChannel" dir="ltr" />
+            </div>
+            <div class="field full" style="flex-direction:row; gap:10px;">
+              <button class="btn btn-primary" type="submit">ذخیره تنظیمات ربات کانال</button>
             </div>
           </form>
         </div>
@@ -780,6 +897,9 @@
       state.tickets = data.tickets || [];
       state.donations = data.donations || [];
       state.comments = data.comments || [];
+      state.collabRequests = data.collabRequests || [];
+      state.notifications = data.notifications || [];
+      state.botConfigSummary = data.botConfigSummary || {};
       state.settings = data.settings || {};
       state.episodesBySeries = data.episodesBySeries || {};
       renderAll();
@@ -807,6 +927,26 @@
       renderTicketsList();
       renderDonationsList();
       renderCommentsList();
+      if (typeof renderCollabList === 'function') renderCollabList();
+      if (typeof renderNotificationsList === 'function') renderNotificationsList();
+      const nfSeriesEl = document.getElementById('nf-seriesId');
+      if (nfSeriesEl) {
+        const prev = nfSeriesEl.value;
+        nfSeriesEl.innerHTML = '<option value="">اعلان عمومی (بدون اثر خاص)</option>' +
+          (state.series || []).map(s => `<option value="${esc(s.id)}">${esc(s.titleFa)}</option>`).join('');
+        if (prev && (state.series || []).some(s => s.id === prev)) nfSeriesEl.value = prev;
+      }
+      const cfg = state.botConfigSummary || {};
+      const botStatusEl = document.getElementById('bot-token-status');
+      const botUserEl = document.getElementById('bc-botUsername');
+      const botChatEl = document.getElementById('bc-channelChatId');
+      if (botStatusEl) {
+        botStatusEl.textContent = cfg.hasToken
+          ? `وضعیت توکن ربات: متصل${cfg.tokenHint ? ` (${cfg.tokenHint})` : ''}`
+          : 'وضعیت توکن ربات: هنوز تنظیم نشده است';
+      }
+      if (botUserEl && !botUserEl.matches(':focus')) botUserEl.value = cfg.botUsername || '';
+      if (botChatEl && !botChatEl.matches(':focus')) botChatEl.value = cfg.channelChatId || '';
       fillSettingsForm();
     }
 
@@ -850,13 +990,18 @@
               <span>${esc(s.titleFa)}</span>
               <span class="badge badge-sky">${esc(s.type)}</span>
               ${visBadge(s.visibility || 'all')}
+              ${s.approvalStatus === 'pending' ? '<span class="badge" style="background:rgba(245,158,11,0.16);color:#d97706;">در انتظار تایید</span>' : (s.approvalStatus === 'rejected' ? '<span class="badge badge-rose">رد شده</span>' : '')}
             </div>
             <div class="item-sub">
               ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
+              ${s.publisherName ? ` • منتشرکننده: ${esc(s.publisherName)}` : ''}
               ${s.uploadBotUrl ? ' • لینک اختصاصی ربات دارد' : ''}
             </div>
           </div>
           <div class="item-actions">
+            ${s.approvalStatus === 'pending' ? `<button class="btn btn-sm btn-primary" type="button" onclick="window.__approveWork('${esc(s.id)}','approved')">تایید و انتشار</button>` : ''}
+            ${s.approvalStatus === 'pending' ? `<button class="btn btn-sm btn-danger" type="button" onclick="window.__approveWork('${esc(s.id)}','rejected')">رد</button>` : ''}
+            <button class="btn btn-sm" type="button" onclick="window.__sendChannelPost('${esc(s.id)}')">پست کانال</button>
             <button class="btn btn-sm" type="button" onclick="window.__editSeries('${esc(s.id)}')">ویرایش</button>
             <button class="btn btn-sm" type="button" onclick="window.__openSeriesEpisodes('${esc(s.id)}')">قسمت‌ها</button>
             <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteSeries('${esc(s.id)}')">حذف</button>
@@ -865,12 +1010,37 @@
       `).join('');
     }
 
+    window.__approveWork = async (id, status) => {
+      try {
+        await api(`/api/admin/series/${encodeURIComponent(id)}/approve`, {
+          method: 'POST',
+          body: JSON.stringify({ approvalStatus: status, status }),
+        });
+        await loadAllAdminData();
+        showToast(status === 'approved' ? 'اثر تایید و منتشر شد' : 'اثر رد شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.__sendChannelPost = async (id) => {
+      try {
+        await api(`/api/admin/series/${encodeURIComponent(id)}/channel-post`, {
+          method: 'POST',
+          body: JSON.stringify({ seriesId: id }),
+        });
+        showToast('پست با دکمه شیشه‌ای به کانال تلگرام ارسال شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
     function resetSeriesForm() {
       document.getElementById('series-form').reset();
       document.getElementById('sf-id').value = '';
       document.getElementById('sf-year').value = '2026';
       document.getElementById('sf-rating').value = '4.8';
-      document.getElementById('sf-views').value = '100';
+      document.getElementById('sf-views').value = '350';
       document.getElementById('sf-onlineReaderEnabled').checked = true;
       document.getElementById('series-form-title').textContent = 'افزودن اثر جدید';
     }
@@ -988,6 +1158,8 @@
       document.getElementById('ef-botDownloadUrl').value = '';
       document.getElementById('ef-pages').value = '';
       document.getElementById('ef-content').value = '';
+      const nf = document.getElementById('ef-notify');
+      if (nf) nf.checked = false;
       document.getElementById('ep-form-title').textContent = 'افزودن / ویرایش قسمت';
     }
     document.getElementById('btn-ep-reset').addEventListener('click', resetEpisodeForm);
@@ -1012,6 +1184,7 @@
             </div>
           </div>
           <div class="item-actions">
+            <button class="btn btn-sm" type="button" onclick="window.__notifyEp('${esc(sid)}','${esc(ep.id)}')">اطلاع‌رسانی</button>
             <button class="btn btn-sm" type="button" onclick="window.__editEp('${esc(sid)}','${esc(ep.id)}')">ویرایش</button>
             <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteEp('${esc(sid)}','${esc(ep.id)}')">حذف</button>
           </div>
@@ -1055,26 +1228,94 @@
       const s = state.series.find(x => x.id === sid);
       const isNovel = s && s.type === 'وب‌ناول';
       const pages = document.getElementById('ef-pages').value.split('\n').map(x => x.trim()).filter(Boolean);
+      const notifyCheckbox = document.getElementById('ef-notify');
+      const notifyUsers = !!(notifyCheckbox && notifyCheckbox.checked);
+      const numVal = Number(document.getElementById('ef-num').value) || 1;
+      const titleVal = document.getElementById('ef-title').value.trim();
       const payload = {
         id: document.getElementById('ef-id').value.trim() || undefined,
         seriesId: sid,
-        num: Number(document.getElementById('ef-num').value) || 1,
-        title: document.getElementById('ef-title').value.trim(),
+        num: numVal,
+        title: titleVal,
         date: document.getElementById('ef-date').value.trim(),
         botDownloadUrl: document.getElementById('ef-botDownloadUrl').value.trim(),
         isFreeNovel: !!isNovel,
         pages: isNovel ? [] : pages,
         content: isNovel ? document.getElementById('ef-content').value : '',
+        notify: notifyUsers,
       };
       try {
-        await api('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
+        const res = await api('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
+        if (notifyUsers && !(res && res.notified)) {
+          await api('/api/admin/notifications', {
+            method: 'POST',
+            body: JSON.stringify({
+              seriesId: sid,
+              episodeNum: numVal,
+              title: `قسمت ${numVal} ${s ? s.titleFa : ''} منتشر شد`,
+              message: titleVal || `قسمت ${numVal} اکنون در ربات و مینی‌اپ در دسترس است.`,
+            }),
+          }).catch(() => {});
+        }
         resetEpisodeForm();
         await loadAllAdminData();
-        showToast('قسمت ذخیره شد');
+        showToast(notifyUsers ? 'قسمت ذخیره شد و اعلان به کاربران ارسال گردید' : 'قسمت ذخیره شد');
       } catch (err) {
         showToast(err.message);
       }
     });
+
+    const epBatchForm = document.getElementById('ep-batch-form');
+    if (epBatchForm) {
+      epBatchForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sid = epSeriesSelect.value;
+        if (!sid) return showToast('ابتدا یک اثر انتخاب کنید');
+        const fromNum = Number(document.getElementById('eb-from').value);
+        const toNum = Number(document.getElementById('eb-to').value);
+        const prefix = (document.getElementById('eb-prefix').value || 'قسمت').trim();
+        const dateVal = (document.getElementById('eb-date').value || 'امروز').trim();
+        const botDownloadUrl = (document.getElementById('eb-botDownloadUrl').value || '').trim();
+        const notifyEl = document.getElementById('eb-notify');
+        const notify = !!(notifyEl && notifyEl.checked);
+        if (!Number.isFinite(fromNum) || !Number.isFinite(toNum) || fromNum < 1 || toNum < fromNum) {
+          return showToast('بازه شماره قسمت‌ها نامعتبر است');
+        }
+        try {
+          const res = await api('/api/admin/episodes/batch', {
+            method: 'POST',
+            body: JSON.stringify({ seriesId: sid, fromNum, toNum, titlePrefix: prefix, date: dateVal, botDownloadUrl, notify }),
+          });
+          await loadAllAdminData();
+          showToast(`تعداد ${res.count || (toNum - fromNum + 1)} قسمت با لینک مشترک ذخیره شد`);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    window.__notifyEp = async (sid, epId) => {
+      const s = state.series.find(x => x.id === sid);
+      const ep = (state.episodesBySeries[sid] || []).find(x => x.id === epId);
+      if (!ep) return;
+      try {
+        await api('/api/admin/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            seriesId: sid,
+            episodeNum: ep.num,
+            title: `قسمت ${ep.num} «${s ? s.titleFa : ''}» منتشر شد`,
+            message: ep.title && ep.title !== `قسمت ${ep.num}`
+              ? `${ep.title} — هم‌اکنون در ربات و مینی‌اپ در دسترس است.`
+              : `قسمت ${ep.num} هم‌اکنون در ربات و مینی‌اپ در دسترس است.`,
+          }),
+        });
+        await loadAllAdminData();
+        showToast(`اعلان قسمت ${ep.num} ثبت و برای کاربران ارسال شد`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
 
     // VIP CRUD
     function renderVipList() {
@@ -1152,14 +1393,14 @@
       }
     });
 
-    // MEMBERS (LIST + BAN/UNBAN)
+    // MEMBERS (LIST + ROLE/LEVEL + BAN/UNBAN)
     const memberSearchInput = document.getElementById('member-search');
     if (memberSearchInput) memberSearchInput.addEventListener('input', renderMembersList);
 
     function renderMembersList() {
       const q = (memberSearchInput ? memberSearchInput.value : '').trim().toLowerCase();
       const filtered = state.members.filter(m =>
-        !q || String(m.telegramId || m.id || '').includes(q) || (m.tgUsername || '').toLowerCase().includes(q) || (m.firstName || '').toLowerCase().includes(q)
+        !q || String(m.telegramId || m.id || '').includes(q) || (m.username || m.tgUsername || '').toLowerCase().includes(q) || (m.firstName || '').toLowerCase().includes(q)
       );
       document.getElementById('members-count').textContent = filtered.length;
       const box = document.getElementById('members-list');
@@ -1171,15 +1412,18 @@
         const isOwner = Boolean(m.isOwner || String(m.telegramId || m.id) === '5414578437');
         const uname = String(m.username || m.tgUsername || '').replace(/^@/, '');
         const hasVip = Boolean(m.vipActive ?? m.isVip);
+        const role = m.role || (isOwner ? 'owner' : (hasVip ? 'vip' : 'user'));
         const lvl = m.level ?? Math.floor((Number(m.totalDonationToman) || 0) / 1000000);
+        const tid = esc(m.telegramId || m.id);
         return `
           <div class="list-item">
             <div class="item-main">
               <div class="item-title">
                 <span>${esc(m.firstName || 'کاربر')}</span>
-                <span class="badge" dir="ltr">ID: ${esc(m.telegramId || m.id)}</span>
+                <span class="badge" dir="ltr">ID: ${tid}</span>
                 ${uname ? `<span class="badge badge-sky" dir="ltr">@${esc(uname)}</span>` : ''}
                 ${isOwner ? '<span class="badge badge-all">مالک کل</span>' : ''}
+                ${role === 'channel_admin' ? '<span class="badge badge-sky">ادمین کانال</span>' : ''}
                 ${hasVip ? '<span class="badge badge-vip">VIP</span>' : ''}
                 ${m.banned ? '<span class="badge badge-admin">مسدود شده</span>' : ''}
                 <span class="badge">سطح ${lvl}</span>
@@ -1188,7 +1432,13 @@
             </div>
             <div class="item-actions">
               ${!isOwner ? `
-                <button class="btn btn-sm ${m.banned ? 'btn-success' : 'btn-danger'}" type="button" onclick="window.__toggleBan('${esc(m.telegramId || m.id)}', ${m.banned ? 'false' : 'true'})">
+                <select onchange="window.__setMemberRoleLevel('${tid}', { role: this.value })" style="padding:6px 8px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;">
+                  <option value="user" ${role==='user'?'selected':''}>کاربر عادی</option>
+                  <option value="vip" ${role==='vip'?'selected':''}>VIP</option>
+                  <option value="channel_admin" ${role==='channel_admin'?'selected':''}>ادمین کانال</option>
+                </select>
+                <button class="btn btn-sm" type="button" onclick="window.__setMemberRoleLevel('${tid}', { deltaLevel: 1 })">+۱ سطح</button>
+                <button class="btn btn-sm ${m.banned ? 'btn-success' : 'btn-danger'}" type="button" onclick="window.__toggleBan('${tid}', ${m.banned ? 'false' : 'true'})">
                   ${m.banned ? 'رفع مسدودیت' : 'مسدود کردن'}
                 </button>
               ` : ''}
@@ -1197,6 +1447,19 @@
         `;
       }).join('');
     }
+
+    window.__setMemberRoleLevel = async (tgId, body) => {
+      try {
+        await api('/api/admin/members/' + encodeURIComponent(tgId) + '/role-level', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        await loadAllAdminData();
+        showToast(body.deltaLevel ? 'سطح کاربر +۱ ارتقا یافت' : 'نقش کاربر تغییر یافت');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
 
     window.__toggleBan = async (tgId, banned) => {
       const reason = banned ? (prompt('دلیل مسدودیت (اختیاری):', 'نقض قوانین مینی‌اپ') ?? 'مسدود شده توسط مدیریت') : '';
@@ -1251,7 +1514,7 @@
       }
     };
 
-    // DONATIONS (SEPARATE TAB + MANUAL CREDIT BY NUMERIC ID + REPLY)
+    // DONATIONS (SEPARATE TAB + MANUAL CREDIT BY NUMERIC ID + REPLY + ONE-CLICK REJECT/APPROVE)
     function renderDonationsList() {
       document.getElementById('donations-count').textContent = state.donations.length;
       const dBox = document.getElementById('donations-list');
@@ -1261,7 +1524,7 @@
             <div class="item-title">
               <span>${esc(d.amountLabel || (Number(d.amountToman || 0).toLocaleString('en-US') + ' تومان'))}</span>
               <span class="badge badge-sky" dir="ltr">ID: ${esc(d.userId || d.telegramId || '')}</span>
-              <span class="badge ${d.status === 'تایید شده' || d.status === 'تایید شد' ? 'badge-all' : 'badge-vip'}">${esc(d.status || 'تایید شده')}</span>
+              <span class="badge ${d.status === 'تایید شده' || d.status === 'تایید شد' ? 'badge-all' : (d.status === 'رد شده' || d.status === 'رد شد' ? 'badge-admin' : 'badge-vip')}">${esc(d.status || 'تایید شده')}</span>
             </div>
             <div class="item-sub">${esc(d.userName || '')} • ${esc(d.date || '')}</div>
           </div>
@@ -1273,7 +1536,9 @@
               <option value="رد شده" ${d.status==='رد شده' || d.status==='رد شد' ? 'selected':''}>رد شده</option>
             </select>
             <input id="dr-${esc(d.id)}" value="${esc(d.adminReply || '')}" placeholder="پاسخ مدیریت به دونیت..." style="flex:1; min-width:160px; padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;" />
-            <button class="btn btn-sm btn-success" type="button" onclick="window.__saveDonation('${esc(d.id)}')">ذخیره</button>
+            <button class="btn btn-sm btn-success" type="button" onclick="window.__saveDonation('${esc(d.id)}', 'تایید شده')">✓ تایید</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__saveDonation('${esc(d.id)}', 'رد شده')">✕ رد</button>
+            <button class="btn btn-sm btn-primary" type="button" onclick="window.__saveDonation('${esc(d.id)}')">ذخیره</button>
             <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteDonation('${esc(d.id)}')">حذف</button>
           </div>
         </div>
@@ -1297,8 +1562,10 @@
       }
     });
 
-    window.__saveDonation = async (id) => {
-      const status = document.getElementById('ds-' + id)?.value || 'تایید شد';
+    window.__saveDonation = async (id, overrideStatus = null) => {
+      const sel = document.getElementById('ds-' + id);
+      const status = overrideStatus || sel?.value || 'تایید شده';
+      if (sel && overrideStatus) sel.value = overrideStatus;
       const adminReply = document.getElementById('dr-' + id)?.value.trim() || '';
       try {
         await api('/api/admin/donations/' + encodeURIComponent(id), {
@@ -1306,7 +1573,7 @@
           body: JSON.stringify({ status, adminReply }),
         });
         await loadAllAdminData();
-        showToast('وضعیت و پاسخ دونیت ذخیره شد');
+        showToast(status === 'رد شده' ? 'دونیت رد شد' : 'وضعیت و پاسخ دونیت ذخیره شد');
       } catch (err) {
         showToast(err.message);
       }
@@ -1323,13 +1590,114 @@
       }
     };
 
+    // COLLAB REQUESTS (CHANNEL ADMINS)
+    function renderCollabList() {
+      const box = document.getElementById('collab-list');
+      if (!box) return;
+      const list = state.collabRequests || [];
+      box.innerHTML = list.length ? list.map(cr => `
+        <div class="list-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div class="item-title">
+              <span>${esc(cr.channelName)}</span>
+              ${cr.channelHandle ? `<span class="badge badge-sky" dir="ltr">@${esc(cr.channelHandle)}</span>` : ''}
+              <span class="badge" dir="ltr">ID: ${esc(cr.userId || '')}</span>
+              <span class="badge ${cr.status === 'تایید شده' ? 'badge-all' : (cr.status === 'رد شده' ? 'badge-admin' : 'badge-vip')}">${esc(cr.status || 'در انتظار تایید')}</span>
+            </div>
+            <div class="item-sub">${esc(cr.userName || '')}</div>
+          </div>
+          ${cr.note ? `<div class="item-sub">${esc(cr.note)}</div>` : ''}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <input id="crr-${esc(cr.id)}" value="${esc(cr.adminReply || '')}" placeholder="پاسخ نتیجه همکاری..." style="flex:1; min-width:180px; padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px;" />
+            <button class="btn btn-sm btn-success" type="button" onclick="window.__reviewCollab('${esc(cr.id)}', true)">✓ تایید و ارتقا</button>
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__reviewCollab('${esc(cr.id)}', false)">✕ رد</button>
+          </div>
+        </div>
+      `).join('') : '<div class="item-sub">درخواست همکاری ثبت نشده است.</div>';
+    }
+
+    window.__reviewCollab = async (id, approved) => {
+      const adminReply = document.getElementById('crr-' + id)?.value.trim() || '';
+      try {
+        await api('/api/admin/collab-requests/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ approved, adminReply }),
+        });
+        await loadAllAdminData();
+        showToast(approved ? 'کاربر به ادمین کانال ارتقا یافت' : 'درخواست رد شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // NOTIFICATIONS
+    function renderNotificationsList() {
+      const sel = document.getElementById('nf-seriesId');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">اعلان عمومی</option>' + state.series.map(s => `<option value="${esc(s.id)}">${esc(s.titleFa)}</option>`).join('');
+        if (prev) sel.value = prev;
+      }
+      const box = document.getElementById('notifications-list');
+      if (!box) return;
+      const list = state.notifications || [];
+      box.innerHTML = list.length ? list.map(n => `
+        <div class="list-item">
+          <div class="item-main">
+            <div class="item-title">${esc(n.title)} ${n.seriesId ? `<span class="badge badge-sky">${esc(n.seriesTitle || n.seriesId)}</span>` : ''}</div>
+            <div class="item-sub">${esc(n.message || '')}</div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteNotification('${esc(n.id)}')">حذف</button>
+          </div>
+        </div>
+      `).join('') : '<div class="item-sub">هنوز اعلانی ثبت نشده است.</div>';
+    }
+
+    const notifForm = document.getElementById('notif-form');
+    if (notifForm) {
+      notifForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sid = document.getElementById('nf-seriesId').value;
+        const s = state.series.find(x => x.id === sid);
+        try {
+          await api('/api/admin/notifications', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: document.getElementById('nf-title').value.trim(),
+              message: document.getElementById('nf-message').value.trim(),
+              seriesId: sid,
+              seriesTitle: s ? s.titleFa : '',
+              episodeNum: Number(document.getElementById('nf-episodeNum').value) || 0,
+              type: sid ? 'chapter' : 'general',
+            }),
+          });
+          notifForm.reset();
+          await loadAllAdminData();
+          showToast('اعلان منتشر شد');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    window.__deleteNotification = async (id) => {
+      try {
+        await api('/api/admin/notifications/' + encodeURIComponent(id), { method: 'DELETE' });
+        await loadAllAdminData();
+        showToast('اعلان حذف شد');
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
     // COMMENTS
     function renderCommentsList() {
       const box = document.getElementById('comments-list');
       box.innerHTML = state.comments.length ? state.comments.map(c => `
         <div class="list-item">
           <div class="item-main">
-            <div class="item-title">${esc(c.userName)} <span class="badge">${esc(c.seriesId)}</span> ${c.spoiler ? '<span class="badge badge-vip">اسپویل</span>' : ''}</div>
+            <div class="item-title">${esc(c.userName)} ${c.userUsername ? `<span class="badge badge-sky" dir="ltr">@${esc(c.userUsername)}</span>` : ''} <span class="badge">${esc(c.seriesId)}</span> ${c.spoiler ? '<span class="badge badge-vip">اسپویل</span>' : ''}</div>
             <div class="item-sub">${esc(c.text)}</div>
           </div>
           <div class="item-actions">
@@ -1349,7 +1717,7 @@
       }
     };
 
-    // SETTINGS
+    // SETTINGS & TELEGRAM BOT CONFIG
     function fillSettingsForm() {
       const st = state.settings || {};
       document.getElementById('st-mainBotUrl').value = st.mainBotUrl || '';
@@ -1357,6 +1725,14 @@
       document.getElementById('st-adminTelegramId').value = st.adminTelegramId || '';
       document.getElementById('st-channelUrl').value = st.channelUrl || '';
       document.getElementById('st-vipNotice').value = st.vipNotice || '';
+      const bc = state.botConfigSummary || {};
+      const stBadge = document.getElementById('bot-token-status');
+      if (stBadge) {
+        stBadge.textContent = bc.hasBotToken ? 'توکن متصل ✓' : 'بدون توکن';
+        stBadge.className = bc.hasBotToken ? 'badge badge-all' : 'badge badge-vip';
+      }
+      if (document.getElementById('bc-botUsername')) document.getElementById('bc-botUsername').value = bc.botUsername || '';
+      if (document.getElementById('bc-channelChatId')) document.getElementById('bc-channelChatId').value = bc.channelChatId || '';
     }
 
     document.getElementById('settings-form').addEventListener('submit', async (e) => {
@@ -1376,6 +1752,28 @@
         showToast(err.message);
       }
     });
+
+    const botCfgForm = document.getElementById('bot-config-form');
+    if (botCfgForm) {
+      botCfgForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await api('/api/admin/bot-config', {
+            method: 'PUT',
+            body: JSON.stringify({
+              botToken: document.getElementById('bc-botToken').value.trim(),
+              botUsername: document.getElementById('bc-botUsername').value.trim(),
+              channelChatId: document.getElementById('bc-channelChatId').value.trim(),
+            }),
+          });
+          document.getElementById('bc-botToken').value = '';
+          await loadAllAdminData();
+          showToast('تنظیمات ربات پست کانال ذخیره شد');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
 
     initAuth();
   </script>

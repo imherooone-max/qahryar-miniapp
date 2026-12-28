@@ -15,8 +15,42 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>
+  <script>
+    (function () {
+      try {
+        var SS_KEY = 'qahryar_tg_init_data_ss';
+        var rawHash = (window.location.hash || '').replace(/^#/, '');
+        var rawSearch = (window.location.search || '').replace(/^\?/, '');
+        var hParams = new URLSearchParams(rawHash);
+        var sParams = new URLSearchParams(rawSearch);
+        var initData = hParams.get('tgWebAppData') || sParams.get('tgWebAppData') || '';
+        if (!initData) {
+          try { initData = sessionStorage.getItem(SS_KEY) || ''; } catch (e) {}
+        } else {
+          try { sessionStorage.setItem(SS_KEY, initData); } catch (e) {}
+        }
+        var user = null;
+        if (initData) {
+          var uRaw = new URLSearchParams(initData).get('user');
+          if (uRaw) {
+            try { user = JSON.parse(uRaw); } catch (e) {}
+          }
+        }
+        if (initData || user) {
+          window.__qahryarTgFallback = {
+            initData: initData,
+            initDataUnsafe: user ? { user: user } : {},
+            platform: hParams.get('tgWebAppPlatform') || 'mobile',
+            ready: function () {},
+            expand: function () {},
+          };
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <style>
     /* Base Reset */
     *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: rgba(255,255,255,0.1); }
@@ -178,14 +212,18 @@
       font-variant: var(--novel-font-variant);
       text-shadow: var(--novel-text-shadow);
       -webkit-text-stroke: var(--novel-text-stroke);
+      overflow-x: hidden;
+      max-width: 100%;
     }
     .novel-body p {
       margin: 0 0 var(--novel-para-spacing);
       text-indent: var(--novel-text-indent);
+      width: min(100%, calc(100% / max(0.5, var(--novel-scale-x, 1))));
+      box-sizing: border-box;
       transform: translateY(var(--novel-baseline)) scale(var(--novel-scale-x), var(--novel-scale-y)) skewX(var(--novel-skew-x));
       transform-origin: right center;
     }
-    .novel-body[data-align="center"] p { transform-origin: center center; }
+    .novel-body[data-align="center"] p { transform-origin: center center; margin-inline: auto; }
     .novel-body p:last-child { margin-bottom: 0; }
     .speaker-name { font-weight: 800; color: #a78bfa; }
     .scene-break {
@@ -686,7 +724,7 @@
       <nav id="desktop-nav" class="hidden lg:flex items-center gap-1 text-xs font-bold" aria-label="منوی اصلی">
         <button data-nav="home" onclick="navigate('home')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">خانه</button>
         <button data-nav="novels" onclick="navigate('novels')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">وب‌ناول</button>
-        <button data-nav="archive" onclick="navigate('archive')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">آرشیو</button>
+        <button data-nav="archive" onclick="navigate('archive')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">جستجو</button>
         <button data-nav="latest" onclick="navigate('latest')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">آخرین قسمت‌ها</button>
         <button data-nav="bookmarks" onclick="navigate('bookmarks')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">نشانک‌ها</button>
         <button data-nav="profile" onclick="navigate('profile')" class="nav-btn px-3 py-2 rounded-xl transition hover:bg-white/10">پروفایل</button>
@@ -730,8 +768,8 @@
             وب‌ناول و تایپوگرافی
           </button>
           <button onclick="navigate('archive'); toggleMobileDrawer(false)" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
-            آرشیو و جستجو
+            <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            جستجو
           </button>
           <button onclick="navigate('latest'); toggleMobileDrawer(false)" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center gap-2.5">
             <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -781,7 +819,7 @@
           <div class="flex flex-col gap-2 text-muted">
             <button onclick="navigate('latest')" class="text-right hover:text-white transition">آخرین به‌روزرسانی‌ها</button>
             <button onclick="navigate('novels')" class="text-right hover:text-white transition">خواندن رایگان وب‌ناول</button>
-            <button onclick="navigate('archive')" class="text-right hover:text-white transition">آرشیو مانهوا، مانها و مانگا</button>
+            <button onclick="navigate('archive')" class="text-right hover:text-white transition">جستجوی مانهوا، مانها و مانگا</button>
             <button onclick="openVipGateModal('اشتراک ویژه قهریار')" class="text-right hover:text-white transition text-amber-300">خرید اشتراک ویژه</button>
           </div>
         </div>
@@ -804,7 +842,7 @@
     </div>
   </footer>
 
-  <!-- Mobile Bottom Navigation (خانه / وب‌ناول / آرشیو / نشانک‌ها / پروفایل) -->
+  <!-- Mobile Bottom Navigation (خانه / وب‌ناول / جستجو / نشانک‌ها / پروفایل) -->
   <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 surface-glass border-t px-2 py-1.5" aria-label="منوی موبایل">
     <div class="grid grid-cols-5 gap-1 text-[10px] font-bold">
       <button data-nav="home" onclick="navigate('home')" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition">
@@ -816,8 +854,8 @@
         <span>وب‌ناول</span>
       </button>
       <button data-nav="archive" onclick="navigate('archive')" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
-        <span>آرشیو</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+        <span>جستجو</span>
       </button>
       <button data-nav="bookmarks" onclick="navigate('bookmarks')" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
@@ -1103,24 +1141,88 @@
     const DEFAULT_SERIES = [];
 
     /* ==========================================================
-       4. TELEGRAM WEBAPP & STATE PERSISTENCE
+       4. TELEGRAM WEBAPP, RESILIENT API FAILOVER & STATE PERSISTENCE
        ========================================================== */
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    function getLiveTg() {
+      if (window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || window.Telegram.WebApp.platform)) {
+        return window.Telegram.WebApp;
+      }
+      return window.__qahryarTgFallback || (window.Telegram && window.Telegram.WebApp) || null;
+    }
+
+    const tg = getLiveTg();
     if (tg) {
-      try { tg.ready(); tg.expand(); } catch (e) {}
+      try { tg.ready && tg.ready(); tg.expand && tg.expand(); } catch (e) {}
+    }
+
+    function tryGetTgInitData() {
+      const live = getLiveTg();
+      if (live && typeof live.initData === 'string' && live.initData.trim()) return live.initData;
+      if (window.__qahryarTgFallback && window.__qahryarTgFallback.initData) return window.__qahryarTgFallback.initData;
+      return '';
     }
 
     function getCurrentTgUser() {
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        return tg.initDataUnsafe.user;
+      const live = getLiveTg();
+      if (live && live.initDataUnsafe && live.initDataUnsafe.user && live.initDataUnsafe.user.id) {
+        return live.initDataUnsafe.user;
+      }
+      const rawInit = tryGetTgInitData();
+      if (rawInit) {
+        try {
+          const uStr = new URLSearchParams(rawInit).get('user');
+          if (uStr) {
+            const parsed = JSON.parse(uStr);
+            if (parsed && parsed.id) return parsed;
+          }
+        } catch (e) {}
+      }
+      if (window.__qahryarTgFallback && window.__qahryarTgFallback.initDataUnsafe && window.__qahryarTgFallback.initDataUnsafe.user) {
+        return window.__qahryarTgFallback.initDataUnsafe.user;
       }
       return { id: 100001, first_name: 'کاربر مهمان', username: 'guest_user', photo_url: '' };
     }
 
     const PREFS_KEY = 'qahryar_device_prefs_v1';
-    const API_BASE = window.location.hostname.includes('github.io')
-      ? 'https://qahryar-miniapp-11056337461.us-east1.run.app'
-      : (window.location.protocol === 'file:' ? 'http://localhost:8080' : '');
+    const HOME_CACHE_KEY = 'qahryar_home_swr_v2';
+    const PRIMARY_CLOUD_RUN = 'https://qahryar-miniapp-11056337461.us-east1.run.app';
+    const ALT_CLOUD_RUN = 'https://qahryar-miniapp-vr4xo77d3a-ue.a.run.app';
+    const API_BASES = (() => {
+      if (window.location.protocol === 'file:') return ['http://localhost:8080'];
+      const list = [];
+      if (!window.location.hostname.includes('github.io') && window.location.origin) {
+        list.push(window.location.origin);
+      }
+      if (!list.includes(PRIMARY_CLOUD_RUN)) list.push(PRIMARY_CLOUD_RUN);
+      if (!list.includes(ALT_CLOUD_RUN)) list.push(ALT_CLOUD_RUN);
+      return list;
+    })();
+    let API_BASE = API_BASES[0] || '';
+
+    async function fetchApi(path, options = {}, timeoutMs = 11000) {
+      const orderedBases = [API_BASE, ...API_BASES.filter(b => b !== API_BASE)];
+      let lastErr = null;
+      for (const base of orderedBases) {
+        const cleanBase = base === window.location.origin && !window.location.hostname.includes('github.io') && window.location.protocol !== 'file:' ? '' : base;
+        const url = `${cleanBase}${path}`;
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: ctrl.signal });
+          clearTimeout(tid);
+          if (res.status >= 502) {
+            lastErr = new Error('HTTP ' + res.status);
+            continue;
+          }
+          API_BASE = base;
+          return res;
+        } catch (err) {
+          clearTimeout(tid);
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('خطا در اتصال به سرور');
+    }
 
     const DEFAULT_TYPO = {
       fontFamily: "'Vazirmatn', sans-serif",
@@ -1155,10 +1257,13 @@
         dbLoaded: false,
         dbError: false,
         isAdmin: false,
+        role: 'user',
+        channelProfile: null,
         banned: false,
         banReason: '',
         theme: 'midnight',
         series: [],
+        notifications: [],
         serverVip: { isVip: false, vipRecord: null },
         bookmarks: {},
         readChapters: {},
@@ -1173,6 +1278,9 @@
           joinedLabel: 'عضو فعال قهریار',
           donations: [],
           myComments: [],
+          channelComments: [],
+          notifications: [],
+          collabRequest: null,
           totalDonationToman: 0,
           level: 0,
           progressPct: 0,
@@ -1221,7 +1329,7 @@
         tgId: String(u.id || ''),
         tgUsername: u.username || '',
         firstName: u.first_name || 'کاربر قهریار',
-        initData: tg?.initData || '',
+        initData: tryGetTgInitData(),
         bookmarks: state.bookmarks || {},
         readChapters: state.readChapters || {},
         history: state.history || [],
@@ -1244,15 +1352,123 @@
       });
     }
 
+    function writeHomeSwrCache() {
+      try {
+        const uid = String(getCurrentTgUser().id || '');
+        if (!uid || !state.dbLoaded || state.banned) return;
+        const snapshot = {
+          uid,
+          savedAt: Date.now(),
+          isAdmin: state.isAdmin,
+          role: state.role,
+          channelProfile: state.channelProfile,
+          settings: state.botSettings,
+          vipStatus: state.serverVip,
+          series: (state.series || []).slice(0, 80).map(s => {
+            const { chapters, comments, ...light } = s;
+            return light;
+          }),
+          notifications: (state.notifications || []).slice(0, 20),
+          profileSummary: {
+            bookmarks: state.bookmarks || {},
+            readChapters: state.readChapters || {},
+            history: (state.history || []).slice(0, 40),
+            userReactions: state.userReactions || {},
+            userRatings: state.userRatings || {},
+            likedComments: state.likedComments || {},
+            likedChapters: state.likedChapters || {},
+            totalDonationToman: state.profileMeta?.totalDonationToman || 0,
+            level: state.profileMeta?.level || 0,
+            progressPct: state.profileMeta?.progressPct || 0,
+            remainingToNext: state.profileMeta?.remainingToNext ?? 1000000,
+          },
+        };
+        localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function readHomeSwrCache() {
+      try {
+        const uid = String(getCurrentTgUser().id || '');
+        const raw = localStorage.getItem(HOME_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.uid !== uid || !Array.isArray(parsed.series) || !parsed.series.length) return null;
+        if (Date.now() - (parsed.savedAt || 0) > 7 * 86400000) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyHomePayload(data) {
+      if (!data) return;
+      state.banned = false;
+      state.banReason = '';
+      state.isAdmin = Boolean(data.isAdmin);
+      state.role = data.role || (state.isAdmin ? 'owner' : 'user');
+      if (data.channelProfile) state.channelProfile = data.channelProfile;
+      if (Array.isArray(data.notifications)) state.notifications = data.notifications;
+
+      const prevMap = new Map((state.series || []).map(x => [x.id, x]));
+      state.series = (Array.isArray(data.series) ? data.series : []).map(s => {
+        const prev = prevMap.get(s.id);
+        if (prev && loadedSeriesDetails.has(s.id)) {
+          return { ...prev, ...s, chapters: prev.chapters, comments: prev.comments };
+        }
+        return s;
+      });
+
+      state.botSettings = Object.assign({}, state.botSettings, data.settings || {});
+      state.serverVip = data.vipStatus || { isVip: false, vipRecord: null };
+      if (Array.isArray(data.tickets)) state.tickets = data.tickets;
+      if (Array.isArray(data.donations)) state.profileMeta.donations = data.donations;
+      if (data.profileSummary) {
+        state.profileMeta.totalDonationToman = Number(data.profileSummary.totalDonationToman || 0);
+        state.profileMeta.level = Number(data.profileSummary.level || 0);
+        state.profileMeta.progressPct = Number(data.profileSummary.progressPct || 0);
+        state.profileMeta.remainingToNext = Number(data.profileSummary.remainingToNext ?? 1000000);
+        if (data.profileSummary.joinedAt) {
+          const ts = Date.parse(data.profileSummary.joinedAt);
+          if (!Number.isNaN(ts)) state.profileMeta.joinedTimestamp = ts;
+        }
+      }
+
+      const p = data.profile || data.profileSummary || {};
+      if (p.joinedAt) {
+        const ts = Date.parse(p.joinedAt);
+        if (!Number.isNaN(ts)) state.profileMeta.joinedTimestamp = ts;
+      }
+      state.bookmarks = p.bookmarks || {};
+      state.readChapters = p.readChapters || {};
+      state.history = Array.isArray(p.history) ? p.history : [];
+      state.userReactions = p.userReactions || {};
+      state.userRatings = p.userRatings || {};
+      state.likedComments = p.likedComments || {};
+      state.likedChapters = p.likedChapters || {};
+
+      if (!state.series.some(s => s.id === currentSeriesId) && state.series.length) {
+        currentSeriesId = state.series[0].id;
+      }
+      const firstNovel = state.series.find(s => s.type === 'وب‌ناول');
+      if (firstNovel && !state.series.some(s => s.id === novelReaderSeriesId && s.type === 'وب‌ناول')) {
+        novelReaderSeriesId = firstNovel.id;
+      }
+      lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
+      state.dbLoaded = true;
+      state.dbError = false;
+    }
+
     function syncProfileToServer() {
       if (!state.dbLoaded || state.banned) return;
+      writeHomeSwrCache();
       const payload = buildProfileSyncPayload();
       const digest = profileDigest(payload);
       if (digest === lastSyncedProfileJson) return;
       lastSyncedProfileJson = digest;
       clearTimeout(profileSyncTimer);
       profileSyncTimer = setTimeout(() => {
-        fetch(`${API_BASE}/api/profile/sync`, {
+        fetchApi('/api/profile/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -1273,13 +1489,21 @@
 
     async function bootstrapFromDatabase(silent = false) {
       if (!silent) {
-        state.dbError = false;
-        render();
+        const cached = readHomeSwrCache();
+        if (cached && !state.dbLoaded) {
+          applyHomePayload(cached);
+          applyTheme();
+          render();
+          silent = true;
+        } else {
+          state.dbError = false;
+          render();
+        }
       }
       try {
         const u = getCurrentTgUser();
-        const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&firstName=${encodeURIComponent(u.first_name || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
-        const res = await fetch(`${API_BASE}/api/home?${qs}`);
+        const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&firstName=${encodeURIComponent(u.first_name || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
+        const res = await fetchApi(`/api/home?${qs}`, {}, 11000);
         if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
         const data = await res.json();
 
@@ -1293,62 +1517,17 @@
           return;
         }
 
-        state.banned = false;
-        state.banReason = '';
-        state.isAdmin = Boolean(data.isAdmin);
-
-        const prevMap = new Map((state.series || []).map(x => [x.id, x]));
-        state.series = (Array.isArray(data.series) ? data.series : []).map(s => {
-          const prev = prevMap.get(s.id);
-          if (prev && loadedSeriesDetails.has(s.id)) {
-            return { ...prev, ...s, chapters: prev.chapters, comments: prev.comments };
-          }
-          return s;
-        });
-
-        state.botSettings = Object.assign({}, state.botSettings, data.settings || {});
-        state.serverVip = data.vipStatus || { isVip: false, vipRecord: null };
-        if (Array.isArray(data.tickets)) state.tickets = data.tickets;
-        if (Array.isArray(data.donations)) state.profileMeta.donations = data.donations;
-        if (data.profileSummary) {
-          state.profileMeta.totalDonationToman = Number(data.profileSummary.totalDonationToman || 0);
-          state.profileMeta.level = Number(data.profileSummary.level || 0);
-          state.profileMeta.progressPct = Number(data.profileSummary.progressPct || 0);
-          state.profileMeta.remainingToNext = Number(data.profileSummary.remainingToNext ?? 1000000);
-          if (data.profileSummary.joinedAt) {
-            const ts = Date.parse(data.profileSummary.joinedAt);
-            if (!Number.isNaN(ts)) state.profileMeta.joinedTimestamp = ts;
-          }
-        }
-
-        const p = data.profile || {};
-        if (p.joinedAt) {
-          const ts = Date.parse(p.joinedAt);
-          if (!Number.isNaN(ts)) state.profileMeta.joinedTimestamp = ts;
-        }
-        state.bookmarks = p.bookmarks || {};
-        state.readChapters = p.readChapters || {};
-        state.history = Array.isArray(p.history) ? p.history : [];
-        state.userReactions = p.userReactions || {};
-        state.userRatings = p.userRatings || {};
-        state.likedComments = p.likedComments || {};
-        state.likedChapters = p.likedChapters || {};
-
-        if (!state.series.some(s => s.id === currentSeriesId) && state.series.length) {
-          currentSeriesId = state.series[0].id;
-        }
-        const firstNovel = state.series.find(s => s.type === 'وب‌ناول');
-        if (firstNovel && !state.series.some(s => s.id === novelReaderSeriesId && s.type === 'وب‌ناول')) {
-          novelReaderSeriesId = firstNovel.id;
-        }
-
-        lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
-        state.dbLoaded = true;
+        applyHomePayload(data);
+        writeHomeSwrCache();
         applyTheme();
         render();
       } catch (err) {
-        state.dbError = true;
-        render();
+        if (!state.dbLoaded) {
+          state.dbError = true;
+          render();
+        } else if (!silent) {
+          showToast('همگام‌سازی زنده موقتاً با تاخیر مواجه شد', 'warn');
+        }
       }
     }
 
@@ -1373,10 +1552,14 @@
     let autoScrollTimer = null;
 
     /* ==========================================================
-       5. USER VIP, OWNER ADMIN & MODAL HELPERS
+       5. USER VIP, CHANNEL ADMIN, OWNER ADMIN & MODAL HELPERS
        ========================================================== */
     function isOwnerAdmin() {
-      return Boolean(state.isAdmin && String(getCurrentTgUser().id || '') === OWNER_TG_ID);
+      return Boolean((state.isAdmin || state.role === 'owner') && String(getCurrentTgUser().id || '') === OWNER_TG_ID);
+    }
+
+    function isChannelAdmin() {
+      return Boolean(state.role === 'channel_admin');
     }
 
     function getVipRecord() {
@@ -1391,6 +1574,8 @@
       const owner = isOwnerAdmin();
       const vip = isUserVip();
       return state.series.filter(s => {
+        const appSt = s.approvalStatus || 'approved';
+        if ((appSt === 'pending' || appSt === 'rejected') && !owner) return false;
         const vis = s.visibility || 'all';
         if (vis === 'admin') return owner;
         if (vis === 'vip') return owner || vip;
@@ -1400,8 +1585,9 @@
 
     function openExternalTelegram(url) {
       if (!url) return;
-      if (tg && typeof tg.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
-        tg.openTelegramLink(url);
+      const liveTg = getLiveTg();
+      if (liveTg && typeof liveTg.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
+        liveTg.openTelegramLink(url);
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');
       }
@@ -1455,9 +1641,9 @@
     }
 
     /* ==========================================================
-       6. 2-THEME MANAGEMENT, LAZY SECTION LOADING & ROUTING
+       6. 2-THEME MANAGEMENT, NON-BLOCKING SECTION LOADING & ROUTING
        ========================================================== */
-    let sectionLoading = '';
+    let inlineSyncing = false;
     const loadedSeriesDetails = new Set();
     let loadedNovelsMeta = false;
     const loadedEpisodeContents = new Set();
@@ -1465,12 +1651,11 @@
 
     async function loadNovelsMetaFromServer() {
       if (loadedNovelsMeta) return;
-      sectionLoading = 'در حال بارگذاری وب‌ناول‌ها...';
-      render();
+      inlineSyncing = true;
       try {
         const u = getCurrentTgUser();
-        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
-        const res = await fetch(`${API_BASE}/api/novels?${qs}`);
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
+        const res = await fetchApi(`/api/novels?${qs}`, {}, 10000);
         if (res.ok) {
           const data = await res.json();
           const map = new Map((data.novels || []).map(n => [n.id, n]));
@@ -1485,19 +1670,18 @@
         }
       } catch (e) {
       } finally {
-        sectionLoading = '';
-        render();
+        inlineSyncing = false;
+        if (currentRoute === 'novels') render();
       }
     }
 
     async function loadSeriesDetailFromServer(seriesId) {
       if (!seriesId || loadedSeriesDetails.has(seriesId)) return;
-      sectionLoading = 'در حال دریافت اطلاعات اثر و فهرست قسمت‌ها...';
-      render();
+      inlineSyncing = true;
       try {
         const u = getCurrentTgUser();
-        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
-        const res = await fetch(`${API_BASE}/api/series/${encodeURIComponent(seriesId)}?${qs}`);
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
+        const res = await fetchApi(`/api/series/${encodeURIComponent(seriesId)}?${qs}`, {}, 10000);
         if (res.ok) {
           const data = await res.json();
           if (data.series) {
@@ -1515,25 +1699,30 @@
         }
       } catch (e) {
       } finally {
-        sectionLoading = '';
-        render();
+        inlineSyncing = false;
+        if (currentRoute === 'series' && currentSeriesId === seriesId) render();
       }
     }
 
     async function loadProfileDetailsFromServer(force = false) {
       if (loadedProfileDetails && !force) return;
-      sectionLoading = 'در حال دریافت جزئیات پروفایل...';
-      render();
+      inlineSyncing = true;
       try {
         const u = getCurrentTgUser();
-        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
-        const res = await fetch(`${API_BASE}/api/profile/details?${qs}`);
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
+        const res = await fetchApi(`/api/profile/details?${qs}`, {}, 10000);
         if (res.ok) {
           const d = await res.json();
           state.tickets = d.tickets || [];
+          if (d.role) state.role = d.role;
+          if (d.channelProfile) state.channelProfile = d.channelProfile;
+          if (Array.isArray(d.notifications)) state.notifications = d.notifications;
           state.profileMeta = state.profileMeta || {};
           state.profileMeta.donations = d.donations || [];
           state.profileMeta.myComments = d.comments || [];
+          state.profileMeta.channelComments = d.channelComments || [];
+          state.profileMeta.notifications = d.notifications || [];
+          state.profileMeta.collabRequest = d.collabRequest || null;
           state.profileMeta.totalDonationToman = Number(d.totalDonationToman || 0);
           state.profileMeta.level = Number(d.level || 0);
           state.profileMeta.progressPct = Number(d.progressPct || 0);
@@ -1542,8 +1731,10 @@
         }
       } catch (e) {
       } finally {
-        sectionLoading = '';
-        render();
+        inlineSyncing = false;
+        if (['profile', 'support', 'donations', 'my-comments', 'notifications', 'collab', 'channel-panel'].includes(currentRoute)) {
+          render();
+        }
       }
     }
 
@@ -1553,7 +1744,9 @@
         await loadNovelsMetaFromServer();
       } else if (route === 'series' && seriesId) {
         await loadSeriesDetailFromServer(seriesId);
-      } else if (route === 'profile' || route === 'support' || route === 'donations' || route === 'my-comments') {
+      } else if (route === 'channel-panel') {
+        await Promise.all([loadProfileDetailsFromServer(), loadChannelAdminOverview(false)]);
+      } else if (['profile', 'support', 'donations', 'my-comments', 'notifications', 'collab'].includes(route)) {
         await loadProfileDetailsFromServer();
       }
     }
@@ -1585,7 +1778,7 @@
         const u = getCurrentTgUser();
         const card = document.getElementById('drawer-user-card');
         if (card) {
-          const roleLabel = isOwnerAdmin() ? 'مالک کل (VIP دائمی)' : (isUserVip() ? 'کاربر ویژه VIP' : 'کاربر عادی');
+          const roleLabel = isOwnerAdmin() ? 'مالک کل (VIP دائمی)' : (isChannelAdmin() ? 'ادمین کانال' : (isUserVip() ? 'کاربر ویژه VIP' : 'کاربر عادی'));
           card.innerHTML = `<div class="font-bold">${escapeHtml(u.first_name)} (${roleLabel})</div><div class="text-dim" dir="ltr">ID: ${escapeHtml(u.id)}</div>`;
         }
       }
@@ -1630,7 +1823,7 @@
           root.innerHTML = `
             <div class="surface rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 my-10">
               <div class="text-base font-black text-rose-300">خطا در دریافت اطلاعات از پایگاه داده</div>
-              <p class="text-xs text-muted leading-6">اتصال موقتاً برقرار نشد. لطفاً دوباره تلاش کنید.</p>
+              <p class="text-xs text-muted leading-6">اتصال برقرار نشد. بدون نیاز به فیلترشکن دوباره تلاش کنید.</p>
               <button onclick="bootstrapFromDatabase()" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
             </div>`;
         } else {
@@ -1652,14 +1845,6 @@
           </div>`;
         return;
       }
-      if (sectionLoading) {
-        root.innerHTML = `
-          <div class="surface rounded-2xl p-10 max-w-md mx-auto text-center space-y-3 my-10 animate-in">
-            <div class="w-9 h-9 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
-            <div class="text-xs font-bold text-muted">${escapeHtml(sectionLoading)}</div>
-          </div>`;
-        return;
-      }
       if (currentRoute === 'home') root.innerHTML = renderHome();
       else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
       else if (currentRoute === 'archive') root.innerHTML = renderArchive();
@@ -1670,6 +1855,9 @@
       else if (currentRoute === 'donations') root.innerHTML = renderDonations();
       else if (currentRoute === 'my-reads') root.innerHTML = renderMyReads();
       else if (currentRoute === 'my-comments') root.innerHTML = renderMyComments();
+      else if (currentRoute === 'notifications') root.innerHTML = renderNotifications();
+      else if (currentRoute === 'collab') root.innerHTML = renderCollabRequestPage();
+      else if (currentRoute === 'channel-panel') root.innerHTML = renderChannelAdminPanel();
       else if (currentRoute === 'profile') root.innerHTML = renderProfile();
       else root.innerHTML = renderHome();
 
@@ -2282,8 +2470,41 @@
     /* ==========================================================
        9. ARCHIVE, LATEST, SERIES DETAIL, BOOKMARKS, SUPPORT
        ========================================================== */
-    function renderArchive() {
-      const filtered = getVisibleSeries().filter(s => {
+    function buildSearchHorizontalCard(s) {
+      const srcList = (s.chapters && s.chapters.length) ? s.chapters : (s.latestChapters || []);
+      const recent = [...srcList].sort((a, b) => (Number(b.num) || 0) - (Number(a.num) || 0)).slice(0, 2);
+      return `
+        <article class="surface rounded-2xl p-3 flex gap-3 hover:border-violet-400/35 transition">
+          <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
+          <div class="flex-1 min-w-0 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
+                <span class="text-[11px] font-bold text-amber-300">★ ${toFaNum(s.rating || 4.8)}</span>
+              </div>
+              <h3 onclick="navigate('series', { seriesId: '${s.id}' })" class="font-bold text-sm cursor-pointer line-clamp-1 mt-1">${escapeHtml(s.titleFa)}</h3>
+              <div class="text-[10px] text-dim mt-0.5">${escapeHtml(s.status || '')} • ${formatViews(s.views)} بازدید</div>
+            </div>
+            <div class="space-y-1.5 mt-2">
+              ${recent.length ? recent.map(ch => `
+                <button onclick="openReader('${s.id}', '${ch.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-violet-500/20 text-xs transition">
+                  <span class="font-bold">قسمت ${toFaNum(ch.num)}</span>
+                  <span class="text-[10px] text-dim">${escapeHtml(ch.date)}</span>
+                </button>
+              `).join('') : `
+                <button onclick="navigate('series', { seriesId: '${s.id}' })" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-violet-500/20 text-xs transition">
+                  <span class="font-bold">مشاهده اثر</span>
+                  <span class="text-[10px] text-violet-300">←</span>
+                </button>
+              `}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function filterArchiveSeriesList() {
+      return getVisibleSeries().filter(s => {
         if (archiveFilters.type !== 'همه' && s.type !== archiveFilters.type) return false;
         if (archiveFilters.status !== 'همه' && s.status !== archiveFilters.status) return false;
         if (archiveFilters.genres.length && !archiveFilters.genres.every(g => (s.genres || []).includes(g))) return false;
@@ -2293,11 +2514,14 @@
         }
         return true;
       }).sort((a, b) => archiveFilters.sort === 'rating' ? b.rating - a.rating : archiveFilters.sort === 'views' ? b.views - a.views : b.year - a.year);
+    }
 
+    function renderArchive() {
+      const filtered = filterArchiveSeriesList();
       return `
         <div class="space-y-5 animate-in">
           <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
-            <h1 class="text-lg sm:text-xl font-black">آرشیو مانهوا، مانها، مانگا و وب‌ناول فارسی</h1>
+            <h1 class="text-lg sm:text-xl font-black">جستجو در مانهوا، مانها، مانگا و وب‌ناول فارسی</h1>
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
               <input type="text" value="${escapeHtml(archiveFilters.q)}" oninput="archiveFilters.q=this.value; renderArchiveGridOnly()" placeholder="جستجوی نام، ژانر یا هشتگ..." class="sm:col-span-2 input-box rounded-xl px-3.5 py-2 text-xs" />
               <select onchange="archiveFilters.type=this.value; render()" class="input-box rounded-xl px-3 py-2 text-xs">
@@ -2317,8 +2541,8 @@
             </div>
           </div>
 
-          <div id="archive-results-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            ${filtered.length ? filtered.map(buildSeriesGridCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری با این فیلتر پیدا نشد.</div>'}
+          <div id="archive-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.length ? filtered.map(buildSearchHorizontalCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری با این فیلتر پیدا نشد.</div>'}
           </div>
         </div>
       `;
@@ -2327,17 +2551,8 @@
     function renderArchiveGridOnly() {
       const box = document.getElementById('archive-results-grid');
       if (!box) return;
-      const filtered = getVisibleSeries().filter(s => {
-        if (archiveFilters.type !== 'همه' && s.type !== archiveFilters.type) return false;
-        if (archiveFilters.status !== 'همه' && s.status !== archiveFilters.status) return false;
-        if (archiveFilters.genres.length && !archiveFilters.genres.every(g => (s.genres || []).includes(g))) return false;
-        if (archiveFilters.q.trim()) {
-          const hay = `${s.titleFa} ${s.titleEn} ${s.author} ${(s.genres||[]).join(' ')} ${(s.hashtags||[]).join(' ')}`.toLowerCase();
-          if (!hay.includes(archiveFilters.q.trim().toLowerCase())) return false;
-        }
-        return true;
-      });
-      box.innerHTML = filtered.length ? filtered.map(buildSeriesGridCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری با این فیلتر پیدا نشد.</div>';
+      const filtered = filterArchiveSeriesList();
+      box.innerHTML = filtered.length ? filtered.map(buildSearchHorizontalCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری با این فیلتر پیدا نشد.</div>';
     }
 
     function toggleArchiveGenre(g) {
@@ -2386,43 +2601,77 @@
     const REACTION_EMOJIS = ['❤️', '🔥', '👍', '👎'];
     const reactionInFlight = {};
 
+    function normalizeReactsClient(raw) {
+      const src = raw && typeof raw === 'object' ? raw : {};
+      return {
+        '❤️': Math.max(0, Number(src['❤️']) || 0),
+        '🔥': Math.max(0, Number(src['🔥']) || 0),
+        '👍': Math.max(0, Number(src['👍']) || 0),
+        '👎': Math.max(0, Number(src['👎']) || 0),
+      };
+    }
+
+    function buildReactionsBarHtml(s) {
+      const reacts = normalizeReactsClient(s && s.reactions);
+      const curReact = (state.userReactions && state.userReactions[s.id]) || '';
+      return REACTION_EMOJIS.map(em => {
+        const active = curReact === em;
+        return `
+          <button type="button" onclick="toggleReaction('${s.id}', '${em}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${active ? 'bg-violet-500/25 border-violet-400/60 text-white' : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'}">
+            <span>${em}</span><span>${toFaNum(reacts[em])}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
     async function toggleReaction(seriesId, emoji) {
       if (reactionInFlight[seriesId]) return;
       const s = state.series.find(x => x.id === seriesId);
       if (!s) return;
       reactionInFlight[seriesId] = true;
 
-      if (!s.reactions) s.reactions = { '❤️': 0, '🔥': 0, '👍': 0, '👎': 0 };
+      s.reactions = normalizeReactsClient(s.reactions);
       if (!state.userReactions) state.userReactions = {};
 
+      const prevCounts = { ...s.reactions };
       const prevEmoji = REACTION_EMOJIS.includes(state.userReactions[seriesId]) ? state.userReactions[seriesId] : '';
       const nextEmoji = prevEmoji === emoji ? '' : emoji;
-      if (prevEmoji) s.reactions[prevEmoji] = Math.max(0, (Number(s.reactions[prevEmoji]) || 0) - 1);
-      if (nextEmoji) s.reactions[nextEmoji] = (Number(s.reactions[nextEmoji]) || 0) + 1;
+      if (prevEmoji) s.reactions[prevEmoji] = Math.max(0, s.reactions[prevEmoji] - 1);
+      if (nextEmoji) s.reactions[nextEmoji] = s.reactions[nextEmoji] + 1;
       if (nextEmoji) state.userReactions[seriesId] = nextEmoji;
       else delete state.userReactions[seriesId];
-      render();
+
+      const bar = document.getElementById('series-reactions-bar');
+      if (bar) bar.innerHTML = buildReactionsBarHtml(s);
 
       try {
         const u = getCurrentTgUser();
-        const res = await fetch(`${API_BASE}/api/series/${encodeURIComponent(seriesId)}/react`, {
+        const res = await fetchApi(`/api/series/${encodeURIComponent(seriesId)}/react`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             emoji,
             tgId: String(u.id || ''),
             tgUsername: u.username || '',
-            initData: tg?.initData || '',
+            firstName: u.first_name || 'کاربر قهریار',
+            initData: tryGetTgInitData(),
           }),
         });
-        if (res.ok) {
-          const d = await res.json();
-          if (d.reactions) s.reactions = d.reactions;
-          if (d.userReaction) state.userReactions[seriesId] = d.userReaction;
-          else delete state.userReactions[seriesId];
-          render();
-        }
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || 'خطا در ثبت واکنش');
+        if (d.reactions) s.reactions = normalizeReactsClient(d.reactions);
+        if (d.userReaction) state.userReactions[seriesId] = d.userReaction;
+        else delete state.userReactions[seriesId];
+        writeHomeSwrCache();
+        const liveBar = document.getElementById('series-reactions-bar');
+        if (liveBar) liveBar.innerHTML = buildReactionsBarHtml(s);
       } catch (e) {
+        s.reactions = prevCounts;
+        if (prevEmoji) state.userReactions[seriesId] = prevEmoji;
+        else delete state.userReactions[seriesId];
+        const liveBar = document.getElementById('series-reactions-bar');
+        if (liveBar) liveBar.innerHTML = buildReactionsBarHtml(s);
+        showToast(e.message || 'خطا در ثبت واکنش، دوباره تلاش کنید', 'warn');
       } finally {
         reactionInFlight[seriesId] = false;
       }
@@ -2436,19 +2685,18 @@
       const bm = state.bookmarks[s.id] || '';
       const readSet = new Set(state.readChapters[s.id] || []);
       const lastHist = state.history.find(h => h.seriesId === s.id);
-      const rawReacts = s.reactions || {};
-      const reacts = {
-        '❤️': Math.max(0, Number(rawReacts['❤️']) || 0),
-        '🔥': Math.max(0, Number(rawReacts['🔥']) || 0),
-        '👍': Math.max(0, Number(rawReacts['👍']) || 0),
-        '👎': Math.max(0, Number(rawReacts['👎']) || 0),
-      };
-      const curReact = (state.userReactions && state.userReactions[s.id]) || '';
+      s.reactions = normalizeReactsClient(s.reactions);
       const chaptersList = Array.isArray(s.chapters) ? s.chapters : [];
       const sortedChapters = [...chaptersList]
         .filter(ch => !chapterSearchQuery.trim() || `${ch.num} ${ch.title}`.includes(chapterSearchQuery.trim()))
         .sort((a, b) => chapterSortOrder === 'desc' ? b.num - a.num : a.num - b.num);
       const dlSvg = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>';
+      const tgUser = getCurrentTgUser();
+      const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'کاربر قهریار';
+      const tgHandle = tgUser.username ? '@' + String(tgUser.username).replace(/^@/, '') : '';
+      const pubName = s.publisherName || 'تیم ترجمه قهریار';
+      const pubHandle = String(s.publisherChannel || s.publisherUsername || '').replace(/^@/, '');
+      const pubInitial = pubName.slice(0, 1);
 
       return `
         <div class="space-y-5 animate-in">
@@ -2473,19 +2721,12 @@
                   <div><span class="text-dim block">بازدید</span><span class="font-bold">${formatViews(s.views)}</span></div>
                 </div>
 
-                <!-- Interactive Single-Choice Reactions (With Dislike 👎) -->
-                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  ${REACTION_EMOJIS.map(em => {
-                    const active = curReact === em;
-                    return `
-                      <button onclick="toggleReaction('${s.id}', '${em}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${active ? 'bg-violet-500/25 border-violet-400/60 text-white' : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'}">
-                        <span>${em}</span><span>${toFaNum(reacts[em])}</span>
-                      </button>
-                    `;
-                  }).join('')}
+                <!-- Interactive Single-Choice Reactions -->
+                <div id="series-reactions-bar" class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                  ${buildReactionsBarHtml(s)}
                 </div>
 
-                <!-- Action Buttons (Image 8: "دانلود" with icon on the right!) -->
+                <!-- Action Buttons -->
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
                   ${s.type === 'وب‌ناول' ? `
                     <button onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">مطالعه آنلاین رایگان</button>
@@ -2572,11 +2813,33 @@
             </div>
           </section>
 
+          <!-- Publisher / Channel Profile Card -->
+          <section id="series-publisher-card" class="surface rounded-2xl p-4 sm:p-5 border border-violet-400/20 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#7c5cff] to-[#38bdf8] text-white flex items-center justify-center font-black text-base shrink-0 shadow-lg">
+                ${escapeHtml(pubInitial)}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] text-dim font-bold">پروفایل انتشاردهنده اثر</div>
+                <div class="font-extrabold text-sm truncate">${escapeHtml(pubName)}</div>
+                ${pubHandle ? `<div class="text-[11px] text-sky-300" dir="ltr">@${escapeHtml(pubHandle)}</div>` : ''}
+              </div>
+            </div>
+            ${pubHandle ? `
+              <button onclick="openExternalTelegram('https://t.me/${escapeHtml(pubHandle)}')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-bold shrink-0 hover:bg-sky-500/30 transition">کانال ناشر ←</button>
+            ` : `<span class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 text-[11px] font-bold shrink-0">ناشر تاییدشده</span>`}
+          </section>
+
           <section class="surface rounded-2xl p-4 sm:p-5 space-y-4">
             <h2 class="font-extrabold text-sm sm:text-base">دیدگاه کاربران (${toFaNum((s.comments||[]).length)})</h2>
             <form onsubmit="submitComment(event, '${s.id}')" class="space-y-2.5 bg-black/20 p-3.5 rounded-xl border border-white/10">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input id="comment-user" required type="text" value="${escapeHtml(getCurrentTgUser().first_name || '')}" placeholder="نام شما" class="input-box rounded-xl px-3 py-2 text-xs" />
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div id="comment-tg-identity" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span class="text-dim">ارسال با اکانت تلگرام:</span>
+                  <strong class="text-violet-300">${escapeHtml(tgFullName)}</strong>
+                  ${tgHandle ? `<span class="text-sky-300" dir="ltr">${escapeHtml(tgHandle)}</span>` : ''}
+                </div>
                 <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
                   <input id="comment-spoiler" type="checkbox" class="accent-amber-500 w-4 h-4" />
                   <span>حاوی اسپویلر</span>
@@ -2587,9 +2850,24 @@
             </form>
             <div class="space-y-2.5">
               ${(s.comments || []).map(c => `
-                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                  <div class="flex justify-between text-xs"><span class="font-bold text-violet-300">${escapeHtml(c.user)}</span><span class="text-dim">${escapeHtml(c.date)}</span></div>
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between text-xs gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-violet-300">${escapeHtml(c.user || c.userName || 'کاربر قهریار')}</span>
+                      ${c.userUsername ? `<span class="text-[10px] text-sky-300" dir="ltr">@${escapeHtml(c.userUsername)}</span>` : ''}
+                    </div>
+                    <span class="text-dim shrink-0">${escapeHtml(c.date)}</span>
+                  </div>
                   <p onclick="if(this.classList.contains('spoiler-blur')) this.classList.toggle('revealed')" class="text-xs leading-6 ${c.spoiler?'spoiler-blur':''}">${escapeHtml(c.text)}</p>
+                  ${c.adminReply ? `
+                    <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-xs space-y-0.5">
+                      <div class="text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5">
+                        <span>پاسخ ${escapeHtml(c.repliedByName || 'ناشر')}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[9px]">${escapeHtml(c.repliedByRole || 'ادمین کانال')}</span>
+                      </div>
+                      <p class="leading-6">${escapeHtml(c.adminReply)}</p>
+                    </div>
+                  ` : ''}
                 </div>
               `).join('')}
             </div>
@@ -2613,18 +2891,19 @@
       const s = state.series.find(x => x.id === seriesId);
       if (!s) return;
       const u = getCurrentTgUser();
+      const tgFullName = [u.first_name, u.last_name].filter(Boolean).join(' ') || 'کاربر قهریار';
       const payload = {
         seriesId,
         tgId: String(u.id || ''),
         tgUsername: u.username || '',
-        initData: tg?.initData || '',
-        userName: document.getElementById('comment-user').value.trim(),
+        firstName: tgFullName,
+        initData: tryGetTgInitData(),
         text: document.getElementById('comment-text').value.trim(),
         spoiler: document.getElementById('comment-spoiler').checked,
         date: 'همین الان',
       };
       try {
-        const res = await fetch(`${API_BASE}/api/comments`, {
+        const res = await fetchApi('/api/comments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -2638,10 +2917,12 @@
           seriesTitle: s.titleFa,
           user: data.comment.userName,
           userName: data.comment.userName,
+          userUsername: data.comment.userUsername || '',
           text: data.comment.text,
           spoiler: data.comment.spoiler,
           date: data.comment.date,
           likes: 0,
+          adminReply: '',
           isOwn: true,
         };
         s.comments.unshift(newCommentObj);
@@ -2649,10 +2930,10 @@
           state.profileMeta.myComments = [newCommentObj, ...(state.profileMeta.myComments || [])];
         }
         loadedProfileDetails = false;
-        showToast('دیدگاه ثبت شد', 'success');
+        showToast('دیدگاه با هویت تلگرام شما ثبت شد', 'success');
         render();
       } catch (err) {
-        showToast('خطا در ثبت دیدگاه', 'warn');
+        showToast(err.message || 'خطا در ثبت دیدگاه', 'warn');
       }
     }
 
@@ -2767,7 +3048,7 @@
       const payload = {
         tgId: String(u.id || ''),
         tgUsername: u.username || '',
-        initData: tg?.initData || '',
+        initData: tryGetTgInitData(),
         userName: u.first_name || 'کاربر قهریار',
         type: document.getElementById('t-type').value,
         title: document.getElementById('t-title').value.trim(),
@@ -2775,7 +3056,7 @@
         date: 'همین الان',
       };
       try {
-        const res = await fetch(`${API_BASE}/api/tickets`, {
+        const res = await fetchApi('/api/tickets', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -2820,7 +3101,7 @@
               <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="font-extrabold text-sm text-amber-300">${escapeHtml(d.amountLabel || formatToman(d.amountToman || 0))}</div>
-                  <span class="px-2.5 py-0.5 rounded-lg font-bold ${d.status === 'تایید شده' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(d.status || 'تایید شده')}</span>
+                  <span class="px-2.5 py-0.5 rounded-lg font-bold ${d.status === 'تایید شده' ? 'bg-emerald-500/20 text-emerald-300' : (d.status === 'رد شده' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300')}">${escapeHtml(d.status || 'تایید شده')}</span>
                 </div>
                 <div class="text-[11px] text-dim">${escapeHtml(d.date || '')} ${d.note ? '• ' + escapeHtml(d.note) : ''}</div>
                 ${d.adminReply ? `
@@ -2842,13 +3123,13 @@
       const amountToman = Number(document.getElementById('don-amount').value) || 0;
       const note = document.getElementById('don-note').value.trim();
       try {
-        const res = await fetch(`${API_BASE}/api/donations`, {
+        const res = await fetchApi('/api/donations', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             tgId: String(u.id || ''),
             tgUsername: u.username || '',
-            initData: tg?.initData || '',
+            initData: tryGetTgInitData(),
             userName: u.first_name || 'کاربر قهریار',
             amountToman,
             note,
@@ -2891,23 +3172,520 @@
 
     function renderMyComments() {
       const myComments = state.profileMeta?.myComments || [];
+      const chComments = state.profileMeta?.channelComments || [];
+      const canReplyChannel = isChannelAdmin() || isOwnerAdmin();
       return `
         <div class="space-y-4 animate-in max-w-2xl mx-auto">
           <div class="flex items-center justify-between">
             <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
-            <h1 class="text-base sm:text-lg font-black">کامنت‌های من (${toFaNum(myComments.length)})</h1>
+            <h1 class="text-base sm:text-lg font-black">کامنت‌ها و پاسخ‌ها</h1>
           </div>
-          <div class="surface rounded-2xl p-4 space-y-2.5">
-            ${myComments.length ? myComments.map(c => `
-              <button onclick="navigate('series', { seriesId: '${c.seriesId}' })" class="w-full p-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-right space-y-1.5 transition">
-                <div class="flex items-center justify-between gap-2 text-xs">
-                  <span class="font-bold text-violet-300">${escapeHtml(c.seriesTitle || c.seriesId)}</span>
-                  <span class="text-[11px] text-dim">${escapeHtml(c.date || '')}</span>
+
+          ${canReplyChannel ? `
+            <div class="surface rounded-2xl p-4 sm:p-5 space-y-3 border border-violet-400/25">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-extrabold text-sm text-violet-300">پاسخ به دیدگاه‌های آثار شما</h2>
+                  <p class="text-[11px] text-dim mt-0.5">پاسخ‌های ثبت‌شده زیر دیدگاه همان اثر به کاربران نمایش داده می‌شود</p>
                 </div>
-                <p class="text-xs leading-6">${escapeHtml(c.text)}</p>
-              </button>
+                <span class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-bold">${toFaNum(chComments.length)} دیدگاه</span>
+              </div>
+              ${chComments.length ? chComments.map(c => `
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-violet-300 truncate">${escapeHtml(c.seriesTitle || c.seriesId)}</div>
+                    <span class="text-[10px] text-dim shrink-0">${escapeHtml(c.user || c.userName || 'کاربر')} ${c.userUsername ? '(@' + escapeHtml(c.userUsername) + ')' : ''}</span>
+                  </div>
+                  <p class="leading-6">${escapeHtml(c.text)}</p>
+                  ${c.adminReply ? `
+                    <div class="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[11px] space-y-0.5">
+                      <div class="font-bold text-emerald-300">${escapeHtml(c.repliedByName || 'ناشر')} (${escapeHtml(c.repliedByRole || 'ادمین کانال')}):</div>
+                      <p class="leading-6">${escapeHtml(c.adminReply)}</p>
+                    </div>
+                  ` : ''}
+                  <div class="flex gap-2 items-center pt-1">
+                    <input id="ch-cmt-reply-${c.id}" value="${escapeHtml(c.adminReply || '')}" placeholder="پاسخ به این دیدگاه را بنویسید..." class="flex-1 input-box rounded-xl px-3 py-1.5 text-xs" />
+                    <button type="button" onclick="replyChannelComment('${c.id}')" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold shrink-0">ارسال پاسخ</button>
+                  </div>
+                </div>
+              `).join('') : '<div class="text-center text-xs text-muted py-4">هنوز دیدگاهی روی آثار شما ثبت نشده است.</div>'}
+            </div>
+          ` : ''}
+
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-2.5">
+            <h2 class="font-extrabold text-sm">کامنت‌های ارسالی من (${toFaNum(myComments.length)})</h2>
+            ${myComments.length ? myComments.map(c => `
+              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2 transition">
+                <button onclick="navigate('series', { seriesId: '${c.seriesId}' })" class="w-full text-right space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-violet-300">${escapeHtml(c.seriesTitle || c.seriesId)}</span>
+                    <span class="text-[11px] text-dim">${escapeHtml(c.date || '')}</span>
+                  </div>
+                  <p class="text-xs leading-6">${escapeHtml(c.text)}</p>
+                </button>
+                ${c.adminReply ? `
+                  <div class="p-2.5 rounded-lg bg-violet-500/15 border border-violet-400/25 text-[11px]">
+                    <span class="font-bold text-violet-300">پاسخ ${escapeHtml(c.repliedByName || 'ناشر')}:</span> ${escapeHtml(c.adminReply)}
+                  </div>
+                ` : ''}
+              </div>
             `).join('') : '<div class="text-center text-xs text-muted py-6">هنوز دیدگاهی ثبت نکرده‌اید.</div>'}
           </div>
+        </div>
+      `;
+    }
+
+    async function replyChannelComment(commentId) {
+      const inp = document.getElementById('ch-cmt-reply-' + commentId);
+      const reply = inp ? inp.value.trim() : '';
+      if (!reply) { showToast('متن پاسخ را وارد کنید', 'warn'); return; }
+      try {
+        await channelAdminApi('/api/channel-admin/comments/' + encodeURIComponent(commentId) + '/reply', {
+          method: 'POST',
+          body: JSON.stringify({ reply }),
+        });
+        loadedSeriesDetails.clear();
+        await Promise.all([loadProfileDetailsFromServer(true), bootstrapFromDatabase(true)]);
+        showToast('پاسخ شما ثبت شد و زیر اثر نمایش داده می‌شود', 'success');
+        render();
+      } catch (err) {
+        showToast(err.message || 'خطا در ثبت پاسخ', 'warn');
+      }
+    }
+
+    function renderNotifications() {
+      const list = (state.profileMeta?.notifications && state.profileMeta.notifications.length)
+        ? state.profileMeta.notifications
+        : (state.notifications || []);
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">اعلانات و اطلاعیه‌ها (${toFaNum(list.length)})</h1>
+          </div>
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-2.5">
+            ${list.length ? list.map(n => `
+              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-extrabold text-violet-300">${escapeHtml(n.title || 'اطلاع‌رسانی')}</span>
+                  <span class="text-[10px] text-dim shrink-0">${escapeHtml(n.date || 'امروز')}</span>
+                </div>
+                ${n.message ? `<p class="text-xs text-muted leading-6">${escapeHtml(n.message)}</p>` : ''}
+                ${n.seriesId ? `
+                  <button onclick="navigate('series', { seriesId: '${n.seriesId}' })" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-500/20 text-violet-200 text-[11px] font-bold hover:bg-violet-500/30 transition">
+                    <span>مشاهده اثر</span>
+                    <span>←</span>
+                  </button>
+                ` : ''}
+              </div>
+            `).join('') : '<div class="text-center text-xs text-muted py-8">هنوز اعلانی منتشر نشده است.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollabRequestPage() {
+      const req = state.profileMeta?.collabRequest || null;
+      const promoted = isChannelAdmin() || isOwnerAdmin();
+      const statusCls = req?.status === 'تایید شده'
+        ? 'bg-emerald-500/20 text-emerald-300'
+        : (req?.status === 'رد شده' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300');
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">همکاری و ادمین کانال‌ها</h1>
+          </div>
+
+          ${promoted ? `
+            <div class="surface rounded-2xl p-5 border border-emerald-400/30 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-extrabold text-sm text-emerald-300">دسترسی ادمین کانال برای شما فعال است</h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">فعال ✓</span>
+              </div>
+              <p class="text-xs text-muted leading-6">شما می‌توانید آثار جدید یا قسمت‌های خود را ثبت کنید تا پس از تایید مدیر کل در مینی‌اپ منتشر شود و در بخش «کامنت‌ها» به مخاطبان پاسخ دهید.</p>
+              <button onclick="navigate('channel-panel')" class="w-full py-2.5 rounded-xl btn-accent text-xs font-extrabold">ورود به پنل ادمین کانال ←</button>
+            </div>
+          ` : `
+            <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+              <h2 class="font-extrabold text-sm">درخواست همکاری برای تیم‌ها و کانال‌های ترجمه</h2>
+              <p class="text-xs text-muted leading-6">اگر کانال یا تیم ترجمه دارید، درخواست خود را ارسال کنید. پس از تایید مالک کل، پنل اختصاصی ثبت اثر و پاسخ‌گویی به کامنت‌ها در پروفایل شما فعال می‌شود.</p>
+              <form onsubmit="submitCollabRequest(event)" class="space-y-2.5 text-xs">
+                <div>
+                  <label class="block text-dim mb-1 font-bold">نام کانال یا تیم ترجمه *</label>
+                  <input id="collab-name" required value="${escapeHtml(req?.channelName || '')}" placeholder="مثلاً تیم ترجمه ققنوس" class="w-full input-box rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block text-dim mb-1 font-bold">آیدی کانال یا تلگرام</label>
+                  <input id="collab-handle" dir="ltr" value="${escapeHtml(req?.channelHandle || '')}" placeholder="@MyChannel" class="w-full input-box rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block text-dim mb-1 font-bold">توضیحات و سوابق ترجمه</label>
+                  <textarea id="collab-note" rows="3" placeholder="نوع آثاری که قصد انتشار دارید و تجربه تیم شما..." class="w-full input-box rounded-xl p-3">${escapeHtml(req?.note || '')}</textarea>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl btn-accent font-extrabold">ارسال درخواست همکاری</button>
+              </form>
+            </div>
+          `}
+
+          ${req ? `
+            <div class="surface rounded-2xl p-4 sm:p-5 space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm">وضعیت آخرین درخواست شما</span>
+                <span class="px-2.5 py-0.5 rounded-full font-bold ${statusCls}">${escapeHtml(req.status || 'در انتظار تایید')}</span>
+              </div>
+              <div class="text-muted">کانال: <strong class="text-white">${escapeHtml(req.channelName)}</strong> ${req.channelHandle ? `<span dir="ltr">(@${escapeHtml(req.channelHandle)})</span>` : ''}</div>
+              ${req.adminReply ? `<div class="p-2.5 rounded-xl bg-violet-500/15 border border-violet-400/25"><strong class="text-violet-300">پاسخ مدیریت:</strong> ${escapeHtml(req.adminReply)}</div>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    async function submitCollabRequest(e) {
+      e.preventDefault();
+      const u = getCurrentTgUser();
+      const channelName = document.getElementById('collab-name').value.trim();
+      const channelHandle = document.getElementById('collab-handle').value.trim();
+      const note = document.getElementById('collab-note').value.trim();
+      try {
+        const res = await fetchApi('/api/collab-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tgId: String(u.id || ''),
+            tgUsername: u.username || '',
+            firstName: u.first_name || 'کاربر قهریار',
+            initData: tryGetTgInitData(),
+            channelName,
+            channelHandle,
+            note,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطا در ارسال درخواست');
+        state.profileMeta.collabRequest = data.request;
+        showToast(data.alreadyPending ? 'درخواست شما در صف بررسی قرار دارد' : 'درخواست همکاری ارسال شد', 'success');
+        render();
+      } catch (err) {
+        showToast(err.message || 'خطا در ارسال درخواست', 'warn');
+      }
+    }
+
+    // Channel Admin Panel State (Clean Telegram-card UX like Support & Bookmarks)
+    let chPanelTab = 'works'; // 'works' | 'editor' | 'episodes' | 'publisher'
+    let chAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, comments: [], channelProfile: { channelName: '', channelHandle: '', bio: '' } };
+    let chWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+    let chEpSeriesId = '';
+    let chEpMode = 'batch'; // 'batch' | 'single'
+
+    async function channelAdminApi(path, options = {}) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-Telegram-Init-Data': tryGetTgInitData(),
+        ...(options.headers || {}),
+      };
+      const res = await fetchApi(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `خطای سرور (${res.status})`);
+      return data;
+    }
+
+    async function loadChannelAdminOverview(force = false) {
+      if ((!isChannelAdmin() && !isOwnerAdmin()) || chAdminData.loading) return;
+      if (chAdminData.loaded && !force) return;
+      chAdminData.loading = true;
+      try {
+        const d = await channelAdminApi('/api/channel-admin/overview');
+        chAdminData = {
+          loaded: true,
+          loading: false,
+          series: d.series || [],
+          episodesBySeries: d.episodesBySeries || {},
+          comments: d.comments || [],
+          channelProfile: d.channelProfile || { channelName: '', channelHandle: '', bio: '' },
+        };
+        if (!chEpSeriesId && chAdminData.series.length) chEpSeriesId = chAdminData.series[0].id;
+      } catch (err) {
+        chAdminData.loading = false;
+        showToast(err.message || 'خطا در دریافت پنل ادمین کانال', 'warn');
+      }
+      if (currentRoute === 'channel-panel') render();
+    }
+
+    function chResetWorkForm() {
+      chWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+      chPanelTab = 'editor';
+      render();
+    }
+
+    function chEditWork(id) {
+      const s = chAdminData.series.find(x => x.id === id);
+      if (!s) return;
+      chWorkForm = {
+        id: s.id,
+        titleFa: s.titleFa || '',
+        titleEn: s.titleEn || '',
+        type: s.type || 'مانهوا',
+        status: s.status || 'در حال انتشار',
+        genres: (s.genres || []).join('، '),
+        uploadBotUrl: s.uploadBotUrl || '',
+        customCover: '',
+        synopsis: s.synopsis || '',
+        onlineReaderEnabled: s.onlineReaderEnabled !== false,
+      };
+      chPanelTab = 'editor';
+      render();
+    }
+
+    async function chSaveWork(e) {
+      e.preventDefault();
+      const splitList = val => val.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+      const payload = {
+        id: chWorkForm.id || undefined,
+        titleFa: document.getElementById('ch-w-titleFa').value.trim(),
+        titleEn: document.getElementById('ch-w-titleEn').value.trim(),
+        type: document.getElementById('ch-w-type').value,
+        status: document.getElementById('ch-w-status').value,
+        genres: splitList(document.getElementById('ch-w-genres').value),
+        uploadBotUrl: document.getElementById('ch-w-bot').value.trim(),
+        synopsis: document.getElementById('ch-w-synopsis').value.trim(),
+        onlineReaderEnabled: document.getElementById('ch-w-reader').checked,
+      };
+      const coverVal = document.getElementById('ch-w-cover').value.trim();
+      if (coverVal || !chWorkForm.id) payload.customCover = coverVal;
+      try {
+        await channelAdminApi('/api/channel-admin/series', { method: 'POST', body: JSON.stringify(payload) });
+        showToast(isOwnerAdmin() ? 'اثر ثبت شد' : 'اثر ذخیره و برای تایید مدیر کل ارسال شد', 'success');
+        chWorkForm.id = '';
+        chPanelTab = 'works';
+        await loadChannelAdminOverview(true);
+        render();
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function chSaveBatchEp(e) {
+      e.preventDefault();
+      try {
+        const res = await channelAdminApi('/api/channel-admin/episodes/batch', {
+          method: 'POST',
+          body: JSON.stringify({
+            seriesId: chEpSeriesId,
+            fromNum: Number(document.getElementById('ch-eb-from').value),
+            toNum: Number(document.getElementById('ch-eb-to').value),
+            titlePrefix: document.getElementById('ch-eb-prefix').value.trim() || 'قسمت',
+            botDownloadUrl: document.getElementById('ch-eb-bot').value.trim(),
+            date: document.getElementById('ch-eb-date').value.trim() || 'امروز',
+          }),
+        });
+        showToast(`${toFaNum(res.count || 0)} قسمت با موفقیت ثبت شد`, 'success');
+        await loadChannelAdminOverview(true);
+        render();
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function chSaveSingleEp(e) {
+      e.preventDefault();
+      const s = chAdminData.series.find(x => x.id === chEpSeriesId);
+      const isNovel = s && s.type === 'وب‌ناول';
+      const pagesEl = document.getElementById('ch-e-pages');
+      const contentEl = document.getElementById('ch-e-content');
+      try {
+        await channelAdminApi('/api/channel-admin/episodes', {
+          method: 'POST',
+          body: JSON.stringify({
+            seriesId: chEpSeriesId,
+            num: Number(document.getElementById('ch-e-num').value) || 1,
+            title: document.getElementById('ch-e-title').value.trim(),
+            date: document.getElementById('ch-e-date').value.trim() || 'امروز',
+            botDownloadUrl: document.getElementById('ch-e-bot').value.trim(),
+            isFreeNovel: Boolean(isNovel),
+            pages: isNovel ? [] : (pagesEl ? pagesEl.value.split('\n').map(x => x.trim()).filter(Boolean) : []),
+            content: isNovel && contentEl ? contentEl.value : '',
+          }),
+        });
+        showToast(isOwnerAdmin() ? 'قسمت ثبت شد' : 'قسمت ذخیره و منتظر تایید مدیر کل است', 'success');
+        await loadChannelAdminOverview(true);
+        render();
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function chSavePublisherProfile(e) {
+      e.preventDefault();
+      try {
+        const res = await channelAdminApi('/api/channel-admin/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            channelName: document.getElementById('ch-p-name').value.trim(),
+            channelHandle: document.getElementById('ch-p-handle').value.trim(),
+            bio: document.getElementById('ch-p-bio').value.trim(),
+          }),
+        });
+        chAdminData.channelProfile = res.channelProfile;
+        state.channelProfile = res.channelProfile;
+        showToast('پروفایل ناشر ذخیره شد', 'success');
+        render();
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    function renderChannelAdminPanel() {
+      if (!isChannelAdmin() && !isOwnerAdmin()) {
+        return renderCollabRequestPage();
+      }
+      if (!chAdminData.loaded && !chAdminData.loading) {
+        loadChannelAdminOverview(false);
+      }
+      const d = chAdminData;
+      const curSeries = d.series.find(x => x.id === chEpSeriesId) || d.series[0];
+      if (!chEpSeriesId && curSeries) chEpSeriesId = curSeries.id;
+      const curEps = [...(d.episodesBySeries[chEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+      const isNovel = curSeries && curSeries.type === 'وب‌ناول';
+
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">پنل ادمین کانال</h1>
+          </div>
+
+          <div class="surface rounded-2xl p-4 border border-amber-400/25 flex items-center justify-between gap-3 text-xs">
+            <div>
+              <div class="font-extrabold text-amber-300">انتشار با تایید مدیر کل</div>
+              <div class="text-muted mt-0.5 leading-5">آثار و ویرایش‌های ارسالی شما تا زمان تایید مدیر کل در سایت نمایش داده نمی‌شوند.</div>
+            </div>
+            <button onclick="navigate('my-comments')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 font-bold shrink-0">پاسخ به کامنت‌ها</button>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${[
+              ['works', `آثار من (${toFaNum(d.series.length)})`],
+              ['editor', chWorkForm.id ? 'ویرایش اثر' : 'ثبت اثر جدید'],
+              ['episodes', 'اپلود و قسمت‌ها'],
+              ['publisher', 'پروفایل ناشر'],
+            ].map(([k, lbl]) => `
+              <button onclick="chPanelTab='${k}'; render()" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 border transition ${chPanelTab === k ? 'btn-accent border-transparent' : 'surface text-muted'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${chAdminData.loading && !chAdminData.loaded ? `
+            <div class="surface rounded-2xl p-6 text-center text-xs text-muted">در حال دریافت آثار شما...</div>
+          ` : ''}
+
+          ${chPanelTab === 'works' ? `
+            <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-extrabold text-sm">فهرست آثار ثبت‌شده شما</h2>
+                <button onclick="chResetWorkForm()" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold">+ اثر جدید</button>
+              </div>
+              ${d.series.length ? d.series.map(s => {
+                const stBadge = s.approvalStatus === 'approved'
+                  ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">منتشر شده ✓</span>'
+                  : (s.approvalStatus === 'rejected'
+                    ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">رد شده</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">در انتظار تایید مدیر ⏳</span>');
+                return `
+                  <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2.5 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-sm">${escapeHtml(s.titleFa)}</div>
+                        <div class="text-[11px] text-dim mt-0.5">${escapeHtml(s.type)} • ${toFaNum((d.episodesBySeries[s.id] || []).length)} قسمت</div>
+                      </div>
+                      ${stBadge}
+                    </div>
+                    <div class="flex gap-2">
+                      <button onclick="chEditWork('${s.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold">ویرایش اثر</button>
+                      <button onclick="chEpSeriesId='${s.id}'; chPanelTab='episodes'; render()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 font-bold">مدیریت قسمت‌ها</button>
+                    </div>
+                  </div>
+                `;
+              }).join('') : '<div class="text-center text-xs text-muted py-6">هنوز اثری ثبت نکرده‌اید. روی «اثر جدید» بزنید.</div>'}
+            </div>
+          ` : ''}
+
+          ${chPanelTab === 'editor' ? `
+            <form onsubmit="chSaveWork(event)" class="surface rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+              <div class="flex items-center justify-between">
+                <h2 class="font-extrabold text-sm">${chWorkForm.id ? 'ویرایش اثر و ارسال مجدد برای تایید' : 'ثبت اثر جدید برای بررسی مدیریت'}</h2>
+                ${chWorkForm.id ? `<button type="button" onclick="chResetWorkForm()" class="px-2.5 py-1 rounded-lg bg-white/10">انصراف</button>` : ''}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-dim mb-1 font-bold">عنوان فارسی *</label><input id="ch-w-titleFa" required value="${escapeHtml(chWorkForm.titleFa)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1 font-bold">عنوان انگلیسی</label><input id="ch-w-titleEn" dir="ltr" value="${escapeHtml(chWorkForm.titleEn)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1 font-bold">نوع اثر</label><select id="ch-w-type" class="w-full input-box rounded-xl px-3 py-2">${['مانهوا','مانها','مانگا','وب‌ناول'].map(t => `<option ${chWorkForm.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+                <div><label class="block text-dim mb-1 font-bold">وضعیت اثر</label><select id="ch-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${chWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
+              </div>
+              <div><label class="block text-dim mb-1 font-bold">ژانرها (با ویرگول)</label><input id="ch-w-genres" value="${escapeHtml(chWorkForm.genres)}" placeholder="اکشن، فانتزی، تناسخ" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">لینک ربات آپلودر اثر</label><input id="ch-w-bot" dir="ltr" value="${escapeHtml(chWorkForm.uploadBotUrl)}" placeholder="https://t.me/..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">لینک تصویر کاور (اختیاری)</label><input id="ch-w-cover" dir="ltr" value="${escapeHtml(chWorkForm.customCover)}" placeholder="https://..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">خلاصه داستان</label><textarea id="ch-w-synopsis" rows="3" class="w-full input-box rounded-xl p-3">${escapeHtml(chWorkForm.synopsis)}</textarea></div>
+              <label class="flex items-center gap-2"><input id="ch-w-reader" type="checkbox" ${chWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>امکان مطالعه در ریدر آنلاین (ویژه VIP)</span></label>
+              <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره و ارسال برای تایید مدیر کل</button>
+            </form>
+          ` : ''}
+
+          ${chPanelTab === 'episodes' ? `
+            <div class="surface rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs">
+              ${d.series.length ? `
+                <div>
+                  <label class="block text-dim mb-1 font-bold">انتخاب اثر</label>
+                  <select onchange="chEpSeriesId=this.value; render()" class="w-full input-box rounded-xl px-3 py-2 font-bold">
+                    ${d.series.map(s => `<option value="${s.id}" ${s.id === chEpSeriesId ? 'selected' : ''}>${escapeHtml(s.titleFa)} (${escapeHtml(s.type)})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="chEpMode='batch'; render()" class="py-2 rounded-xl font-bold border ${chEpMode==='batch' ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">آپلود دسته‌ای (۱ تا ۲۰ با یک لینک)</button>
+                  <button onclick="chEpMode='single'; render()" class="py-2 rounded-xl font-bold border ${chEpMode==='single' ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">افزودن قسمت تکی</button>
+                </div>
+                ${chEpMode === 'batch' ? `
+                  <form onsubmit="chSaveBatchEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <div><label class="block text-dim mb-1">از قسمت *</label><input id="ch-eb-from" type="number" min="1" required dir="ltr" value="1" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تا قسمت *</label><input id="ch-eb-to" type="number" min="1" required dir="ltr" value="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <div><label class="block text-dim mb-1">پیشوند عنوان</label><input id="ch-eb-prefix" value="قسمت" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تاریخ</label><input id="ch-eb-date" value="امروز" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    </div>
+                    <div><label class="block text-dim mb-1">لینک مشترک دانلود از ربات آپلودر *</label><input id="ch-eb-bot" required dir="ltr" placeholder="https://t.me/YourBot?start=pack_1_20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دسته‌ای قسمت‌ها</button>
+                  </form>
+                ` : `
+                  <form onsubmit="chSaveSingleEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <div><label class="block text-dim mb-1">شماره قسمت *</label><input id="ch-e-num" type="number" step="0.1" required dir="ltr" value="${curEps.length + 1}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تاریخ</label><input id="ch-e-date" value="امروز" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    </div>
+                    <div><label class="block text-dim mb-1">عنوان قسمت *</label><input id="ch-e-title" required value="قسمت ${curEps.length + 1}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <div><label class="block text-dim mb-1">لینک دانلود از ربات</label><input id="ch-e-bot" dir="ltr" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    ${isNovel ? `
+                      <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="ch-e-content" rows="5" class="w-full input-box rounded-xl p-2.5"></textarea></div>
+                    ` : `
+                      <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر (هر خط یک لینک)</label><textarea id="ch-e-pages" rows="3" dir="ltr" class="w-full input-box rounded-xl p-2.5"></textarea></div>
+                    `}
+                    <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت قسمت</button>
+                  </form>
+                `}
+                <div class="space-y-1.5 max-h-60 overflow-y-auto pt-2 border-t border-white/10">
+                  ${curEps.map(ep => `
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                      <div><span class="font-bold">قسمت ${toFaNum(ep.num)}: ${escapeHtml(ep.title)}</span></div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] ${ep.approvalStatus === 'pending' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}">${ep.approvalStatus === 'pending' ? 'منتظر تایید' : 'تایید شده'}</span>
+                    </div>
+                  `).join('') || '<div class="text-center text-dim py-3">هنوز قسمتی ثبت نشده است.</div>'}
+                </div>
+              ` : '<div class="text-center text-muted py-4">ابتدا از تب «ثبت اثر جدید» یک اثر ایجاد کنید.</div>'}
+            </div>
+          ` : ''}
+
+          ${chPanelTab === 'publisher' ? `
+            <form onsubmit="chSavePublisherProfile(event)" class="surface rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+              <h2 class="font-extrabold text-sm">مشخصات پروفایل انتشاردهنده (نمایش زیر آثار شما)</h2>
+              <div><label class="block text-dim mb-1 font-bold">نام ناشر / تیم ترجمه *</label><input id="ch-p-name" required value="${escapeHtml(d.channelProfile?.channelName || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">آیدی کانال تلگرام (@Channel)</label><input id="ch-p-handle" dir="ltr" value="${escapeHtml(d.channelProfile?.channelHandle || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">توضیح کوتاه ناشر</label><textarea id="ch-p-bio" rows="2" class="w-full input-box rounded-xl p-2.5">${escapeHtml(d.channelProfile?.bio || '')}</textarea></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره پروفایل ناشر</button>
+            </form>
+          ` : ''}
         </div>
       `;
     }
@@ -2924,23 +3702,23 @@
     }
 
     // Owner Admin State (used ONLY when Telegram ID === 5414578437)
-    let ownerAdminTab = 'settings'; // 'settings' | 'works' | 'episodes' | 'vip' | 'members' | 'donations' | 'tickets'
-    let ownerAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], settings: {} };
+    let ownerAdminTab = 'settings'; // 'settings' | 'works' | 'episodes' | 'vip' | 'members' | 'donations' | 'collab' | 'notifications' | 'tickets'
+    let ownerAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], collabRequests: [], notifications: [], settings: {}, botConfigSummary: {} };
     let ownerWorkSearch = '';
     let ownerMemberSearch = '';
-    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 100, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
     let ownerEpSeriesId = '';
-    let ownerEpForm = { id: '', num: 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '' };
+    let ownerEpForm = { id: '', num: 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true };
     let ownerVipForm = { telegramId: '', username: '', days: 30, expiresAt: '', note: '', active: true };
     let ownerDonForm = { telegramId: '', amountToman: '', note: '' };
 
     async function ownerAdminApi(path, options = {}) {
       const headers = {
         'Content-Type': 'application/json',
-        'X-Telegram-Init-Data': tg?.initData || '',
+        'X-Telegram-Init-Data': tryGetTgInitData(),
         ...(options.headers || {}),
       };
-      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const res = await fetchApi(path, { ...options, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `خطای سرور (${res.status})`);
       return data;
@@ -2962,7 +3740,10 @@
           tickets: data.tickets || [],
           donations: data.donations || [],
           comments: data.comments || [],
+          collabRequests: data.collabRequests || [],
+          notifications: data.notifications || [],
           settings: data.settings || {},
+          botConfigSummary: data.botConfigSummary || {},
         };
         if (!ownerEpSeriesId && ownerAdminData.series.length) {
           ownerEpSeriesId = ownerAdminData.series[0].id;
@@ -2979,7 +3760,7 @@
       loadedNovelsMeta = false;
       loadedEpisodeContents.clear();
       loadedProfileDetails = false;
-      await Promise.all([loadOwnerAdminOverview(true), bootstrapFromDatabase(true)]);
+      await Promise.all([loadOwnerAdminOverview(true), bootstrapFromDatabase(true), loadProfileDetailsFromServer(true)]);
       if (msg) showToast(msg, 'success');
       render();
     }
@@ -3010,8 +3791,24 @@
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
+    async function ownerSaveBotConfig(e) {
+      e.preventDefault();
+      try {
+        await ownerAdminApi('/api/admin/bot-config', {
+          method: 'PUT',
+          body: JSON.stringify({
+            botToken: document.getElementById('oa-bot-token').value.trim(),
+            botUsername: document.getElementById('oa-bot-username').value.trim(),
+            channelChatId: document.getElementById('oa-bot-channel').value.trim(),
+          }),
+        });
+        document.getElementById('oa-bot-token').value = '';
+        await refreshAllAfterAdminMutation('تنظیمات ربات ارسال‌کننده کانال ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
     function ownerResetWorkForm() {
-      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 100, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
       render();
     }
 
@@ -3026,7 +3823,7 @@
         visibility: s.visibility || 'all',
         status: s.status || 'در حال انتشار',
         rating: Number(s.rating ?? 4.8),
-        views: Number(s.views ?? 100),
+        views: Number(s.views ?? 350),
         year: Number(s.year ?? 2026),
         author: s.author || '',
         artist: s.artist || '',
@@ -3064,12 +3861,34 @@
         uploadBotUrl: document.getElementById('oa-w-bot').value.trim(),
         synopsis: document.getElementById('oa-w-synopsis').value.trim(),
         onlineReaderEnabled: document.getElementById('oa-w-reader').checked,
+        approvalStatus: 'approved',
       };
       if (coverVal || !ownerWorkForm.id) payload.customCover = coverVal;
       try {
         await ownerAdminApi('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
         ownerResetWorkForm();
         await refreshAllAfterAdminMutation('اثر با موفقیت ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerApproveWork(id, approved, sendToChannel = false) {
+      try {
+        const res = await ownerAdminApi('/api/admin/series/' + encodeURIComponent(id) + '/approve', {
+          method: 'PATCH',
+          body: JSON.stringify({ approved, visibility: approved ? 'all' : 'admin', sendToChannel }),
+        });
+        const extra = res.channelResult ? (res.channelResult.ok ? ' + در کانال ارسال شد' : ' (پست کانال ناموفق: ' + res.channelResult.error + ')') : '';
+        await refreshAllAfterAdminMutation((approved ? 'اثر تایید و منتشر شد' : 'انتشار اثر رد شد') + extra);
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerSendChannelPost(seriesId) {
+      try {
+        await ownerAdminApi('/api/admin/channel-post', {
+          method: 'POST',
+          body: JSON.stringify({ seriesId }),
+        });
+        showToast('پست با دکمه شیشه‌ای به کانال تلگرام ارسال شد ✓', 'success');
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
@@ -3090,7 +3909,7 @@
     function ownerResetEpForm() {
       const eps = ownerAdminData.episodesBySeries[ownerEpSeriesId] || [];
       const maxNum = eps.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0);
-      ownerEpForm = { id: '', num: maxNum + 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '' };
+      ownerEpForm = { id: '', num: maxNum + 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true };
       render();
     }
 
@@ -3105,6 +3924,7 @@
           botDownloadUrl: d.botDownloadUrl || '',
           pagesText: (d.pages || []).join('\n'),
           content: d.content || '',
+          sendNotification: false,
         };
         render();
       } catch (err) { showToast(err.message, 'warn'); }
@@ -3116,6 +3936,7 @@
       const isNovel = s && s.type === 'وب‌ناول';
       const pagesEl = document.getElementById('oa-e-pages');
       const contentEl = document.getElementById('oa-e-content');
+      const notifyEl = document.getElementById('oa-e-notify');
       const payload = {
         id: ownerEpForm.id || undefined,
         seriesId: ownerEpSeriesId,
@@ -3126,11 +3947,50 @@
         isFreeNovel: Boolean(isNovel),
         pages: isNovel ? [] : (pagesEl ? pagesEl.value.split('\n').map(x => x.trim()).filter(Boolean) : []),
         content: isNovel && contentEl ? contentEl.value : '',
+        sendNotification: Boolean(notifyEl && notifyEl.checked),
       };
       try {
         await ownerAdminApi('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
         ownerResetEpForm();
         await refreshAllAfterAdminMutation('قسمت ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerSaveBatchEps(e) {
+      e.preventDefault();
+      try {
+        const res = await ownerAdminApi('/api/admin/episodes/batch', {
+          method: 'POST',
+          body: JSON.stringify({
+            seriesId: ownerEpSeriesId,
+            fromNum: Number(document.getElementById('oa-eb-from').value),
+            toNum: Number(document.getElementById('oa-eb-to').value),
+            titlePrefix: document.getElementById('oa-eb-prefix').value.trim() || 'قسمت',
+            date: document.getElementById('oa-eb-date').value.trim() || 'امروز',
+            botDownloadUrl: document.getElementById('oa-eb-bot').value.trim(),
+            sendNotification: document.getElementById('oa-eb-notify').checked,
+          }),
+        });
+        await refreshAllAfterAdminMutation(`${toFaNum(res.count || 0)} قسمت به صورت دسته‌ای ثبت شد`);
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerNotifyEpisode(seriesId, num, title) {
+      const s = ownerAdminData.series.find(x => x.id === seriesId);
+      const sTitle = s ? s.titleFa : seriesId;
+      try {
+        await ownerAdminApi('/api/admin/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: `قسمت ${num} منتشر شد — ${sTitle}`,
+            message: `${title || 'قسمت ' + num} از اثر «${sTitle}» در دسترس کاربران قرار گرفت.`,
+            seriesId,
+            seriesTitle: sTitle,
+            episodeNum: num,
+            type: 'chapter',
+          }),
+        });
+        await refreshAllAfterAdminMutation('اعلان انتشار قسمت به کاربران ارسال شد');
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
@@ -3171,6 +4031,26 @@
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
+    async function ownerSetMemberRole(id, role) {
+      try {
+        await ownerAdminApi('/api/admin/members/' + encodeURIComponent(id) + '/role-level', {
+          method: 'POST',
+          body: JSON.stringify({ role }),
+        });
+        await refreshAllAfterAdminMutation('نقش کاربر بروزرسانی شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerBoostMemberLevel(id) {
+      try {
+        await ownerAdminApi('/api/admin/members/' + encodeURIComponent(id) + '/role-level', {
+          method: 'POST',
+          body: JSON.stringify({ deltaLevel: 1 }),
+        });
+        await refreshAllAfterAdminMutation('سطح کاربر +۱ ارتقا یافت');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
     async function ownerToggleBan(id, nextBanned) {
       const reason = nextBanned ? (prompt('دلیل مسدودسازی کاربر (اختیاری):', 'تخطی از قوانین') ?? '') : '';
       try {
@@ -3201,15 +4081,60 @@
     async function ownerReplyDonation(id, statusOverride = null) {
       const inp = document.getElementById('oa-don-reply-' + id);
       const stEl = document.getElementById('oa-don-st-' + id);
+      const nextStatus = statusOverride || (stEl ? stEl.value : undefined);
+      if (stEl && statusOverride) stEl.value = statusOverride;
       try {
         await ownerAdminApi('/api/admin/donations/' + encodeURIComponent(id), {
           method: 'PATCH',
           body: JSON.stringify({
-            status: statusOverride || (stEl ? stEl.value : undefined),
+            status: nextStatus,
             adminReply: inp ? inp.value.trim() : undefined,
           }),
         });
-        await refreshAllAfterAdminMutation('دونیت بروزرسانی شد');
+        await refreshAllAfterAdminMutation(nextStatus === 'رد شده' ? 'دونیت رد شد' : 'دونیت بروزرسانی شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerReviewCollab(id, approved) {
+      const inp = document.getElementById('oa-cr-reply-' + id);
+      try {
+        await ownerAdminApi('/api/admin/collab-requests/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({
+            approved,
+            adminReply: inp ? inp.value.trim() : undefined,
+          }),
+        });
+        await refreshAllAfterAdminMutation(approved ? 'درخواست همکاری تایید و کاربر به ادمین کانال ارتقا یافت' : 'درخواست همکاری رد شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerCreateNotification(e) {
+      e.preventDefault();
+      const seriesId = document.getElementById('oa-n-series').value;
+      const s = ownerAdminData.series.find(x => x.id === seriesId);
+      try {
+        await ownerAdminApi('/api/admin/notifications', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('oa-n-title').value.trim(),
+            message: document.getElementById('oa-n-msg').value.trim(),
+            seriesId: seriesId || '',
+            seriesTitle: s ? s.titleFa : '',
+            episodeNum: Number(document.getElementById('oa-n-ep').value) || 0,
+            type: seriesId ? 'chapter' : 'general',
+          }),
+        });
+        document.getElementById('oa-n-title').value = '';
+        document.getElementById('oa-n-msg').value = '';
+        await refreshAllAfterAdminMutation('اعلان عمومی منتشر شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteNotification(id) {
+      try {
+        await ownerAdminApi('/api/admin/notifications/' + encodeURIComponent(id), { method: 'DELETE' });
+        await refreshAllAfterAdminMutation('اعلان حذف شد');
       } catch (err) { showToast(err.message, 'warn'); }
     }
 
@@ -3255,18 +4180,22 @@
       const d = ownerAdminData;
       const totalEps = Object.values(d.episodesBySeries).reduce((a, x) => a + x.length, 0);
       const activeVips = d.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
+      const pendingWorksCount = d.series.filter(s => s.approvalStatus === 'pending').length;
+      const pendingCollabCount = (d.collabRequests || []).filter(r => r.status === 'در انتظار تایید').length;
       const curSeriesForEp = d.series.find(x => x.id === ownerEpSeriesId) || d.series[0];
       if (!ownerEpSeriesId && curSeriesForEp) ownerEpSeriesId = curSeriesForEp.id;
       const isNovelEp = curSeriesForEp && curSeriesForEp.type === 'وب‌ناول';
       const curEps = [...(d.episodesBySeries[ownerEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
 
       const tabs = [
-        ['settings', 'تنظیمات کل'],
-        ['works', 'آثار و امتیاز'],
-        ['episodes', 'قسمت‌ها'],
+        ['settings', 'تنظیمات و ربات'],
+        ['works', pendingWorksCount ? `آثار (${toFaNum(pendingWorksCount)} منتظر)` : 'آثار و تایید'],
+        ['episodes', 'قسمت‌ها و دسته‌ای'],
         ['vip', 'کاربران VIP'],
         ['members', 'اعضای ربات'],
         ['donations', 'دونیت‌ها'],
+        ['collab', pendingCollabCount ? `همکاری (${toFaNum(pendingCollabCount)})` : 'همکاری کانال'],
+        ['notifications', 'اعلانات'],
         ['tickets', 'تیکت و دیدگاه'],
       ];
 
@@ -3297,16 +4226,31 @@
           </div>
 
           ${ownerAdminTab === 'settings' ? `
-            <form onsubmit="ownerSaveSettings(event)" class="space-y-3 text-xs">
-              <div><label class="block text-dim mb-1 font-bold">لینک ربات اصلی</label><input id="oa-mainBotUrl" dir="ltr" value="${escapeHtml(d.settings.mainBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-              <div><label class="block text-dim mb-1 font-bold">لینک پیش‌فرض ربات آپلودر</label><input id="oa-uploadBotUrl" dir="ltr" value="${escapeHtml(d.settings.uploadBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div><label class="block text-dim mb-1 font-bold">آیدی ادمین پشتیبانی</label><input id="oa-adminTelegramId" dir="ltr" value="${escapeHtml(d.settings.adminTelegramId || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                <div><label class="block text-dim mb-1 font-bold">لینک کانال رسمی</label><input id="oa-channelUrl" dir="ltr" value="${escapeHtml(d.settings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-              </div>
-              <div><label class="block text-dim mb-1 font-bold">متن راهنمای VIP</label><textarea id="oa-vipNotice" rows="2" class="w-full input-box rounded-xl p-3">${escapeHtml(d.settings.vipNotice || '')}</textarea></div>
-              <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره تنظیمات کل</button>
-            </form>
+            <div class="space-y-4 text-xs">
+              <form onsubmit="ownerSaveSettings(event)" class="space-y-3">
+                <div><label class="block text-dim mb-1 font-bold">لینک ربات اصلی</label><input id="oa-mainBotUrl" dir="ltr" value="${escapeHtml(d.settings.mainBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1 font-bold">لینک پیش‌فرض ربات آپلودر</label><input id="oa-uploadBotUrl" dir="ltr" value="${escapeHtml(d.settings.uploadBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1 font-bold">آیدی ادمین پشتیبانی</label><input id="oa-adminTelegramId" dir="ltr" value="${escapeHtml(d.settings.adminTelegramId || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">لینک کانال رسمی</label><input id="oa-channelUrl" dir="ltr" value="${escapeHtml(d.settings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1 font-bold">متن راهنمای VIP</label><textarea id="oa-vipNotice" rows="2" class="w-full input-box rounded-xl p-3">${escapeHtml(d.settings.vipNotice || '')}</textarea></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره تنظیمات کل</button>
+              </form>
+
+              <form onsubmit="ownerSaveBotConfig(event)" class="p-3.5 rounded-xl bg-black/20 border border-sky-400/25 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-sky-300">اتصال ربات پست کانال با دکمه شیشه‌ای</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.botConfigSummary?.hasBotToken ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${d.botConfigSummary?.hasBotToken ? 'توکن متصل ✓' : 'بدون توکن'}</span>
+                </div>
+                <div><label class="block text-dim mb-1 font-bold">توکن جدید ربات (اختیاری - در صورت ثبت خالی نگذارید)</label><input id="oa-bot-token" type="password" dir="ltr" placeholder="${d.botConfigSummary?.hasBotToken ? 'توکن قبلی ذخیره شده است (برای تغییر وارد کنید)' : '123456:ABC-DEF...'}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1 font-bold">یوزرنیم ربات مینی‌اپ (بدون @)</label><input id="oa-bot-username" dir="ltr" value="${escapeHtml(d.botConfigSummary?.botUsername || '')}" placeholder="PhonoFileBot" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">آیدی کانال هدف (@Channel یا -100...)</label><input id="oa-bot-channel" dir="ltr" value="${escapeHtml(d.botConfigSummary?.channelChatId || '')}" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-extrabold">ذخیره تنظیمات ربات کانال</button>
+              </form>
+            </div>
           ` : ''}
 
           ${ownerAdminTab === 'works' ? `
@@ -3339,20 +4283,31 @@
 
               <div class="space-y-2">
                 <input value="${escapeHtml(ownerWorkSearch)}" oninput="ownerWorkSearch=this.value; render()" placeholder="جستجوی اثر..." class="w-full input-box rounded-xl px-3 py-2" />
-                ${d.series.filter(s => !ownerWorkSearch.trim() || (s.titleFa + ' ' + s.titleEn).toLowerCase().includes(ownerWorkSearch.trim().toLowerCase())).map(s => `
-                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                      <div class="font-bold flex flex-wrap items-center gap-1.5">
-                        <span>${escapeHtml(s.titleFa)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
-                        <span class="text-amber-300 text-[11px]">★ ${toFaNum(s.rating)}</span>
+                ${d.series.filter(s => !ownerWorkSearch.trim() || (s.titleFa + ' ' + s.titleEn + ' ' + (s.publisherName || '')).toLowerCase().includes(ownerWorkSearch.trim().toLowerCase())).map(s => `
+                  <div class="p-3 rounded-xl bg-white/5 border ${s.approvalStatus === 'pending' ? 'border-amber-400/40' : 'border-white/10'} space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold flex flex-wrap items-center gap-1.5">
+                          <span>${escapeHtml(s.titleFa)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
+                          <span class="text-amber-300 text-[11px]">★ ${toFaNum(s.rating)}</span>
+                          ${s.approvalStatus === 'pending' ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">در انتظار تایید ناشر</span>' : ''}
+                          ${s.approvalStatus === 'rejected' ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">رد شده</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'تیم قهریار')} • نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${(d.episodesBySeries[s.id] || []).length} قسمت</div>
                       </div>
-                      <div class="text-[10px] text-dim mt-0.5">نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${(d.episodesBySeries[s.id] || []).length} قسمت</div>
-                    </div>
-                    <div class="flex gap-1.5">
-                      <button type="button" onclick="ownerStartEditWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
-                      <button type="button" onclick="ownerOpenWorkEpisodes('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold">قسمت‌ها</button>
-                      <button type="button" onclick="ownerDeleteWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${s.approvalStatus === 'pending' ? `
+                          <button type="button" onclick="ownerApproveWork('${s.id}', true, false)" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید انتشار</button>
+                          <button type="button" onclick="ownerApproveWork('${s.id}', true, true)" class="px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-200 font-bold">✓ تایید + پست کانال</button>
+                          <button type="button" onclick="ownerApproveWork('${s.id}', false, false)" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">✕ رد</button>
+                        ` : `
+                          <button type="button" onclick="ownerSendChannelPost('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 font-bold">پست کانال</button>
+                        `}
+                        <button type="button" onclick="ownerStartEditWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                        <button type="button" onclick="ownerOpenWorkEpisodes('${s.id}')" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 font-bold">قسمت‌ها</button>
+                        <button type="button" onclick="ownerDeleteWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                      </div>
                     </div>
                   </div>
                 `).join('')}
@@ -3366,9 +4321,22 @@
                 ${d.series.map(s => `<option value="${s.id}" ${s.id === ownerEpSeriesId ? 'selected' : ''}>${escapeHtml(s.titleFa)} (${escapeHtml(s.type)})</option>`).join('')}
               </select>
 
+              <form onsubmit="ownerSaveBatchEps(event)" class="p-3.5 rounded-xl bg-black/20 border border-sky-400/25 space-y-2.5">
+                <div class="font-extrabold text-sm text-sky-300">افزودن دسته‌ای قسمت‌ها (مثلاً ۱ تا ۲۰ با یک لینک ربات)</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div><label class="block text-dim mb-1">از قسمت *</label><input id="oa-eb-from" type="number" min="1" required dir="ltr" value="1" class="w-full input-box rounded-xl px-2.5 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تا قسمت *</label><input id="oa-eb-to" type="number" min="1" required dir="ltr" value="20" class="w-full input-box rounded-xl px-2.5 py-2" /></div>
+                  <div><label class="block text-dim mb-1">پیشوند عنوان</label><input id="oa-eb-prefix" value="قسمت" class="w-full input-box rounded-xl px-2.5 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تاریخ</label><input id="oa-eb-date" value="امروز" class="w-full input-box rounded-xl px-2.5 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">لینک مشترک دانلود از ربات *</label><input id="oa-eb-bot" required dir="ltr" placeholder="https://t.me/YourBot?start=batch_1_20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-eb-notify" type="checkbox" checked class="accent-violet-500 w-4 h-4" /><span>انتشار همزمان در اعلانات کاربران</span></label>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-extrabold">ثبت دسته‌ای قسمت‌ها</button>
+              </form>
+
               <form onsubmit="ownerSaveEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-extrabold text-sm">${ownerEpForm.id ? 'ویرایش قسمت' : 'افزودن قسمت جدید'}</span>
+                  <span class="font-extrabold text-sm">${ownerEpForm.id ? 'ویرایش قسمت' : 'افزودن قسمت تکی'}</span>
                   <button type="button" onclick="ownerResetEpForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">قسمت جدید</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -3382,14 +4350,16 @@
                 ` : `
                   <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر VIP (هر خط یک لینک)</label><textarea id="oa-e-pages" rows="4" dir="ltr" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.pagesText)}</textarea></div>
                 `}
+                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-e-notify" type="checkbox" ${ownerEpForm.sendNotification?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ارسال اعلان انتشار برای کاربران</span></label>
                 <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره قسمت</button>
               </form>
 
               <div class="space-y-2 max-h-80 overflow-y-auto">
                 ${curEps.map(ep => `
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
                     <div class="min-w-0 flex-1"><div class="font-bold truncate">قسمت ${toFaNum(ep.num)}: ${escapeHtml(ep.title)}</div><div class="text-[10px] text-dim">${escapeHtml(ep.date || '')}</div></div>
                     <div class="flex gap-1.5 shrink-0">
+                      <button type="button" onclick="ownerNotifyEpisode('${ownerEpSeriesId}', ${Number(ep.num) || 1}, '${escapeHtml(ep.title || '')}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">اطلاع‌رسانی</button>
                       <button type="button" onclick="ownerEditEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
                       <button type="button" onclick="ownerDeleteEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
                     </div>
@@ -3429,21 +4399,32 @@
               <input value="${escapeHtml(ownerMemberSearch)}" oninput="ownerMemberSearch=this.value; render()" placeholder="جستجو بر اساس آیدی، نام یا یوزرنیم..." class="w-full input-box rounded-xl px-3 py-2" />
               <div class="space-y-2 max-h-96 overflow-y-auto">
                 ${d.members.filter(m => !ownerMemberSearch.trim() || `${m.telegramId} ${m.firstName} ${m.username}`.toLowerCase().includes(ownerMemberSearch.trim().toLowerCase())).map(m => `
-                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div class="font-bold flex flex-wrap items-center gap-1.5">
-                        <span>${escapeHtml(m.firstName)}</span>
-                        <span class="text-dim" dir="ltr">${m.telegramId}</span>
-                        ${m.username ? `<span class="text-sky-300" dir="ltr">@${escapeHtml(m.username)}</span>` : ''}
-                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">سطح ${toFaNum(m.level || 0)}</span>
-                        ${m.vipActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">VIP</span>' : ''}
-                        ${m.banned ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px]">مسدود</span>' : ''}
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold flex flex-wrap items-center gap-1.5">
+                          <span>${escapeHtml(m.firstName)}</span>
+                          <span class="text-dim" dir="ltr">${m.telegramId}</span>
+                          ${m.username ? `<span class="text-sky-300" dir="ltr">@${escapeHtml(m.username)}</span>` : ''}
+                          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">سطح ${toFaNum(m.level || 0)}</span>
+                          ${m.role === 'channel_admin' ? '<span class="px-2 py-0.5 rounded-full bg-violet-500/25 text-violet-200 text-[10px]">ادمین کانال</span>' : ''}
+                          ${m.vipActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">VIP</span>' : ''}
+                          ${m.banned ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px]">مسدود</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-dim mt-0.5">دونیت: ${formatToman(m.totalDonationToman)}</div>
                       </div>
-                      <div class="text-[10px] text-dim mt-0.5">دونیت: ${formatToman(m.totalDonationToman)}</div>
+                      ${!m.isOwner ? `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <select onchange="ownerSetMemberRole('${m.telegramId}', this.value)" class="input-box rounded-lg px-2 py-1 text-[11px] font-bold">
+                            <option value="user" ${(m.role||'user')==='user'?'selected':''}>کاربر عادی</option>
+                            <option value="vip" ${m.role==='vip'?'selected':''}>ویژه (VIP)</option>
+                            <option value="channel_admin" ${m.role==='channel_admin'?'selected':''}>ادمین کانال</option>
+                          </select>
+                          <button type="button" onclick="ownerBoostMemberLevel('${m.telegramId}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold">+۱ سطح</button>
+                          <button type="button" onclick="ownerToggleBan('${m.telegramId}', ${!m.banned})" class="px-2.5 py-1 rounded-lg font-bold ${m.banned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${m.banned ? 'رفع مسدودیت' : 'مسدود کردن'}</button>
+                        </div>
+                      ` : '<span class="text-violet-300 font-bold text-[11px]">مالک کل</span>'}
                     </div>
-                    ${!m.isOwner ? `
-                      <button type="button" onclick="ownerToggleBan('${m.telegramId}', ${!m.banned})" class="px-3 py-1.5 rounded-lg font-bold ${m.banned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${m.banned ? 'رفع مسدودیت' : 'مسدود کردن'}</button>
-                    ` : '<span class="text-violet-300 font-bold text-[11px]">مالک کل</span>'}
                   </div>
                 `).join('') || '<div class="text-center text-dim py-4">عضوی ثبت نشده است.</div>'}
               </div>
@@ -3466,17 +4447,72 @@
                   <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                       <div><span class="font-extrabold text-amber-300">${escapeHtml(don.amountLabel || formatToman(don.amountToman))}</span> • <span dir="ltr">${escapeHtml(don.userId)}</span></div>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${don.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':'bg-amber-500/20 text-amber-300'}">${escapeHtml(don.status || '')}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${don.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':(don.status==='رد شده'?'bg-rose-500/20 text-rose-300':'bg-amber-500/20 text-amber-300')}">${escapeHtml(don.status || '')}</span>
                     </div>
                     <div class="flex flex-wrap gap-1.5 items-center">
                       <select id="oa-don-st-${don.id}" class="input-box rounded-lg px-2 py-1 text-[11px]">
                         ${['تایید شده','در انتظار تایید','رد شده'].map(st => `<option ${don.status===st?'selected':''}>${st}</option>`).join('')}
                       </select>
                       <input id="oa-don-reply-${don.id}" value="${escapeHtml(don.adminReply || '')}" placeholder="پاسخ به کاربر..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                      <button type="button" onclick="ownerReplyDonation('${don.id}', 'تایید شده')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید</button>
+                      <button type="button" onclick="ownerReplyDonation('${don.id}', 'رد شده')" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-300 font-bold">✕ رد</button>
                       <button type="button" onclick="ownerReplyDonation('${don.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ذخیره</button>
                     </div>
                   </div>
                 `).join('') || '<div class="text-center text-dim py-3">هنوز دونیتی ثبت نشده است.</div>'}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'collab' ? `
+            <div class="space-y-3 text-xs">
+              <div class="font-extrabold text-sm">درخواست‌های همکاری و ارتقا به ادمین کانال (${toFaNum((d.collabRequests || []).length)})</div>
+              ${(d.collabRequests || []).map(cr => `
+                <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="font-extrabold text-violet-300">${escapeHtml(cr.channelName)}</span>
+                      ${cr.channelHandle ? `<span class="text-sky-300 text-[11px]" dir="ltr"> (@${escapeHtml(cr.channelHandle)})</span>` : ''}
+                      <span class="text-dim text-[11px]" dir="ltr"> • ID: ${escapeHtml(cr.userId)}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cr.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':(cr.status==='رد شده'?'bg-rose-500/20 text-rose-300':'bg-amber-500/20 text-amber-300')}">${escapeHtml(cr.status || 'در انتظار تایید')}</span>
+                  </div>
+                  ${cr.note ? `<p class="text-muted leading-6">${escapeHtml(cr.note)}</p>` : ''}
+                  <div class="flex flex-wrap gap-1.5 items-center">
+                    <input id="oa-cr-reply-${cr.id}" value="${escapeHtml(cr.adminReply || '')}" placeholder="پیام نتیجه برای درخواست‌کننده..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                    <button type="button" onclick="ownerReviewCollab('${cr.id}', true)" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید و ارتقا</button>
+                    <button type="button" onclick="ownerReviewCollab('${cr.id}', false)" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-300 font-bold">✕ رد</button>
+                  </div>
+                </div>
+              `).join('') || '<div class="text-center text-dim py-4">درخواست همکاری جدیدی ثبت نشده است.</div>'}
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'notifications' ? `
+            <div class="space-y-4 text-xs">
+              <form onsubmit="ownerCreateNotification(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                <div class="font-extrabold text-sm">ارسال اعلان جدید به پروفایل همه کاربران</div>
+                <div><label class="block text-dim mb-1">عنوان اعلان *</label><input id="oa-n-title" required placeholder="مثلاً قسمت جدید منتشر شد!" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-dim mb-1">اثر مرتبط (اختیاری)</label>
+                    <select id="oa-n-series" class="w-full input-box rounded-xl px-3 py-2">
+                      <option value="">اعلان عمومی</option>
+                      ${d.series.map(s => `<option value="${s.id}">${escapeHtml(s.titleFa)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div><label class="block text-dim mb-1">شماره قسمت (اختیاری)</label><input id="oa-n-ep" type="number" min="0" dir="ltr" value="0" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">متن پیام</label><textarea id="oa-n-msg" rows="2" placeholder="توضیحات اعلان..." class="w-full input-box rounded-xl p-2.5"></textarea></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">انتشار اعلان عمومی</button>
+              </form>
+              <div class="space-y-2 max-h-72 overflow-y-auto">
+                ${(d.notifications || []).map(n => `
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><div class="font-bold truncate">${escapeHtml(n.title)}</div><div class="text-[10px] text-dim truncate">${escapeHtml(n.message || '')}</div></div>
+                    <button type="button" onclick="ownerDeleteNotification('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">حذف</button>
+                  </div>
+                `).join('') || '<div class="text-center text-dim py-3">هنوز اعلانی ثبت نشده است.</div>'}
               </div>
             </div>
           ` : ''}
@@ -3523,14 +4559,23 @@
       const vipRec = getVipRecord();
       const vip = Boolean(vipRec);
       const owner = isOwnerAdmin();
+      const chAdmin = isChannelAdmin();
       const initial = (u.first_name || 'ق').slice(0, 1);
 
       const readWorksCount = Object.keys(state.readChapters || {}).filter(k => (state.readChapters[k] || []).length > 0).length;
       const myCommentsCount = (state.profileMeta?.myComments || []).length;
       const donationsCount = (state.profileMeta?.donations || []).length;
+      const notifCount = (state.profileMeta?.notifications?.length || state.notifications?.length || 0);
 
       return `
         <div class="max-w-2xl mx-auto space-y-4 animate-in">
+          ${inlineSyncing ? `
+            <div class="surface rounded-xl px-3.5 py-2 border border-violet-400/25 flex items-center justify-center gap-2 text-[11px] text-violet-300 font-bold">
+              <span class="w-3.5 h-3.5 rounded-full border-2 border-violet-400 border-t-transparent animate-spin"></span>
+              <span>در حال همگام‌سازی جزئیات پروفایل...</span>
+            </div>
+          ` : ''}
+
           <!-- Telegram-Style Profile Header -->
           <section class="surface rounded-2xl p-6 text-center space-y-3 border border-violet-400/20">
             <div class="w-20 h-20 rounded-full mx-auto overflow-hidden bg-gradient-to-t from-[#7c5cff] to-[#38bdf8] flex items-center justify-center text-2xl font-black text-white shadow-xl border border-white/20">
@@ -3541,8 +4586,8 @@
               <p class="text-xs text-muted mt-0.5" dir="ltr">${u.username ? '@' + escapeHtml(u.username) : ''} • ID: ${escapeHtml(u.id)}</p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${owner ? 'bg-violet-500/25 border border-violet-400/45 text-violet-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted')}">
-                ${owner ? 'مالک و مدیر کل (VIP دائمی)' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی')}
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${owner ? 'bg-violet-500/25 border border-violet-400/45 text-violet-200' : (chAdmin ? 'bg-sky-500/25 border border-sky-400/40 text-sky-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted'))}">
+                ${owner ? 'مالک و مدیر کل (VIP دائمی)' : (chAdmin ? 'ادمین کانال / ناشر همکار' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی'))}
               </span>
               ${owner ? `<button onclick="openOwnerDonationQuick()" class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-extrabold">ثبت دونیت با آیدی عددی</button>` : ''}
             </div>
@@ -3584,8 +4629,21 @@
             </div>
           </section>
 
-          <!-- Dedicated Navigation Rows (Opens Separate Pages Instead of Accordions) -->
+          <!-- Dedicated Navigation Rows -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
+            <button onclick="navigate('notifications')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+                </span>
+                <div>
+                  <div class="font-bold">اعلانات و اطلاع‌رسانی‌ها</div>
+                  <div class="text-[11px] text-dim">خبر انتشار قسمت‌های جدید و اطلاعیه‌ها</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(notifCount)} اعلان ←</span>
+            </button>
+
             <button onclick="navigate('my-reads')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
               <div class="flex items-center gap-3">
                 <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
@@ -3606,7 +4664,7 @@
                 </span>
                 <div>
                   <div class="font-bold">کامنت‌ها</div>
-                  <div class="text-[11px] text-dim">مشاهده صفحه دیدگاه‌های شما</div>
+                  <div class="text-[11px] text-dim">${(chAdmin || owner) ? 'مدیریت و پاسخ به دیدگاه‌های آثار شما' : 'مشاهده صفحه دیدگاه‌های شما'}</div>
                 </div>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(myCommentsCount)} نظر ←</span>
@@ -3626,7 +4684,7 @@
             </button>
           </section>
 
-          <!-- Quick Shortcuts (Bookmarks & Separate Tickets Page) -->
+          <!-- Quick Shortcuts (Bookmarks, Tickets, Collaboration & Channel Admin) -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
             <button onclick="navigate('bookmarks')" class="w-full p-4 flex items-center justify-between hover:bg-white/5 transition">
               <span class="font-bold">نشانک‌های من</span>
@@ -3636,6 +4694,17 @@
               <span class="font-bold">تیکت‌ها و پشتیبانی</span>
               <span class="text-muted">${toFaNum((state.tickets || []).length)} تیکت ←</span>
             </button>
+            ${chAdmin ? `
+              <button onclick="navigate('channel-panel')" class="w-full p-4 flex items-center justify-between hover:bg-white/5 transition text-sky-300">
+                <span class="font-extrabold">پنل ادمین کانال (ثبت و ویرایش آثار)</span>
+                <span class="font-bold">ورود به پنل ←</span>
+              </button>
+            ` : `
+              <button onclick="navigate('collab')" class="w-full p-4 flex items-center justify-between hover:bg-white/5 transition">
+                <span class="font-bold">درخواست همکاری (ادمین کانال‌ها)</span>
+                <span class="text-muted">${escapeHtml(state.profileMeta?.collabRequest?.status || 'ارسال درخواست')} ←</span>
+              </button>
+            `}
           </section>
 
           ${owner ? renderOwnerAdminPanel() : ''}
@@ -3649,8 +4718,8 @@
     async function ensureEpisodeContentLoaded(ep) {
       if (!ep || ep.content || loadedEpisodeContents.has(ep.id)) return ep;
       const u = getCurrentTgUser();
-      const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
-      const res = await fetch(`${API_BASE}/api/episodes/${encodeURIComponent(ep.id)}/read?${qs}`);
+      const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
+      const res = await fetchApi(`/api/episodes/${encodeURIComponent(ep.id)}/read?${qs}`);
       if (!res.ok) throw new Error('خطا در دریافت متن قسمت');
       const data = await res.json();
       ep.content = data.content || '';
@@ -3707,8 +4776,8 @@
       if (!Array.isArray(ch.pages) || !ch.pages.length) {
         try {
           const u = getCurrentTgUser();
-          const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
-          const res = await fetch(`${API_BASE}/api/episodes/${encodeURIComponent(ch.id)}/read?${qs}`);
+          const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
+          const res = await fetchApi(`/api/episodes/${encodeURIComponent(ch.id)}/read?${qs}`);
           if (res.status === 403) {
             state.serverVip = { isVip: false, vipRecord: null };
             showVipGateModal(s.titleFa);
@@ -3848,9 +4917,13 @@
        ========================================================== */
     function checkIsTelegramMiniApp() {
       if (window.location.protocol === 'file:') return true;
-      if (!tg) return false;
-      const hasInit = typeof tg.initData === 'string' && tg.initData.trim().length > 0;
-      const hasPlatform = typeof tg.platform === 'string' && tg.platform !== 'unknown';
+      if (window.__qahryarTgFallback && window.__qahryarTgFallback.initData) return true;
+      const hashStr = String(window.location.hash || '') + '&' + String(window.location.search || '');
+      if (hashStr.includes('tgWebAppData=')) return true;
+      const liveTg = getLiveTg();
+      if (!liveTg) return false;
+      const hasInit = typeof liveTg.initData === 'string' && liveTg.initData.trim().length > 0;
+      const hasPlatform = typeof liveTg.platform === 'string' && liveTg.platform !== 'unknown';
       return hasInit || hasPlatform;
     }
 
