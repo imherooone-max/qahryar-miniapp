@@ -418,9 +418,13 @@
                 <label>لینک اختصاصی ربات آپلودر اثر (اختیاری)</label>
                 <input id="sf-uploadBotUrl" placeholder="https://t.me/PhonoFileBot?start=..." dir="ltr" />
               </div>
-              <div class="field full">
+              <div class="field">
                 <label>آدرس تصویر کاور (URL یا Base64)</label>
                 <input id="sf-customCover" placeholder="https://..." dir="ltr" />
+              </div>
+              <div class="field">
+                <label>یا آپلود مستقیم کاور از دستگاه</label>
+                <input id="sf-cover-file" type="file" accept="image/*" onchange="window.__compressAdminCover(this, 'sf-customCover')" />
               </div>
               <div class="field full">
                 <label>خلاصه داستان</label>
@@ -670,6 +674,19 @@
               <div class="card-title">ارسال اعلان جدید به همه کاربران</div>
             </div>
             <form id="notif-form" class="form-grid">
+              <div class="field">
+                <label>مخاطب اعلان</label>
+                <select id="nf-targetType">
+                  <option value="all">همه کاربران (عمومی)</option>
+                  <option value="user">پی‌وی کاربر (آیدی عددی)</option>
+                  <option value="channel">کانال تلگرام</option>
+                  <option value="channel_admins">فقط ادمین‌های کانال</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>آیدی کاربر / کانال (اختیاری)</label>
+                <input id="nf-targetUserId" placeholder="آیدی عددی کاربر برای پی‌وی..." dir="ltr" />
+              </div>
               <div class="field full">
                 <label>عنوان اعلان</label>
                 <input id="nf-title" required placeholder="مثلاً قسمت جدید مانهوای امپراتور منتشر شد" />
@@ -685,8 +702,18 @@
                 <input id="nf-episodeNum" type="number" min="1" placeholder="مثلاً 12" dir="ltr" />
               </div>
               <div class="field full">
+                <label>آیدی کانال تلگرام (در صورت انتخاب کانال)</label>
+                <input id="nf-targetChannel" placeholder="@Qahryar" dir="ltr" />
+              </div>
+              <div class="field full">
                 <label>متن پیام اعلان</label>
                 <textarea id="nf-message" rows="3" required placeholder="متن اطلاع‌رسانی برای نمایش در بخش اعلانات پروفایل کاربران..."></textarea>
+              </div>
+              <div class="field full">
+                <label class="checkbox-row">
+                  <input id="nf-sendTelegram" type="checkbox" />
+                  ارسال همزمان پیام در تلگرام (پی‌وی یا کانال)
+                </label>
               </div>
               <div class="field full" style="flex-direction:row; gap:10px;">
                 <button class="btn btn-primary" type="submit">انتشار اعلان</button>
@@ -1654,12 +1681,38 @@
       `).join('') : '<div class="item-sub">هنوز اعلانی ثبت نشده است.</div>';
     }
 
+    window.__compressAdminCover = (inputEl, targetId) => {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 640;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const target = document.getElementById(targetId);
+          if (target) target.value = canvas.toDataURL('image/jpeg', 0.82);
+          showToast('تصویر کاور آماده ذخیره شد');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
     const notifForm = document.getElementById('notif-form');
     if (notifForm) {
       notifForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const sid = document.getElementById('nf-seriesId').value;
         const s = state.series.find(x => x.id === sid);
+        const targetType = document.getElementById('nf-targetType')?.value || 'all';
+        const targetUserId = document.getElementById('nf-targetUserId')?.value.trim() || '';
+        const targetChannel = document.getElementById('nf-targetChannel')?.value.trim() || '';
+        const sendTelegram = Boolean(document.getElementById('nf-sendTelegram')?.checked);
         try {
           await api('/api/admin/notifications', {
             method: 'POST',
@@ -1670,6 +1723,10 @@
               seriesTitle: s ? s.titleFa : '',
               episodeNum: Number(document.getElementById('nf-episodeNum').value) || 0,
               type: sid ? 'chapter' : 'general',
+              targetType,
+              targetUserId,
+              targetChannel,
+              sendTelegram,
             }),
           });
           notifForm.reset();

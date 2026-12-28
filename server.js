@@ -403,13 +403,43 @@ function cleanStr(val, maxLen = 4000) {
   return String(val ?? '').trim().slice(0, maxLen);
 }
 
-function calcLevelInfo(totalToman) {
-  const total = Math.max(0, Math.floor(Number(totalToman) || 0));
-  const level = Math.floor(total / 1000000);
-  const remainder = total % 1000000;
+function calcPointsAndLevel(totalToman, stats = {}) {
+  const donationToman = Math.max(0, Math.floor(Number(totalToman) || 0));
+  const commentCount = Math.max(0, Math.floor(Number(stats.commentCount) || 0));
+  const reactionCount = Math.max(0, Math.floor(Number(stats.reactionCount) || 0));
+  const joinedMs = stats.joinedAt ? Date.parse(stats.joinedAt) : Date.now();
+  const membershipDays = Number.isFinite(joinedMs) ? Math.max(0, (Date.now() - joinedMs) / 86400000) : 0;
+
+  const donationPoints = donationToman * 1;
+  const commentPoints = commentCount * 100;
+  const reactionPoints = reactionCount * 300;
+  const membershipPoints = Math.round(membershipDays * 0.00008 * 100000) / 100000;
+  const totalPoints = Math.round((donationPoints + commentPoints + reactionPoints + membershipPoints) * 100000) / 100000;
+
+  const level = Math.floor(totalPoints / 1000000);
+  const remainder = totalPoints % 1000000;
   const progressPct = Math.min(100, Math.round((remainder / 1000000) * 100));
-  const remainingToNext = 1000000 - remainder;
-  return { totalDonationToman: total, level, progressPct, remainingToNext };
+  const remainingToNext = Math.max(0, Math.round((1000000 - remainder) * 100) / 100);
+  return {
+    totalDonationToman: donationToman,
+    totalPoints,
+    pointsBreakdown: {
+      donationPoints,
+      commentPoints,
+      reactionPoints,
+      membershipPoints,
+      commentCount,
+      reactionCount,
+      membershipDays: Math.floor(membershipDays),
+    },
+    level,
+    progressPct,
+    remainingToNext,
+  };
+}
+
+function calcLevelInfo(totalToman, stats = {}) {
+  return calcPointsAndLevel(totalToman, stats);
 }
 
 function normalizeReactions(raw) {
@@ -950,29 +980,89 @@ async function getNotificationsSnapshot() {
   const items = docs
     .map(d => ({ id: d.id, ...d.data }))
     .sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id)))
-    .slice(0, 60);
+    .slice(0, 120);
   notificationsCache.items = items;
   notificationsCache.expiresAt = now + 20000;
   return items;
 }
 
-async function createNotificationDoc({ title, message, seriesId = '', seriesTitle = '', episodeNum = 0, type = 'general' }) {
+function filterNotificationsForUser(items, tgId, role = 'user') {
+  const uid = String(tgId || '');
+  const isOwner = uid === OWNER_TELEGRAM_ID;
+  const isChAdmin = role === 'channel_admin' || isOwner;
+  return (items || []).filter(n => {
+    const t = n.targetType || 'all';
+    if (t === 'all' || t === 'channel') return true;
+    if (t === 'channel_admins') return isChAdmin;
+    if (t === 'user') return Boolean(uid && String(n.targetUserId || '') === uid);
+    return true;
+  });
+}
+
+async function createNotificationDoc({
+  title,
+  message,
+  seriesId = '',
+  seriesTitle = '',
+  episodeNum = 0,
+  type = 'general',
+  targetType = 'all',
+  targetUserId = '',
+  targetChannel = '',
+}) {
   const id = 'N-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex');
   const nowIso = new Date().toISOString();
   const doc = {
     id,
     title: cleanStr(title, 180),
-    message: cleanStr(message, 800),
+    message: cleanStr(message, 1200),
     seriesId: seriesId ? cleanId(seriesId, 'work') : '',
     seriesTitle: cleanStr(seriesTitle, 160),
     episodeNum: Number(episodeNum) || 0,
     type: cleanStr(type, 40),
+    targetType: ['all', 'user', 'channel', 'channel_admins'].includes(targetType) ? targetType : 'all',
+    targetUserId: targetUserId ? cleanStr(targetUserId, 64) : '',
+    targetChannel: targetChannel ? cleanStr(targetChannel, 80) : '',
     createdAt: nowIso,
     date: 'امروز',
   };
   await fsSetDoc('notifications', id, doc);
   invalidateNotificationsCache();
   return doc;
+}
+
+async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' }) {
+  const cfg = await getTelegramBotConfig();
+  if (!cfg.token || !chatId) {
+    return { ok: false, skipped: true };
+  }
+  const apiBase = `https://api.telegram.org/bot${cfg.token}`;
+  const text = `🔔 <b>${escapeTelegramHtml(title)}</b>\n\n${escapeTelegramHtml(message)}`;
+  const payload = {
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: false,
+  };
+  if (seriesId || cfg.botUsername) {
+    const miniAppUrl = cfg.botUsername
+      ? `https://t.me/${cfg.botUsername}${seriesId ? '?startapp=' + encodeURIComponent(seriesId) : ''}`
+      : `https://qahryar-miniapp-11056337461.us-east1.run.app/${seriesId ? '#series-' + encodeURIComponent(seriesId) : ''}`;
+    payload.reply_markup = {
+      inline_keyboard: [[{ text: '📖 مشاهده در مینی‌اپ قهریار', url: miniAppUrl }]],
+    };
+  }
+  try {
+    const resp = await fetch(`${apiBase}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const out = await resp.json().catch(() => ({}));
+    return { ok: Boolean(out.ok), error: out.description || '' };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
 }
 
 function escapeTelegramHtml(str) {
@@ -1087,6 +1177,12 @@ async function handleRequest(req, res) {
     if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
       return sendFile(req, res, path.join(__dirname, 'admin.html'), 'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && pathname.startsWith('/fonts/')) {
+      const safeRel = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+      const ext = path.extname(safeRel).toLowerCase();
+      const mimeMap = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.css': 'text/css; charset=utf-8' };
+      return sendFile(req, res, path.join(__dirname, safeRel), mimeMap[ext] || 'application/octet-stream');
+    }
     if (req.method === 'GET' && pathname === '/firebase-applet-config.json') {
       return sendFile(req, res, path.join(__dirname, 'firebase-applet-config.json'), 'application/json; charset=utf-8');
     }
@@ -1132,7 +1228,7 @@ async function handleRequest(req, res) {
       const botCfg = await getTelegramBotConfig();
       const caller = resolveTelegramIdentity(query, null, req.headers, botCfg.token);
       const isOwner = isCallerOwner(caller);
-      const [cat, vipStatus, profile, notifications] = await Promise.all([
+      const [cat, vipStatus, profile, allNotifications] = await Promise.all([
         getCatalogSnapshot(),
         resolveCallerVip(caller.tgId, caller.username, isOwner),
         ensureAndFetchUserProfile(caller),
@@ -1151,6 +1247,7 @@ async function handleRequest(req, res) {
         ? 'owner'
         : ((profile && profile.role === 'channel_admin') ? 'channel_admin' : (vipStatus.isVip ? 'vip' : 'user'));
 
+      let userCommentCount = 0;
       const visible = filterVisibleSeries(cat.seriesList, vipStatus.isVip, isOwner).map(s => {
         const eps = (cat.epsBySeries.get(s.id) || []).filter(ep => isOwner || ep.approvalStatus !== 'pending');
         const latest3 = eps.slice(-3).reverse().map(ep => ({
@@ -1158,6 +1255,7 @@ async function handleRequest(req, res) {
           num: ep.num,
           title: ep.title,
           date: ep.date,
+          publishedAt: ep.publishedAt || ep.updatedAt || '',
           botDownloadUrl: ep.botDownloadUrl,
         }));
         const cmts = cat.commentsBySeries.get(s.id) || [];
@@ -1168,17 +1266,36 @@ async function handleRequest(req, res) {
           commentCount: cmts.length,
         };
       });
+      if (caller.tgId) {
+        for (const cmts of cat.commentsBySeries.values()) {
+          for (const c of cmts) {
+            if (String(c.userId) === caller.tgId) userCommentCount++;
+          }
+        }
+      }
+      const userReactionCount = Object.keys((profile && profile.userReactions) || {}).length;
+      const notifications = filterNotificationsForUser(allNotifications, caller.tgId, role);
+      const allowedTypes = isOwner
+        ? ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
+        : (Array.isArray(profile && profile.allowedTypes) && profile.allowedTypes.length
+          ? profile.allowedTypes
+          : ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']);
 
-      const levelInfo = calcLevelInfo(profile ? profile.totalDonationToman : 0);
+      const levelInfo = calcLevelInfo(profile ? profile.totalDonationToman : 0, {
+        commentCount: userCommentCount,
+        reactionCount: userReactionCount,
+        joinedAt: profile && profile.joinedAt,
+      });
       return sendJson(req, res, 200, {
         banned: false,
         isAdmin: isOwner,
         role,
+        allowedTypes,
         channelProfile: (profile && profile.channelProfile) || null,
         settings: { ...(cat.settings || {}), botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '' },
         vipStatus,
         series: visible,
-        notifications: notifications.slice(0, 12),
+        notifications: notifications.slice(0, 20),
         notificationCount: notifications.length,
         profileSummary: {
           bookmarks: (profile && profile.bookmarks) || {},
@@ -1188,16 +1305,25 @@ async function handleRequest(req, res) {
           userRatings: (profile && profile.userRatings) || {},
           likedComments: (profile && profile.likedComments) || {},
           likedChapters: (profile && profile.likedChapters) || {},
+          allowedTypes,
           joinedAt: (profile && profile.joinedAt) || new Date().toISOString(),
           ...levelInfo,
         },
       });
     }
 
-    // ---------- Section Endpoint: Public Notifications ----------
+    // ---------- Section Endpoint: Public & Targeted Notifications ----------
     if (req.method === 'GET' && pathname === '/api/notifications') {
-      const notifications = await getNotificationsSnapshot();
-      return sendJson(req, res, 200, { notifications: notifications.slice(0, 50) });
+      const botCfg = await getTelegramBotConfig();
+      const caller = resolveTelegramIdentity(query, null, req.headers, botCfg.token);
+      const isOwner = isCallerOwner(caller);
+      const [allNotifications, profile] = await Promise.all([
+        getNotificationsSnapshot(),
+        caller.tgId ? ensureAndFetchUserProfile(caller) : Promise.resolve(null),
+      ]);
+      const role = isOwner ? 'owner' : ((profile && profile.role === 'channel_admin') ? 'channel_admin' : 'user');
+      const notifications = filterNotificationsForUser(allNotifications, caller.tgId, role);
+      return sendJson(req, res, 200, { notifications: notifications.slice(0, 60) });
     }
 
     // ---------- Section Endpoint: Collaboration Requests (Apply to become Channel Admin) ----------
@@ -1393,13 +1519,25 @@ async function handleRequest(req, res) {
       }
 
       collabDocs.sort((a, b) => String(b.data.createdAt || b.id).localeCompare(String(a.data.createdAt || a.id)));
-      const levelInfo = calcLevelInfo(profile ? profile.totalDonationToman : 0);
+      const filteredNotifications = filterNotificationsForUser(notifications, caller.tgId, role);
+      const userReactionCount = Object.keys((profile && profile.userReactions) || {}).length;
+      const levelInfo = calcLevelInfo(profile ? profile.totalDonationToman : 0, {
+        commentCount: myComments.length,
+        reactionCount: userReactionCount,
+        joinedAt: profile && profile.joinedAt,
+      });
+      const allowedTypes = isOwner
+        ? ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
+        : (Array.isArray(profile && profile.allowedTypes) && profile.allowedTypes.length
+          ? profile.allowedTypes
+          : ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']);
       return sendJson(req, res, 200, {
         ...levelInfo,
         role,
+        allowedTypes,
         channelProfile: (profile && profile.channelProfile) || null,
         collabRequest: collabDocs[0] ? { id: collabDocs[0].id, ...collabDocs[0].data } : null,
-        notifications: notifications.slice(0, 30),
+        notifications: filteredNotifications.slice(0, 40),
         tickets: tDocs.map(d => ({ id: d.id, ...d.data })).sort((a, b) => String(b.id).localeCompare(String(a.id))),
         donations: dDocs.map(d => ({ id: d.id, ...d.data })).sort((a, b) => String(b.id).localeCompare(String(a.id))),
         comments: myComments,
@@ -1656,7 +1794,13 @@ async function handleRequest(req, res) {
           .filter(d => ownIds.has(d.data.seriesId))
           .map(d => ({ id: d.id, ...d.data, seriesTitle: seriesMap.get(d.data.seriesId)?.titleFa || d.data.seriesId }))
           .sort((a, b) => String(b.id).localeCompare(String(a.id)));
+        const allowedTypes = isOwner
+          ? ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
+          : (Array.isArray(profile && profile.allowedTypes) && profile.allowedTypes.length
+            ? profile.allowedTypes
+            : ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']);
         return sendJson(req, res, 200, {
+          allowedTypes,
           channelProfile: (profile && profile.channelProfile) || {
             channelName: caller.firstName || 'کانال همکار',
             channelHandle: caller.username || '',
@@ -1684,6 +1828,16 @@ async function handleRequest(req, res) {
         const b = await readJsonBody(req);
         const titleFa = cleanStr(b.titleFa, 160);
         if (!titleFa) return sendJson(req, res, 400, { error: 'عنوان فارسی الزامی است.' });
+        const validTypes = ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'];
+        const allowedTypes = isOwner
+          ? validTypes
+          : (Array.isArray(profile && profile.allowedTypes) && profile.allowedTypes.length
+            ? profile.allowedTypes
+            : validTypes);
+        const reqType = validTypes.includes(b.type) ? b.type : allowedTypes[0];
+        if (!isOwner && !allowedTypes.includes(reqType)) {
+          return sendJson(req, res, 403, { error: `شما فقط مجاز به ثبت آثار از نوع (${allowedTypes.join('، ')}) هستید.` });
+        }
         const id = b.id ? cleanId(b.id, 'work') : cleanId((b.titleEn || titleFa).toLowerCase() + '-' + caller.tgId.slice(-4), 'work');
         const oldDoc = await fsGetDoc('series', id);
         if (oldDoc && !isOwner && String(oldDoc.data.publisherId || '') !== caller.tgId) {
@@ -1696,19 +1850,20 @@ async function handleRequest(req, res) {
           : (oldData.customCover || '');
         const rating = Number.isFinite(Number(b.rating)) ? Math.round(Math.max(0, Math.min(5, Number(b.rating))) * 10) / 10 : (Number(oldData.rating) || 4.8);
         const views = Number.isFinite(Number(oldData.views)) ? Math.floor(Number(oldData.views)) : 350;
+        const nowIso = new Date().toISOString();
         const data = {
           id,
           titleFa,
           titleEn: cleanStr(b.titleEn, 160),
-          type: ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'].includes(b.type) ? b.type : 'مانهوا',
+          type: reqType,
           status: cleanStr(b.status || 'در حال انتشار', 40),
           visibility: isOwner ? (['all', 'vip', 'admin'].includes(b.visibility) ? b.visibility : 'all') : 'admin',
           approvalStatus: isOwner ? 'approved' : 'pending',
           onlineReaderEnabled: b.onlineReaderEnabled !== false,
           uploadBotUrl: cleanStr(b.uploadBotUrl, 500),
-          year: Number(b.year) || 2025,
-          author: cleanStr(b.author, 100),
-          artist: cleanStr(b.artist, 100),
+          year: b.year !== undefined && String(b.year).trim() !== '' ? (Number(b.year) || '') : (oldData.year ?? ''),
+          author: b.author !== undefined ? cleanStr(b.author, 100) : cleanStr(oldData.author || '', 100),
+          artist: b.artist !== undefined ? cleanStr(b.artist, 100) : cleanStr(oldData.artist || '', 100),
           rating,
           ratingCount: Number(oldData.ratingCount) || 1,
           views,
@@ -1722,10 +1877,33 @@ async function handleRequest(req, res) {
           publisherName: cleanStr(b.publisherName || chProf.channelName || caller.firstName || 'ناشر همکار', 100),
           publisherChannel: cleanStr(b.publisherChannel || chProf.channelHandle || caller.username || '', 120).replace(/^@/, ''),
           publisherUsername: cleanStr(caller.username || oldData.publisherUsername || '', 64).replace(/^@/, ''),
-          updatedAt: new Date().toISOString(),
+          publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || nowIso, 40),
+          updatedAt: nowIso,
         };
         await fsSetDoc('series', id, data);
         invalidateCatalogCache();
+        if (!isOwner) {
+          await Promise.all([
+            createNotificationDoc({
+              title: `ثبت اثر در صف تایید: ${titleFa}`,
+              message: `اثر «${titleFa}» ثبت شد و پس از تایید مدیر کل منتشر می‌شود.`,
+              seriesId: id,
+              seriesTitle: titleFa,
+              type: 'work_pending',
+              targetType: 'user',
+              targetUserId: caller.tgId,
+            }).catch(() => {}),
+            createNotificationDoc({
+              title: `درخواست تایید اثر جدید: ${titleFa}`,
+              message: `ادمین کانال «${data.publisherName}» (${caller.tgId}) اثر «${titleFa}» را برای بررسی و انتشار ارسال کرد.`,
+              seriesId: id,
+              seriesTitle: titleFa,
+              type: 'work_pending_owner',
+              targetType: 'user',
+              targetUserId: OWNER_TELEGRAM_ID,
+            }).catch(() => {}),
+          ]);
+        }
         return sendJson(req, res, 200, { ok: true, series: data });
       }
 
@@ -1750,6 +1928,7 @@ async function handleRequest(req, res) {
         const existingEps = await fsQueryEqual('episodes', 'seriesId', seriesId);
         const existingByNum = new Map(existingEps.map(d => [Number(d.data.num), d]));
         const nowIso = new Date().toISOString();
+        const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const writes = [];
         for (let num = fromNum; num <= toNum; num++) {
           const prev = existingByNum.get(num);
@@ -1765,6 +1944,7 @@ async function handleRequest(req, res) {
               num,
               title: (prev && prev.data.title) ? prev.data.title : `${titlePrefix} ${num}`,
               date: dateLabel,
+              publishedAt,
               likes: prev ? (Number(prev.data.likes) || 0) : 0,
               botDownloadUrl,
               isFreeNovel,
@@ -1776,7 +1956,7 @@ async function handleRequest(req, res) {
           });
         }
         await fsBatchWrite(writes);
-        await fsUpdateFields('series', seriesId, { updatedAt: nowIso });
+        await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (isOwner && b.sendNotification) {
           const rangeText = fromNum === toNum ? `قسمت ${fromNum}` : `قسمت‌های ${fromNum} تا ${toNum}`;
@@ -1787,6 +1967,7 @@ async function handleRequest(req, res) {
             seriesTitle: sDoc.data.titleFa || '',
             episodeNum: toNum,
             type: 'chapter',
+            targetType: 'all',
           });
         }
         return sendJson(req, res, 200, { ok: true, count: toNum - fromNum + 1 });
@@ -1805,12 +1986,14 @@ async function handleRequest(req, res) {
         const isFreeNovel = sDoc.data.type === 'وب‌ناول' || Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
+        const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const epDoc = {
           id,
           seriesId,
           num,
           title: cleanStr(b.title || `قسمت ${num}`, 160),
           date: cleanStr(b.date || 'امروز', 40),
+          publishedAt,
           likes: Number(b.likes) || 0,
           botDownloadUrl: cleanStr(b.botDownloadUrl, 500),
           isFreeNovel,
@@ -1823,7 +2006,7 @@ async function handleRequest(req, res) {
         if (!isFreeNovel) {
           await fsSetDoc('episodePages', id, { episodeId: id, seriesId, pages, updatedAt: nowIso });
         }
-        await fsUpdateFields('series', seriesId, { updatedAt: nowIso });
+        await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (isOwner && b.sendNotification) {
           await createNotificationDoc({
@@ -1833,6 +2016,7 @@ async function handleRequest(req, res) {
             seriesTitle: sDoc.data.titleFa || '',
             episodeNum: num,
             type: 'chapter',
+            targetType: 'all',
           });
         }
         return sendJson(req, res, 200, { ok: true, episode: epDoc });
@@ -1861,6 +2045,17 @@ async function handleRequest(req, res) {
           repliedAt,
         });
         invalidateCatalogCache();
+        if (cDoc.data.userId && String(cDoc.data.userId) !== 'guest') {
+          await createNotificationDoc({
+            title: `پاسخ به دیدگاه شما در «${(sDoc && sDoc.data.titleFa) || cDoc.data.seriesId}»`,
+            message: `${repliedByName}: ${replyText}`,
+            seriesId: cDoc.data.seriesId,
+            seriesTitle: (sDoc && sDoc.data.titleFa) || '',
+            type: 'comment_reply',
+            targetType: 'user',
+            targetUserId: String(cDoc.data.userId),
+          }).catch(() => {});
+        }
         return sendJson(req, res, 200, { ok: true, adminReply: replyText, repliedByName, repliedByRole, repliedAt });
       }
 
@@ -1921,13 +2116,19 @@ async function handleRequest(req, res) {
           const v = vipMap.get(uid);
           const vipActive = uid === OWNER_TELEGRAM_ID || Boolean(v && v.active && new Date(v.expiresAt || '').getTime() > now);
           const role = uid === OWNER_TELEGRAM_ID ? 'owner' : (m.role === 'channel_admin' ? 'channel_admin' : (vipActive ? 'vip' : 'user'));
-          const lvl = calcLevelInfo(m.totalDonationToman);
+          const cCount = commDocs.filter(c => String(c.data && c.data.userId) === uid).length;
+          const rCount = Object.keys(m.userReactions || {}).length;
+          const lvl = calcLevelInfo(m.totalDonationToman, { commentCount: cCount, reactionCount: rCount, joinedAt: m.joinedAt });
+          const allowedTypes = uid === OWNER_TELEGRAM_ID
+            ? ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']
+            : (Array.isArray(m.allowedTypes) && m.allowedTypes.length ? m.allowedTypes : ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']);
           return {
             id: uid,
             telegramId: uid,
             firstName: m.firstName || 'کاربر قهریار',
             username: m.username || '',
             role,
+            allowedTypes,
             channelProfile: m.channelProfile || null,
             banned: Boolean(m.banned),
             banReason: m.banReason || '',
@@ -1987,9 +2188,9 @@ async function handleRequest(req, res) {
           approvalStatus: ['approved', 'pending', 'rejected'].includes(b.approvalStatus) ? b.approvalStatus : (oldData.approvalStatus || 'approved'),
           onlineReaderEnabled: b.onlineReaderEnabled !== false,
           uploadBotUrl: cleanStr(b.uploadBotUrl, 500),
-          year: Number(b.year) || 2025,
-          author: cleanStr(b.author, 100),
-          artist: cleanStr(b.artist, 100),
+          year: b.year !== undefined && String(b.year).trim() !== '' ? (Number(b.year) || '') : (oldData.year ?? ''),
+          author: b.author !== undefined ? cleanStr(b.author, 100) : cleanStr(oldData.author || '', 100),
+          artist: b.artist !== undefined ? cleanStr(b.artist, 100) : cleanStr(oldData.artist || '', 100),
           rating,
           ratingCount: Number(b.ratingCount) || Number(oldData.ratingCount) || 1,
           views: Math.floor(views),
@@ -2003,6 +2204,7 @@ async function handleRequest(req, res) {
           publisherName: cleanStr(b.publisherName || oldData.publisherName || 'تیم ترجمه قهریار', 100),
           publisherChannel: cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'کانال رسمی استودیو قهریار', 120),
           publisherUsername: cleanStr(b.publisherUsername ?? oldData.publisherUsername ?? 'Qahryar', 64).replace(/^@/, ''),
+          publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || new Date().toISOString(), 40),
           updatedAt: new Date().toISOString(),
         };
         await fsSetDoc('series', id, data);
@@ -2038,7 +2240,21 @@ async function handleRequest(req, res) {
             seriesId: id,
             seriesTitle: sDoc.data.titleFa || '',
             type: 'work',
+            targetType: 'all',
           });
+        }
+        if (sDoc.data.publisherId && String(sDoc.data.publisherId) !== OWNER_TELEGRAM_ID) {
+          await createNotificationDoc({
+            title: approved ? `تایید انتشار: ${sDoc.data.titleFa || id}` : `عدم تایید اثر: ${sDoc.data.titleFa || id}`,
+            message: approved
+              ? `اثر «${sDoc.data.titleFa || id}» توسط مدیر کل تایید و منتشر شد.`
+              : `اثر «${sDoc.data.titleFa || id}» تایید نشد.${reviewNote ? ' دلیل: ' + reviewNote : ''}`,
+            seriesId: id,
+            seriesTitle: sDoc.data.titleFa || '',
+            type: 'work_review',
+            targetType: 'user',
+            targetUserId: String(sDoc.data.publisherId),
+          }).catch(() => {});
         }
         invalidateCatalogCache();
         let channelResult = null;
@@ -2164,12 +2380,14 @@ async function handleRequest(req, res) {
         const isFreeNovel = Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
+        const publishedAt = cleanStr(b.publishedAt || nowIso, 40);
         const epDoc = {
           id,
           seriesId,
           num,
           title: cleanStr(b.title || `قسمت ${num}`, 160),
           date: cleanStr(b.date || 'امروز', 40),
+          publishedAt,
           likes: Number(b.likes) || 0,
           botDownloadUrl: cleanStr(b.botDownloadUrl, 500),
           isFreeNovel,
@@ -2182,7 +2400,7 @@ async function handleRequest(req, res) {
         if (!isFreeNovel) {
           await fsSetDoc('episodePages', id, { episodeId: id, seriesId, pages, updatedAt: nowIso });
         }
-        await fsUpdateFields('series', seriesId, { updatedAt: nowIso }).catch(() => {});
+        await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt }).catch(() => {});
         invalidateCatalogCache();
         if (b.sendNotification) {
           const sDoc = await fsGetDoc('series', seriesId).catch(() => null);
@@ -2194,6 +2412,7 @@ async function handleRequest(req, res) {
             seriesTitle: sTitle,
             episodeNum: num,
             type: 'chapter',
+            targetType: 'all',
           });
         }
         return sendJson(req, res, 200, { ok: true, episode: epDoc });
@@ -2224,6 +2443,68 @@ async function handleRequest(req, res) {
         return sendJson(req, res, 200, { ok: true });
       }
 
+      if (req.method === 'POST' && pathname === '/api/admin/channel-admins') {
+        const b = await readJsonBody(req);
+        const id = cleanId(b.telegramId || b.userId, 'u');
+        if (!id || !/^\d+$/.test(id)) {
+          return sendJson(req, res, 400, { error: 'آیدی عددی تلگرام معتبر وارد کنید.' });
+        }
+        const validTypes = ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'];
+        const allowedTypes = Array.isArray(b.allowedTypes)
+          ? b.allowedTypes.filter(t => validTypes.includes(t))
+          : validTypes;
+        if (!allowedTypes.length) {
+          return sendJson(req, res, 400, { error: 'حداقل یک نوع اثر (مانهوا، مانها، مانگا یا وب‌ناول) را انتخاب کنید.' });
+        }
+        const nowIso = new Date().toISOString();
+        const existing = await fsGetDoc('userProfiles', id);
+        const prev = (existing && existing.data) || {};
+        const channelProfile = {
+          channelName: cleanStr(b.channelName || prev.channelProfile?.channelName || prev.firstName || `کانال ${id}`, 100),
+          channelHandle: cleanStr(b.channelHandle || prev.channelProfile?.channelHandle || prev.username || '', 80).replace(/^@/, ''),
+          bio: cleanStr(b.bio ?? prev.channelProfile?.bio ?? '', 300),
+        };
+        if (existing) {
+          await fsUpdateFields('userProfiles', id, {
+            role: id === OWNER_TELEGRAM_ID ? 'owner' : 'channel_admin',
+            allowedTypes,
+            channelProfile,
+            updatedAt: nowIso,
+          });
+        } else {
+          await fsSetDoc('userProfiles', id, {
+            telegramId: id,
+            firstName: channelProfile.channelName,
+            username: channelProfile.channelHandle,
+            role: 'channel_admin',
+            allowedTypes,
+            channelProfile,
+            bookmarks: {},
+            readChapters: {},
+            history: [],
+            userReactions: {},
+            userRatings: {},
+            likedComments: {},
+            likedChapters: {},
+            totalDonationToman: 0,
+            banned: false,
+            banReason: '',
+            joinedAt: nowIso,
+            lastSeenAt: nowIso,
+            updatedAt: nowIso,
+            ownerId: id,
+          });
+        }
+        await createNotificationDoc({
+          title: 'تنظیم دسترسی ادمین کانال',
+          message: `دسترسی ادمین کانال برای شما با مجوز بارگذاری: ${allowedTypes.join('، ')} ثبت شد.`,
+          type: 'channel_admin_access',
+          targetType: 'user',
+          targetUserId: id,
+        }).catch(() => {});
+        return sendJson(req, res, 200, { ok: true, telegramId: id, role: 'channel_admin', allowedTypes, channelProfile });
+      }
+
       const roleLevelMatch = pathname.match(/^\/api\/admin\/members\/([^/]+)\/role-level$/);
       if (req.method === 'POST' && roleLevelMatch) {
         const id = cleanId(decodeURIComponent(roleLevelMatch[1]), 'u');
@@ -2239,6 +2520,7 @@ async function handleRequest(req, res) {
             firstName: cleanStr(b.firstName || `کاربر ${id}`, 80),
             username: cleanStr(b.username || '', 64).replace(/^@/, '').toLowerCase(),
             role: 'user',
+            allowedTypes: ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'],
             bookmarks: {},
             readChapters: {},
             history: [],
@@ -2258,6 +2540,11 @@ async function handleRequest(req, res) {
         }
         const prevData = (existing && existing.data) || {};
         const patch = { updatedAt: nowIso };
+        const validTypes = ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'];
+        if (Array.isArray(b.allowedTypes)) {
+          const filtered = b.allowedTypes.filter(t => validTypes.includes(t));
+          if (filtered.length) patch.allowedTypes = filtered;
+        }
         if (['user', 'vip', 'channel_admin'].includes(b.role) && id !== OWNER_TELEGRAM_ID) {
           patch.role = b.role;
           if (b.role === 'vip') {
@@ -2281,6 +2568,8 @@ async function handleRequest(req, res) {
               bio: cleanStr(b.bio || prevData.channelProfile?.bio || '', 300),
             };
           }
+          await fsUpdateFields('userProfiles', id, patch);
+        } else if (patch.allowedTypes) {
           await fsUpdateFields('userProfiles', id, patch);
         }
         const deltaLevel = Number(b.deltaLevel || 0);
@@ -2350,6 +2639,7 @@ async function handleRequest(req, res) {
       if (req.method === 'PATCH' && patchTicketMatch) {
         const id = cleanId(decodeURIComponent(patchTicketMatch[1]), 'T');
         const body = await readJsonBody(req);
+        const existing = await fsGetDoc('tickets', id);
         const patch = {};
         if (body.status !== undefined) patch.status = cleanStr(body.status, 40) || 'پاسخ داده شده';
         if (body.adminReply !== undefined) {
@@ -2357,6 +2647,15 @@ async function handleRequest(req, res) {
           patch.repliedAt = new Date().toISOString();
         }
         await fsUpdateFields('tickets', id, patch);
+        if (existing && existing.data && existing.data.userId && body.adminReply) {
+          await createNotificationDoc({
+            title: `پاسخ به تیکت: ${existing.data.title || id}`,
+            message: patch.adminReply,
+            type: 'ticket_reply',
+            targetType: 'user',
+            targetUserId: String(existing.data.userId),
+          }).catch(() => {});
+        }
         return sendJson(req, res, 200, { ok: true });
       }
 
@@ -2473,17 +2772,37 @@ async function handleRequest(req, res) {
       if (req.method === 'POST' && pathname === '/api/admin/notifications') {
         const b = await readJsonBody(req);
         const title = cleanStr(b.title, 180);
-        const message = cleanStr(b.message, 800);
+        const message = cleanStr(b.message, 1200);
         if (!title) return sendJson(req, res, 400, { error: 'عنوان اعلان الزامی است.' });
+        const targetType = ['all', 'user', 'channel', 'channel_admins'].includes(b.targetType) ? b.targetType : 'all';
+        const targetUserId = cleanStr(b.targetUserId || '', 64);
+        const targetChannel = cleanStr(b.targetChannel || '', 80);
+        if (targetType === 'user' && !targetUserId) {
+          return sendJson(req, res, 400, { error: 'آیدی عددی کاربر هدف برای ارسال پی‌وی الزامی است.' });
+        }
+        const seriesId = b.seriesId ? cleanId(b.seriesId, 'work') : '';
         const doc = await createNotificationDoc({
           title,
           message,
-          seriesId: b.seriesId ? cleanId(b.seriesId, 'work') : '',
+          seriesId,
           seriesTitle: cleanStr(b.seriesTitle || '', 160),
           episodeNum: Number(b.episodeNum) || 0,
           type: cleanStr(b.type || 'general', 40),
+          targetType,
+          targetUserId,
+          targetChannel,
         });
-        return sendJson(req, res, 200, { ok: true, notification: doc });
+        let telegramDelivery = null;
+        if (b.sendTelegram) {
+          const cfg = await getTelegramBotConfig();
+          const chatId = targetType === 'user'
+            ? targetUserId
+            : (targetType === 'channel' ? (targetChannel || cfg.channelChatId) : '');
+          if (chatId) {
+            telegramDelivery = await sendTelegramBotMessage({ chatId, title, message, seriesId });
+          }
+        }
+        return sendJson(req, res, 200, { ok: true, notification: doc, telegramDelivery });
       }
 
       const delNotifMatch = pathname.match(/^\/api\/admin\/notifications\/([^/]+)$/);
@@ -2547,6 +2866,29 @@ async function handleRequest(req, res) {
         return sendJson(req, res, 200, { ok: true });
       }
 
+      if (req.method === 'PUT' && pathname === '/api/admin/hero-banners') {
+        const b = await readJsonBody(req);
+        const rawList = Array.isArray(b.heroBanners) ? b.heroBanners : [];
+        const heroBanners = rawList.slice(0, 12).map((item, idx) => ({
+          id: cleanId(item.id || `banner-${idx + 1}`, 'banner'),
+          seriesId: item.seriesId ? cleanId(item.seriesId, 'work') : '',
+          title: cleanStr(item.title, 160),
+          subtitle: cleanStr(item.subtitle, 400),
+          badgeText: cleanStr(item.badgeText, 80),
+          buttonText: cleanStr(item.buttonText || 'خواندن اثر', 60),
+          titleFont: cleanStr(item.titleFont || 'Vazirmatn', 60),
+          titleWeight: cleanStr(item.titleWeight || '900', 10),
+          buttonWeight: cleanStr(item.buttonWeight || '800', 10),
+          imageUrl: cleanStr(item.imageUrl, 500000),
+        })).filter(x => x.title || x.seriesId);
+        const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
+        const prev = (prevDoc && prevDoc.data) || {};
+        const doc = { ...prev, heroBanners, updatedAt: new Date().toISOString() };
+        await fsSetDoc('appSettings', 'main', doc);
+        invalidateCatalogCache();
+        return sendJson(req, res, 200, { ok: true, heroBanners, settings: doc });
+      }
+
       if (req.method === 'PUT' && pathname === '/api/admin/settings') {
         const b = await readJsonBody(req);
         const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
@@ -2558,6 +2900,7 @@ async function handleRequest(req, res) {
           adminTelegramId: cleanStr(b.adminTelegramId, 64),
           channelUrl: cleanStr(b.channelUrl, 500),
           vipNotice: cleanStr(b.vipNotice, 1000),
+          heroBanners: Array.isArray(b.heroBanners) ? b.heroBanners : (prev.heroBanners || []),
           reactionsResetV2: true,
           viewsNormalizedV3: true,
           updatedAt: new Date().toISOString(),
