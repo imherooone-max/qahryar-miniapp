@@ -159,18 +159,52 @@
 
     @font-face {
       font-family: 'YekanBakh';
-      src: url('/fonts/YekanBakh-Regular.woff2') format('woff2'), url('/fonts/YekanBakh-Regular.ttf') format('truetype');
-      font-weight: 400;
+      src: url('fonts/YekanBakh-Light.woff2') format('woff2');
+      font-weight: 300;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('/fonts/YekanBakh-Bold.woff2') format('woff2'), url('/fonts/YekanBakh-Bold.ttf') format('truetype');
-      font-weight: 700 900;
+      src: url('fonts/YekanBakh-Regular.woff2') format('woff2');
+      font-weight: 400 500;
       font-style: normal;
       font-display: swap;
     }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-SemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-ExtraBold.woff2') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Black.woff2') format('woff2');
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    html, body, button, input, select, textarea {
+      font-family: 'YekanBakh', 'Vazirmatn', sans-serif !important;
+    }
+    button { cursor: pointer; transition: transform 0.14s ease, filter 0.16s ease, opacity 0.16s ease; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
 
     .surface {
       background: var(--bg-card);
@@ -994,6 +1028,54 @@
     </div>
   </div>
 
+  <!-- Global Action Loader -->
+  <div id="action-loader" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="surface rounded-2xl p-6 max-w-xs w-full text-center space-y-3 border border-violet-400/35 shadow-2xl">
+      <div class="w-9 h-9 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
+      <div id="action-loader-text" class="text-xs font-extrabold text-white">در حال پردازش درخواست...</div>
+    </div>
+  </div>
+
+  <!-- Thank You / Confirmation Modal -->
+  <div id="success-popup-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) closeSuccessPopup()">
+    <div class="surface rounded-2xl p-6 max-w-sm w-full text-center space-y-3.5 border border-emerald-400/35 shadow-2xl animate-in">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mx-auto text-2xl font-black">✓</div>
+      <h3 id="success-popup-title" class="text-base font-black text-emerald-300">با موفقیت انجام شد</h3>
+      <p id="success-popup-msg" class="text-xs text-muted leading-6"></p>
+      <button onclick="closeSuccessPopup()" class="w-full py-2.5 rounded-xl btn-accent text-xs font-extrabold">متوجه شدم</button>
+    </div>
+  </div>
+
+  <!-- Bookmark Category Picker Modal -->
+  <div id="bookmark-picker-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) this.classList.replace('flex','hidden')">
+    <div class="surface rounded-2xl p-5 max-w-xs w-full space-y-3 border border-violet-400/35 shadow-2xl animate-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black">افزودن به کدام بخش نشانک‌ها؟</h3>
+        <button onclick="document.getElementById('bookmark-picker-modal').classList.replace('flex','hidden')" class="w-7 h-7 rounded-lg bg-white/10 text-xs font-bold">✕</button>
+      </div>
+      <div id="bookmark-picker-title" class="text-xs text-muted truncate"></div>
+      <div class="space-y-2 text-xs font-bold">
+        <button onclick="pickBookmarkCategory('reading')" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-violet-500/20 border border-white/10 flex items-center justify-between"><span>در حال خواندن</span><span>←</span></button>
+        <button onclick="pickBookmarkCategory('saved')" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-violet-500/20 border border-white/10 flex items-center justify-between"><span>ذخیره شده</span><span>←</span></button>
+        <button onclick="pickBookmarkCategory('completed')" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-violet-500/20 border border-white/10 flex items-center justify-between"><span>خوانده شده</span><span>←</span></button>
+        <button onclick="pickBookmarkCategory('favorite')" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-amber-400/25 text-amber-200 flex items-center justify-between"><span>مورد علاقه ★</span><span>←</span></button>
+        <button id="bookmark-picker-remove-btn" onclick="pickBookmarkCategory('')" class="w-full py-2 px-3 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] hidden">حذف از نشانک‌ها</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Points & Level Formula Modal -->
+  <div id="points-info-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) this.classList.replace('flex','hidden')">
+    <div class="surface rounded-2xl p-5 max-w-sm w-full space-y-3 border border-amber-400/35 shadow-2xl animate-in text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">نحوه محاسبه امتیاز و سطح اکانت</h3>
+        <button onclick="document.getElementById('points-info-modal').classList.replace('flex','hidden')" class="w-7 h-7 rounded-lg bg-white/10 font-bold">✕</button>
+      </div>
+      <div id="points-info-body" class="space-y-2 leading-6 text-muted"></div>
+      <button onclick="document.getElementById('points-info-modal').classList.replace('flex','hidden')" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">بستن</button>
+    </div>
+  </div>
+
   <script>
     /* ==========================================================
        1. UTILITIES & PERSIAN DIGITS
@@ -1028,6 +1110,69 @@
       c.appendChild(el);
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2000);
+    }
+    function setActionLoading(on, text = 'در حال پردازش درخواست...') {
+      const el = document.getElementById('action-loader');
+      const txt = document.getElementById('action-loader-text');
+      if (!el) return;
+      if (txt) txt.textContent = text;
+      if (on) { el.classList.remove('hidden'); el.classList.add('flex'); }
+      else { el.classList.add('hidden'); el.classList.remove('flex'); }
+    }
+    function showSuccessPopup(title, msg) {
+      const m = document.getElementById('success-popup-modal');
+      if (!m) return;
+      const t = document.getElementById('success-popup-title');
+      const b = document.getElementById('success-popup-msg');
+      if (t) t.textContent = title || 'با موفقیت انجام شد';
+      if (b) b.textContent = msg || '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeSuccessPopup() {
+      const m = document.getElementById('success-popup-modal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function openPointsInfoModal() {
+      const m = document.getElementById('points-info-modal');
+      const body = document.getElementById('points-info-body');
+      if (!m || !body) return;
+      const bd = state.profileMeta?.pointsBreakdown || {};
+      const fmt = n => toFaNum(Math.floor(Number(n) || 0).toLocaleString('en-US'));
+      body.innerHTML = `
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+          <div>• هر <strong>۱ تومان دونیت</strong> = <strong>۱ امتیاز</strong> (امتیاز فعلی شما: ${fmt(bd.donationPoints || 0)})</div>
+          <div>• هر <strong>آپلود / ثبت اثر</strong> = <strong>۹٬۰۰۰ امتیاز</strong> (امتیاز فعلی: ${fmt(bd.uploadPoints || 0)})</div>
+          <div>• هر <strong>ری‌اکشن روی آثار</strong> = <strong>۳۰۰ امتیاز</strong> (امتیاز فعلی: ${fmt(bd.reactionPoints || 0)})</div>
+          <div>• هر <strong>کامنت ثبت‌شده</strong> = <strong>۱۰۰ امتیاز</strong> (امتیاز فعلی: ${fmt(bd.commentPoints || 0)})</div>
+          <div>• هر <strong>روز عضویت</strong> = <strong>۰.۰۰۰۰۸ امتیاز</strong> (امتیاز فعلی: ${toFaNum(Number(bd.membershipPoints || 0).toFixed(5))})</div>
+        </div>
+        <div class="text-[11px] text-dim">زیر ۱٬۰۰۰٬۰۰۰ امتیاز: سطح ۰ • هر ۱٬۰۰۰٬۰۰۰ امتیاز = +۱ سطح جدید.</div>
+      `;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    let bookmarkPickerTargetId = '';
+    function openBookmarkPicker(seriesId) {
+      bookmarkPickerTargetId = seriesId;
+      const s = state.series.find(x => x.id === seriesId);
+      const m = document.getElementById('bookmark-picker-modal');
+      const ttl = document.getElementById('bookmark-picker-title');
+      const rmBtn = document.getElementById('bookmark-picker-remove-btn');
+      if (!m) return;
+      if (ttl) ttl.textContent = s ? s.titleFa : '';
+      if (rmBtn) rmBtn.classList.toggle('hidden', !state.bookmarks[seriesId]);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function pickBookmarkCategory(cat) {
+      const m = document.getElementById('bookmark-picker-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      if (!bookmarkPickerTargetId) return;
+      setBookmarkStatus(bookmarkPickerTargetId, cat);
+      render();
     }
     function copyText(text, successMsg = 'کپی شد') {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1356,6 +1501,10 @@
         userRatings: state.userRatings || {},
         likedComments: state.likedComments || {},
         likedChapters: state.likedChapters || {},
+        followedChannels: state.followedChannels || [],
+        subscribedSeries: state.subscribedSeries || [],
+        readNotifIds: state.readNotifIds || [],
+        dismissedNotifIds: state.dismissedNotifIds || [],
       };
     }
 
@@ -1445,6 +1594,8 @@
       if (Array.isArray(data.donations)) state.profileMeta.donations = data.donations;
       if (data.profileSummary) {
         state.profileMeta.totalDonationToman = Number(data.profileSummary.totalDonationToman || 0);
+        state.profileMeta.totalPoints = Number(data.profileSummary.totalPoints ?? data.profileSummary.totalDonationToman ?? 0);
+        state.profileMeta.pointsBreakdown = data.profileSummary.pointsBreakdown || state.profileMeta.pointsBreakdown || {};
         state.profileMeta.level = Number(data.profileSummary.level || 0);
         state.profileMeta.progressPct = Number(data.profileSummary.progressPct || 0);
         state.profileMeta.remainingToNext = Number(data.profileSummary.remainingToNext ?? 1000000);
@@ -1466,6 +1617,10 @@
       state.userRatings = p.userRatings || {};
       state.likedComments = p.likedComments || {};
       state.likedChapters = p.likedChapters || {};
+      state.followedChannels = Array.isArray(p.followedChannels) ? p.followedChannels : [];
+      state.subscribedSeries = Array.isArray(p.subscribedSeries) ? p.subscribedSeries : [];
+      state.readNotifIds = Array.isArray(p.readNotifIds) ? p.readNotifIds : [];
+      state.dismissedNotifIds = Array.isArray(p.dismissedNotifIds) ? p.dismissedNotifIds : [];
 
       if (!state.series.some(s => s.id === currentSeriesId) && state.series.length) {
         currentSeriesId = state.series[0].id;
@@ -1758,16 +1913,33 @@
       }
     }
 
+    let routeLoading = false;
+    let routeLoadingLabel = 'در حال بارگذاری بخش...';
+
     async function ensureRouteLoaded(route, seriesId) {
       if (!state.dbLoaded || state.banned) return;
-      if (route === 'novels') {
-        await loadNovelsMetaFromServer();
-      } else if (route === 'series' && seriesId) {
-        await loadSeriesDetailFromServer(seriesId);
-      } else if (route === 'channel-panel') {
-        await Promise.all([loadProfileDetailsFromServer(), loadChannelAdminOverview(false)]);
-      } else if (['profile', 'support', 'donations', 'my-comments', 'notifications', 'collab'].includes(route)) {
-        await loadProfileDetailsFromServer();
+      try {
+        if (route === 'novels' && !loadedNovelsMeta) {
+          routeLoading = true; routeLoadingLabel = 'در حال دریافت فهرست وب‌ناول‌ها...'; render();
+          await loadNovelsMetaFromServer();
+        } else if (route === 'series' && seriesId && !loadedSeriesDetails.has(seriesId)) {
+          routeLoading = true; routeLoadingLabel = 'در حال دریافت اطلاعات اثر و قسمت‌ها...'; render();
+          await loadSeriesDetailFromServer(seriesId);
+        } else if (route === 'channel-panel' && !chAdminData.loaded) {
+          routeLoading = true; routeLoadingLabel = 'در حال بارگذاری پنل ادمین کانال...'; render();
+          await Promise.all([loadProfileDetailsFromServer(), loadChannelAdminOverview(false)]);
+        } else if (route === 'owner-section' && isOwnerAdmin() && !ownerAdminData.loaded) {
+          routeLoading = true; routeLoadingLabel = 'در حال دریافت بخش مدیریت کل...'; render();
+          await loadOwnerAdminOverview(false);
+        } else if (['profile', 'support', 'donations', 'my-comments', 'notifications', 'collab'].includes(route) && !loadedProfileDetails) {
+          routeLoading = true; routeLoadingLabel = 'در حال همگام‌سازی اطلاعات بخش...'; render();
+          await loadProfileDetailsFromServer();
+        }
+      } finally {
+        if (routeLoading) {
+          routeLoading = false;
+          render();
+        }
       }
     }
 
@@ -1810,6 +1982,7 @@
       else if (params && params.seriesId) currentSeriesId = params.seriesId;
       if (params && params.genre) archiveFilters.genres = [params.genre];
       if (params && params.novelTab) novelSubTab = params.novelTab;
+      if (params && params.ownerTab) ownerAdminTab = params.ownerTab;
       if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
       updateNavActive();
       ensureRouteLoaded(route, currentSeriesId);
@@ -1865,6 +2038,14 @@
           </div>`;
         return;
       }
+      if (routeLoading) {
+        root.innerHTML = `
+          <div class="surface rounded-2xl p-10 max-w-md mx-auto text-center space-y-3 my-10 animate-in">
+            <div class="w-8 h-8 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
+            <div class="text-xs font-bold text-muted">${escapeHtml(routeLoadingLabel || 'در حال بارگذاری...')}</div>
+          </div>`;
+        return;
+      }
       if (currentRoute === 'home') root.innerHTML = renderHome();
       else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
       else if (currentRoute === 'archive') root.innerHTML = renderArchive();
@@ -1878,6 +2059,7 @@
       else if (currentRoute === 'notifications') root.innerHTML = renderNotifications();
       else if (currentRoute === 'collab') root.innerHTML = renderCollabRequestPage();
       else if (currentRoute === 'channel-panel') root.innerHTML = renderChannelAdminPanel();
+      else if (currentRoute === 'owner-section') root.innerHTML = renderOwnerSectionPage();
       else if (currentRoute === 'profile') root.innerHTML = renderProfile();
       else root.innerHTML = renderHome();
 
@@ -2825,7 +3007,12 @@
                     <option value="reading" ${bm==='reading'?'selected':''}>در حال خواندن</option>
                     <option value="saved" ${bm==='saved'?'selected':''}>ذخیره شده</option>
                     <option value="completed" ${bm==='completed'?'selected':''}>خوانده شده</option>
+                    <option value="favorite" ${bm==='favorite'?'selected':''}>مورد علاقه</option>
                   </select>
+                  ${(() => {
+                    const isSub = (state.subscribedSeries || []).includes(s.id);
+                    return `<button onclick="toggleSeriesSubscription('${s.id}')" class="px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${isSub ? 'bg-amber-500/20 border-amber-400/40 text-amber-200' : 'bg-white/5 border-white/15 text-muted hover:text-white'}">${isSub ? '🔔 اعلان فعال است' : '🔔 اطلاع‌رسانی این اثر'}</button>`;
+                  })()}
                 </div>
 
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-1.5">
@@ -2867,38 +3054,74 @@
             ` : ''}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              ${sortedChapters.map(ch => {
-                const isRead = readSet.has(ch.id);
+              ${(() => {
                 const isNovel = s.type === 'وب‌ناول';
-                const botLink = ch.botDownloadUrl || s.uploadBotUrl || state.botSettings.uploadBotUrl;
-                const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
-                const novelDownloadOnly = isNovel && (s.onlineReaderEnabled === false || (loadedEpisodeContents.has(ch.id) && !(ch.content && ch.content.trim()) && botLink));
-                if ((!isNovel && comicAccessTab === 'bot') || novelDownloadOnly) {
-                  return `
-                    <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between p-3 rounded-xl border text-right transition bg-sky-500/10 border-sky-400/20 hover:bg-sky-500/20">
-                      <div>
-                        <div class="text-xs font-bold">قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
-                        <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
-                      </div>
-                      <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
-                    </button>
-                  `;
+                const items = [];
+                for (let i = 0; i < sortedChapters.length; i++) {
+                  const ch = sortedChapters[i];
+                  const botLink = ch.botDownloadUrl || s.uploadBotUrl || state.botSettings.uploadBotUrl;
+                  const novelDownloadOnly = isNovel && (s.onlineReaderEnabled === false || (loadedEpisodeContents.has(ch.id) && !(ch.content && ch.content.trim()) && botLink));
+                  const inDownloadMode = (!isNovel && comicAccessTab === 'bot') || novelDownloadOnly;
+                  if (inDownloadMode && (ch.batchGroupId || ch.botDownloadUrl)) {
+                    const key = ch.batchGroupId || ('url:' + ch.botDownloadUrl);
+                    const group = [ch];
+                    while (i + 1 < sortedChapters.length) {
+                      const nxt = sortedChapters[i + 1];
+                      const nxtKey = nxt.batchGroupId || (nxt.botDownloadUrl ? ('url:' + nxt.botDownloadUrl) : '');
+                      if (nxtKey === key) {
+                        group.push(nxt);
+                        i++;
+                      } else break;
+                    }
+                    if (group.length >= 2) {
+                      const nums = group.map(x => Number(x.num) || 0).filter(Boolean);
+                      const minN = Math.min(...nums);
+                      const maxN = Math.max(...nums);
+                      const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
+                      const lbl = toFaNum(ch.batchLabel || `از قسمت ${minN} تا ${maxN}`);
+                      items.push(`
+                        <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition bg-sky-500/15 border-sky-400/35 hover:bg-sky-500/25 col-span-full sm:col-span-1">
+                          <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-sky-200 truncate">${escapeHtml(lbl)}</div>
+                            <div class="text-[10px] text-dim mt-0.5">${toFaNum(group.length)} قسمت یکجا • ${escapeHtml(relDate)}</div>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-200 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
+                        </button>
+                      `);
+                      continue;
+                    }
+                  }
+                  const isRead = readSet.has(ch.id);
+                  const relDate = formatRelativeFa(ch.publishedAt || ch.updatedAt || ch.date);
+                  if (inDownloadMode) {
+                    items.push(`
+                      <button onclick="openUploadBot('${escapeHtml(botLink)}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition bg-sky-500/10 border-sky-400/20 hover:bg-sky-500/20">
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold truncate">قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
+                          <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-[11px] font-bold shrink-0 flex items-center gap-1">${dlSvg}<span>دانلود</span></span>
+                      </button>
+                    `);
+                  } else {
+                    items.push(`
+                      <button onclick="openReader('${s.id}', '${ch.id}')" class="flex items-center justify-between gap-2 p-3 rounded-xl border text-right transition ${isRead ? 'bg-violet-500/10 border-violet-400/25 opacity-80' : 'bg-white/5 border-white/10 hover:bg-violet-500/20'}">
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold truncate">${isRead ? '✓ ' : ''}قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
+                          <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
+                        </div>
+                        <span class="text-[11px] font-bold shrink-0 ${isNovel ? 'text-emerald-300' : (isUserVip() ? 'text-violet-300' : 'text-amber-300')}">${isNovel ? 'مطالعه رایگان' : (isUserVip() ? 'ریدر آنلاین' : 'ویژه VIP')}</span>
+                      </button>
+                    `);
+                  }
                 }
-                return `
-                  <button onclick="openReader('${s.id}', '${ch.id}')" class="flex items-center justify-between p-3 rounded-xl border text-right transition ${isRead ? 'bg-violet-500/10 border-violet-400/25 opacity-80' : 'bg-white/5 border-white/10 hover:bg-violet-500/20'}">
-                    <div>
-                      <div class="text-xs font-bold">${isRead ? '✓ ' : ''}قسمت ${toFaNum(ch.num)}: ${escapeHtml(ch.title)}</div>
-                      <div class="text-[10px] text-dim mt-0.5">${escapeHtml(relDate)}</div>
-                    </div>
-                    <span class="text-[11px] font-bold shrink-0 ${isNovel ? 'text-emerald-300' : (isUserVip() ? 'text-violet-300' : 'text-amber-300')}">${isNovel ? 'مطالعه رایگان' : (isUserVip() ? 'ریدر آنلاین' : 'ویژه VIP')}</span>
-                  </button>
-                `;
-              }).join('')}
+                return items.join('');
+              })()}
             </div>
           </section>
 
           <!-- Publisher / Channel Profile Card -->
-          <section id="series-publisher-card" class="surface rounded-2xl p-4 sm:p-5 border border-violet-400/20 flex items-center justify-between gap-3">
+          <section id="series-publisher-card" class="surface rounded-2xl p-4 sm:p-5 border border-violet-400/20 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#7c5cff] to-[#38bdf8] text-white flex items-center justify-center font-black text-base shrink-0 shadow-lg">
                 ${escapeHtml(pubInitial)}
@@ -2909,9 +3132,16 @@
                 ${pubHandle ? `<div class="text-[11px] text-sky-300" dir="ltr">@${escapeHtml(pubHandle)}</div>` : ''}
               </div>
             </div>
-            ${pubHandle ? `
-              <button onclick="openExternalTelegram('https://t.me/${escapeHtml(pubHandle)}')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-bold shrink-0 hover:bg-sky-500/30 transition">کانال ناشر ←</button>
-            ` : `<span class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 text-[11px] font-bold shrink-0">ناشر تاییدشده</span>`}
+            <div class="flex items-center gap-2 shrink-0">
+              ${(() => {
+                const chKey = pubHandle || pubName;
+                const isFollowed = (state.followedChannels || []).some(c => (c.handle || c.name) === chKey);
+                return `<button onclick="toggleFollowChannel('${escapeHtml(pubHandle)}', '${escapeHtml(pubName)}')" class="px-3.5 py-2 rounded-xl border text-xs font-bold transition ${isFollowed ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/15 text-muted hover:text-white'}">${isFollowed ? 'دنبال شده ✓' : '+ دنبال کردن کانال'}</button>`;
+              })()}
+              ${pubHandle ? `
+                <button onclick="openExternalTelegram('https://t.me/${escapeHtml(pubHandle)}')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-bold hover:bg-sky-500/30 transition">کانال ناشر ←</button>
+              ` : ''}
+            </div>
           </section>
 
           <section class="surface rounded-2xl p-4 sm:p-5 space-y-4">
@@ -2960,9 +3190,38 @@
     }
 
     function quickToggleBookmark(seriesId) {
-      if (state.bookmarks[seriesId]) { delete state.bookmarks[seriesId]; showToast('از نشانک‌ها حذف شد', 'info'); }
-      else { state.bookmarks[seriesId] = 'saved'; showToast('به نشانک‌ها اضافه شد', 'success'); }
-      saveState(); render();
+      openBookmarkPicker(seriesId);
+    }
+    function toggleFollowChannel(handle, name) {
+      const cleanHandle = String(handle || '').replace(/^@/, '').trim();
+      const cleanName = String(name || 'ناشر').trim();
+      const key = cleanHandle || cleanName;
+      const list = Array.isArray(state.followedChannels) ? [...state.followedChannels] : [];
+      const idx = list.findIndex(c => (c.handle || c.name) === key);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        showToast('کانال از فهرست دنبال‌شده‌ها حذف شد', 'info');
+      } else {
+        list.push({ handle: cleanHandle, name: cleanName, followedAt: new Date().toISOString() });
+        showToast('کانال به فهرست دنبال‌شده‌ها اضافه شد ✓', 'success');
+      }
+      state.followedChannels = list;
+      saveState();
+      render();
+    }
+    function toggleSeriesSubscription(seriesId) {
+      const list = Array.isArray(state.subscribedSeries) ? [...state.subscribedSeries] : [];
+      const idx = list.indexOf(seriesId);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        showToast('اطلاع‌رسانی این اثر غیرفعال شد', 'info');
+      } else {
+        list.push(seriesId);
+        showToast('اطلاع‌رسانی قسمت جدید و تغییرات این اثر فعال شد 🔔', 'success');
+      }
+      state.subscribedSeries = list;
+      saveState();
+      render();
     }
     function setBookmarkStatus(seriesId, status) {
       if (!status) delete state.bookmarks[seriesId];
@@ -3021,21 +3280,58 @@
     }
 
     function renderBookmarks() {
+      const visible = getVisibleSeries();
       const bmIds = Object.keys(state.bookmarks).filter(id => state.bookmarks[id] === bookmarkTab);
-      const list = getVisibleSeries().filter(s => bmIds.includes(s.id));
+      const list = visible.filter(s => bmIds.includes(s.id));
+      const followed = Array.isArray(state.followedChannels) ? state.followedChannels : [];
       return `
         <div class="space-y-5 animate-in">
           <div class="surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h1 class="text-lg font-black">نشانک‌های من</h1>
-            <div class="flex gap-1.5 text-xs font-bold">
-              ${[['reading','در حال خواندن'],['saved','ذخیره شده'],['completed','خوانده شده']].map(([k,l]) => `
-                <button onclick="bookmarkTab='${k}'; render()" class="px-3 py-1.5 rounded-xl ${bookmarkTab===k?'btn-accent':'bg-white/5 text-muted'}">${l}</button>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold">
+              ${[
+                ['reading', 'در حال خواندن'],
+                ['saved', 'ذخیره شده'],
+                ['completed', 'خوانده شده'],
+                ['favorite', 'مورد علاقه'],
+                ['followed', 'دنبال‌شده‌ها'],
+              ].map(([k, l]) => `
+                <button onclick="bookmarkTab='${k}'; render()" class="px-3 py-1.5 rounded-xl shrink-0 ${bookmarkTab===k?'btn-accent':'bg-white/5 text-muted'}">${l}</button>
               `).join('')}
             </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            ${list.length ? list.map(buildSeriesGridCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری در نشانک‌ها وجود ندارد.</div>'}
-          </div>
+          ${bookmarkTab === 'followed' ? `
+            <div class="space-y-4">
+              ${followed.length ? followed.map(ch => {
+                const handleClean = String(ch.handle || '').replace(/^@/, '').toLowerCase();
+                const chWorks = visible.filter(s => {
+                  const sH = String(s.publisherChannel || s.publisherUsername || '').replace(/^@/, '').toLowerCase();
+                  return (handleClean && sH === handleClean) || (ch.name && s.publisherName === ch.name);
+                });
+                return `
+                  <div class="surface rounded-2xl p-4 sm:p-5 space-y-3 border border-sky-400/20">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div class="font-extrabold text-sm text-sky-200">${escapeHtml(ch.name || 'کانال ناشر')}</div>
+                        ${ch.handle ? `<div class="text-[11px] text-sky-300" dir="ltr">@${escapeHtml(ch.handle)}</div>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 text-xs">
+                        ${ch.handle ? `<button onclick="openExternalTelegram('https://t.me/${escapeHtml(ch.handle)}')" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-200 font-bold">مشاهده کانال ←</button>` : ''}
+                        <button onclick="toggleFollowChannel('${escapeHtml(ch.handle || '')}', '${escapeHtml(ch.name || '')}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold">لغو دنبال</button>
+                      </div>
+                    </div>
+                    ${chWorks.length ? `
+                      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">${chWorks.map(buildSeriesGridCard).join('')}</div>
+                    ` : '<div class="text-xs text-dim py-2">هنوز اثری از این کانال در دسترس نیست.</div>'}
+                  </div>
+                `;
+              }).join('') : '<div class="surface rounded-2xl p-8 text-center text-xs text-muted">هنوز هیچ کانالی را دنبال نکرده‌اید. از صفحه هر اثر می‌توانید کانال ناشر را دنبال کنید.</div>'}
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              ${list.length ? list.map(buildSeriesGridCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری در این بخش وجود ندارد.</div>'}
+            </div>
+          `}
         </div>
       `;
     }
@@ -3047,7 +3343,6 @@
     function renderAccountLevelCard(compact = false) {
       const lvl = Number(state.profileMeta?.level) || 0;
       const totalPoints = Number(state.profileMeta?.totalPoints ?? state.profileMeta?.totalDonationToman) || 0;
-      const bd = state.profileMeta?.pointsBreakdown || {};
       const pct = Math.min(100, Math.max(0, Number(state.profileMeta?.progressPct) || 0));
       const rem = Number(state.profileMeta?.remainingToNext) || 1000000;
       const formatPts = n => {
@@ -3066,24 +3361,19 @@
                 <div class="text-[11px] text-muted">امتیاز کل: <strong class="text-amber-300">${formatPts(totalPoints)} امتیاز</strong></div>
               </div>
             </div>
-            ${!compact ? `<button onclick="navigate('donations')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-bold shrink-0">دونیت</button>` : ''}
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openPointsInfoModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold">نحوه محاسبه؟</button>
+              ${!compact ? `<button onclick="navigate('donations')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-bold">دونیت</button>` : ''}
+            </div>
           </div>
           <div class="space-y-1.5">
             <div class="h-2 rounded-full bg-white/10 overflow-hidden">
               <div class="h-full rounded-full bg-gradient-to-r from-violet-500 to-amber-400 transition-all" style="width:${pct}%"></div>
             </div>
             <div class="flex items-center justify-between text-[10px] text-dim">
-              <span>۱ تومن = ۱ امتیاز • کامنت = ۱۰۰ • ری‌اکشن = ۳۰۰ • روز عضویت = ۰.۰۰۰۰۸</span>
+              <span>پیشرفت به سطح بعدی: ${toFaNum(pct)}٪</span>
               <span>${formatPts(rem)} تا سطح ${toFaNum(lvl + 1)}</span>
             </div>
-            ${!compact ? `
-              <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] text-muted">
-                <span class="px-2 py-0.5 rounded-md bg-white/5">دونیت: ${formatPts(bd.donationPoints || 0)}</span>
-                <span class="px-2 py-0.5 rounded-md bg-white/5">کامنت: ${formatPts(bd.commentPoints || 0)}</span>
-                <span class="px-2 py-0.5 rounded-md bg-white/5">ری‌اکشن: ${formatPts(bd.reactionPoints || 0)}</span>
-                <span class="px-2 py-0.5 rounded-md bg-white/5">سابقه: ${toFaNum(Number(bd.membershipPoints || 0).toFixed(5))}</span>
-              </div>
-            ` : ''}
           </div>
         </div>
       `;
@@ -3174,6 +3464,7 @@
         date: 'همین الان',
       };
       try {
+        setActionLoading(true, 'در حال ثبت تیکت...');
         const res = await fetchApi('/api/tickets', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3184,8 +3475,11 @@
         state.tickets.unshift(data.ticket);
         showToast('تیکت در پایگاه داده ثبت شد', 'success');
         render();
+        showSuccessPopup('تیکت ثبت شد ✓', 'پیام پشتیبانی شما دریافت شد و در اسرع وقت پاسخ داده می‌شود.');
       } catch (err) {
         showToast(err.message || 'خطا در ثبت تیکت.', 'warn');
+      } finally {
+        setActionLoading(false);
       }
     }
 
@@ -3371,32 +3665,115 @@
       }
     }
 
+    let notifTab = 'all'; // 'all' | 'unread' | 'subscribed' | 'replies'
+    async function syncNotifStateToServer(action, ids) {
+      const u = getCurrentTgUser();
+      if (!u.id || !ids || !ids.length) return;
+      try {
+        await fetchApi('/api/notifications/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tgId: String(u.id), initData: tryGetTgInitData(), action, ids }),
+        });
+      } catch {}
+    }
+    function markNotifsRead(ids) {
+      const set = new Set(state.readNotifIds || []);
+      let changed = false;
+      (ids || []).forEach(id => { if (id && !set.has(id)) { set.add(id); changed = true; } });
+      if (!changed) return;
+      state.readNotifIds = [...set];
+      syncNotifStateToServer('read', ids);
+      render();
+    }
+    function dismissNotif(id) {
+      if (!id) return;
+      const dis = new Set(state.dismissedNotifIds || []);
+      dis.add(id);
+      state.dismissedNotifIds = [...dis];
+      if (state.profileMeta && Array.isArray(state.profileMeta.notifications)) {
+        state.profileMeta.notifications = state.profileMeta.notifications.filter(n => n.id !== id);
+      }
+      if (Array.isArray(state.notifications)) {
+        state.notifications = state.notifications.filter(n => n.id !== id);
+      }
+      syncNotifStateToServer('dismiss', [id]);
+      showToast('اعلان حذف شد', 'info');
+      render();
+    }
     function renderNotifications() {
-      const list = (state.profileMeta?.notifications && state.profileMeta.notifications.length)
+      const dismissed = new Set(state.dismissedNotifIds || []);
+      const readSet = new Set(state.readNotifIds || []);
+      const subSet = new Set(state.subscribedSeries || []);
+      const rawList = (state.profileMeta?.notifications && state.profileMeta.notifications.length)
         ? state.profileMeta.notifications
         : (state.notifications || []);
+      const allList = rawList.filter(n => n && !dismissed.has(n.id));
+      const unreadCount = allList.filter(n => !readSet.has(n.id)).length;
+      const filtered = allList.filter(n => {
+        if (notifTab === 'unread') return !readSet.has(n.id);
+        if (notifTab === 'subscribed') return n.seriesId && subSet.has(n.seriesId);
+        if (notifTab === 'replies') return ['comment_reply', 'ticket_reply', 'collab_result', 'work_approved', 'work_rejected', 'work_pending', 'work_pending_owner'].includes(n.type);
+        return true;
+      });
+      const unreadVisibleIds = filtered.filter(n => !readSet.has(n.id)).map(n => n.id);
+      if (unreadVisibleIds.length && currentRoute === 'notifications') {
+        setTimeout(() => {
+          const cur = new Set(state.readNotifIds || []);
+          const toMark = unreadVisibleIds.filter(id => !cur.has(id));
+          if (toMark.length) {
+            toMark.forEach(id => cur.add(id));
+            state.readNotifIds = [...cur];
+            syncNotifStateToServer('read', toMark);
+          }
+        }, 1200);
+      }
       return `
         <div class="space-y-4 animate-in max-w-2xl mx-auto">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
-            <h1 class="text-base sm:text-lg font-black">اعلانات و اطلاعیه‌ها (${toFaNum(list.length)})</h1>
+            <h1 class="text-base sm:text-lg font-black">مرکز اعلانات (${toFaNum(allList.length)})</h1>
+          </div>
+          <div class="surface rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${[
+                ['all', `همه (${toFaNum(allList.length)})`],
+                ['unread', `خوانده‌نشده (${toFaNum(unreadCount)})`],
+                ['subscribed', 'آثار دنبال‌شده'],
+                ['replies', 'پاسخ‌ها و وضعیت'],
+              ].map(([k, lbl]) => `
+                <button onclick="notifTab='${k}'; render()" class="px-3 py-1.5 rounded-xl font-bold shrink-0 border transition ${notifTab===k ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">${lbl}</button>
+              `).join('')}
+            </div>
+            ${allList.length ? `<button onclick="markNotifsRead(${JSON.stringify(allList.map(x => x.id)).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold shrink-0">همه خوانده شد ✓</button>` : ''}
           </div>
           <div class="surface rounded-2xl p-4 sm:p-5 space-y-2.5">
-            ${list.length ? list.map(n => `
-              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+            ${filtered.length ? filtered.map(n => {
+              const isRead = readSet.has(n.id);
+              return `
+              <div class="p-3.5 rounded-xl border space-y-2 transition ${isRead ? 'bg-white/5 border-white/10 opacity-85' : 'bg-violet-500/10 border-violet-400/35'}">
                 <div class="flex items-center justify-between gap-2 text-xs">
-                  <span class="font-extrabold text-violet-300">${escapeHtml(n.title || 'اطلاع‌رسانی')}</span>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${!isRead ? '<span class="w-2 h-2 rounded-full bg-violet-400 shrink-0"></span>' : ''}
+                    <span class="font-extrabold text-violet-300 truncate">${escapeHtml(n.title || 'اطلاع‌رسانی')}</span>
+                  </div>
                   <span class="text-[10px] text-dim shrink-0">${escapeHtml(n.date || 'امروز')}</span>
                 </div>
                 ${n.message ? `<p class="text-xs text-muted leading-6">${escapeHtml(n.message)}</p>` : ''}
-                ${n.seriesId ? `
-                  <button onclick="navigate('series', { seriesId: '${n.seriesId}' })" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-violet-500/20 text-violet-200 text-[11px] font-bold hover:bg-violet-500/30 transition">
-                    <span>مشاهده اثر</span>
-                    <span>←</span>
-                  </button>
-                ` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div class="flex items-center gap-1.5">
+                    ${n.seriesId ? `
+                      <button onclick="navigate('series', { seriesId: '${n.seriesId}' })" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-200 text-[11px] font-bold hover:bg-violet-500/30 transition">مشاهده اثر ←</button>
+                    ` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    ${!isRead ? `<button onclick="markNotifsRead(['${n.id}'])" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">خوانده شد ✓</button>` : '<span class="text-[10px] text-emerald-300/80 font-bold px-1">خوانده شده</span>'}
+                    <button onclick="dismissNotif('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                  </div>
+                </div>
               </div>
-            `).join('') : '<div class="text-center text-xs text-muted py-8">هنوز اعلانی منتشر نشده است.</div>'}
+            `;
+            }).join('') : '<div class="text-center text-xs text-muted py-8">اعلانی در این بخش وجود ندارد.</div>'}
           </div>
         </div>
       `;
@@ -3467,6 +3844,7 @@
       const channelHandle = document.getElementById('collab-handle').value.trim();
       const note = document.getElementById('collab-note').value.trim();
       try {
+        setActionLoading(true, 'در حال ارسال درخواست همکاری...');
         const res = await fetchApi('/api/collab-requests', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3485,8 +3863,11 @@
         state.profileMeta.collabRequest = data.request;
         showToast(data.alreadyPending ? 'درخواست شما در صف بررسی قرار دارد' : 'درخواست همکاری ارسال شد', 'success');
         render();
+        showSuccessPopup('درخواست ارسال شد ✓', 'درخواست همکاری شما برای بررسی مدیریت کل ارسال شد.');
       } catch (err) {
         showToast(err.message || 'خطا در ارسال درخواست', 'warn');
+      } finally {
+        setActionLoading(false);
       }
     }
 
@@ -3575,13 +3956,16 @@
       const coverVal = document.getElementById('ch-w-cover').value.trim();
       if (coverVal || !chWorkForm.id) payload.customCover = coverVal;
       try {
+        setActionLoading(true, 'در حال ثبت اثر...');
         await channelAdminApi('/api/channel-admin/series', { method: 'POST', body: JSON.stringify(payload) });
         showToast(isOwnerAdmin() ? 'اثر ثبت شد' : 'اثر ذخیره و برای تایید مدیر کل ارسال شد', 'success');
         chWorkForm.id = '';
         chPanelTab = 'works';
         await loadChannelAdminOverview(true);
         render();
+        showSuccessPopup('اثر ثبت شد ✓', isOwnerAdmin() ? `اثر «${payload.titleFa}» منتشر شد.` : `اثر «${payload.titleFa}» برای بررسی مدیر کل ارسال شد. تا زمان تایید یا رد آن، امکان ثبت اثر جدید دیگری وجود ندارد.`);
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function chSaveBatchEp(e) {
@@ -3589,6 +3973,7 @@
       const pubEl = document.getElementById('ch-eb-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
       try {
+        setActionLoading(true, 'در حال ثبت دسته‌ای قسمت‌ها...');
         const res = await channelAdminApi('/api/channel-admin/episodes/batch', {
           method: 'POST',
           body: JSON.stringify({
@@ -3604,7 +3989,9 @@
         showToast(`${toFaNum(res.count || 0)} قسمت با موفقیت ثبت شد`, 'success');
         await loadChannelAdminOverview(true);
         render();
+        showSuccessPopup('ثبت دسته‌ای انجام شد ✓', `${toFaNum(res.count || 0)} قسمت در یک دکمه یکپارچه ثبت شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function chSaveSingleEp(e) {
@@ -3616,6 +4003,7 @@
       const pubEl = document.getElementById('ch-e-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
       try {
+        setActionLoading(true, 'در حال ثبت قسمت...');
         await channelAdminApi('/api/channel-admin/episodes', {
           method: 'POST',
           body: JSON.stringify({
@@ -3633,7 +4021,9 @@
         showToast(isOwnerAdmin() ? 'قسمت ثبت شد' : 'قسمت ذخیره و منتظر تایید مدیر کل است', 'success');
         await loadChannelAdminOverview(true);
         render();
+        showSuccessPopup('قسمت ثبت شد ✓', isOwnerAdmin() ? 'قسمت با موفقیت ثبت شد.' : 'قسمت ذخیره شد و پس از تایید مدیر کل منتشر می‌شود.');
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function chSavePublisherProfile(e) {
@@ -3728,12 +4118,20 @@
             </div>
           ` : ''}
 
-          ${chPanelTab === 'editor' ? `
+          ${chPanelTab === 'editor' ? (() => {
+            const hasPendingWork = !isOwnerAdmin() && d.series.some(s => s.approvalStatus === 'pending');
+            const blockedNew = !chWorkForm.id && hasPendingWork;
+            return `
             <form onsubmit="chSaveWork(event)" class="surface rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
               <div class="flex items-center justify-between">
                 <h2 class="font-extrabold text-sm">${chWorkForm.id ? 'ویرایش اثر و ارسال مجدد برای تایید' : 'ثبت اثر جدید برای بررسی مدیریت'}</h2>
                 ${chWorkForm.id ? `<button type="button" onclick="chResetWorkForm()" class="px-2.5 py-1 rounded-lg bg-white/10">انصراف</button>` : ''}
               </div>
+              ${blockedNew ? `
+                <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 leading-6">
+                  شما هم‌اکنون یک اثر در انتظار تایید دارید؛ تا زمان تایید یا رد آن امکان ثبت اثر جدید وجود ندارد. می‌توانید اثر فعلی خود را از بخش «آثار من» ویرایش کنید.
+                </div>
+              ` : ''}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><label class="block text-dim mb-1 font-bold">عنوان فارسی *</label><input id="ch-w-titleFa" required value="${escapeHtml(chWorkForm.titleFa)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div><label class="block text-dim mb-1 font-bold">عنوان انگلیسی</label><input id="ch-w-titleEn" dir="ltr" value="${escapeHtml(chWorkForm.titleEn)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
@@ -3748,9 +4146,10 @@
               </div>
               <div><label class="block text-dim mb-1 font-bold">خلاصه داستان</label><textarea id="ch-w-synopsis" rows="3" class="w-full input-box rounded-xl p-3">${escapeHtml(chWorkForm.synopsis)}</textarea></div>
               <label class="flex items-center gap-2"><input id="ch-w-reader" type="checkbox" ${chWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>امکان مطالعه در ریدر آنلاین (ویژه VIP)</span></label>
-              <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره و ارسال برای تایید مدیر کل</button>
+              <button type="submit" ${blockedNew ? 'disabled' : ''} class="w-full py-2.5 rounded-xl btn-accent font-extrabold disabled:opacity-45 disabled:cursor-not-allowed">ذخیره و ارسال برای تایید مدیر کل</button>
             </form>
-          ` : ''}
+          `;
+          })() : ''}
 
           ${chPanelTab === 'episodes' ? `
             <div class="surface rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs">
@@ -3789,6 +4188,10 @@
                     ${isNovel ? `
                       <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="ch-e-content" rows="5" class="w-full input-box rounded-xl p-2.5"></textarea></div>
                     ` : `
+                      <div class="space-y-1.5">
+                        <label class="block text-dim font-bold">آپلود مستقیم فایل‌های تصویری صفحات (چندتایی مجاز است)</label>
+                        <input type="file" accept="image/*" multiple onchange="uploadComicPagesFiles(this, 'ch-e-pages')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" />
+                      </div>
                       <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر (هر خط یک لینک)</label><textarea id="ch-e-pages" rows="3" dir="ltr" class="w-full input-box rounded-xl p-2.5"></textarea></div>
                     `}
                     <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت قسمت</button>
@@ -3881,7 +4284,7 @@
         ownerAdminData.loading = false;
         showToast(err.message || 'خطا در دریافت اطلاعات مدیریت', 'warn');
       }
-      if (currentRoute === 'profile') render();
+      if (currentRoute === 'profile' || currentRoute === 'owner-section') render();
     }
 
     async function refreshAllAfterAdminMutation(msg) {
@@ -3895,12 +4298,7 @@
     }
 
     function openOwnerDonationQuick() {
-      ownerAdminTab = 'donations';
-      render();
-      setTimeout(() => {
-        const el = document.getElementById('owner-admin-panel');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+      navigate('owner-section', { ownerTab: 'donations' });
     }
 
     async function ownerSaveSettings(e) {
@@ -3989,6 +4387,61 @@
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    async function uploadComicPagesFiles(inputEl, targetTextareaId) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (!files.length) return;
+      const target = document.getElementById(targetTextareaId);
+      if (!target) return;
+      setActionLoading(true, `در حال آپلود ${toFaNum(files.length)} صفحه تصویری...`);
+      try {
+        const uploadedUrls = [];
+        for (const file of files) {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                const maxW = 900;
+                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+              };
+              img.onerror = reject;
+              img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          const u = getCurrentTgUser();
+          const res = await fetchApi('/api/episode-pages/upload', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Telegram-Id': u.id || '',
+              'X-Telegram-Init-Data': tryGetTgInitData(),
+            },
+            body: JSON.stringify({ dataUrl }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'خطا در آپلود صفحه');
+          if (data.url) uploadedUrls.push(data.url);
+        }
+        const prev = target.value.trim();
+        target.value = (prev ? prev + '\n' : '') + uploadedUrls.join('\n');
+        showToast(`${toFaNum(uploadedUrls.length)} صفحه تصویری با موفقیت آپلود شد ✓`, 'success');
+        showSuccessPopup('آپلود صفحات انجام شد ✓', `${toFaNum(uploadedUrls.length)} تصویر فشرده‌سازی و به لیست صفحات ریدر آنلاین اضافه شد.`);
+      } catch (err) {
+        showToast(err.message || 'خطا در آپلود صفحات', 'warn');
+      } finally {
+        setActionLoading(false);
+        if (inputEl) inputEl.value = '';
+      }
     }
 
     let ownerBannerDrafts = null;
@@ -4167,31 +4620,40 @@
       };
       if (coverVal || !ownerWorkForm.id) payload.customCover = coverVal;
       try {
+        setActionLoading(true, 'در حال ذخیره اثر...');
         await ownerAdminApi('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
         ownerResetWorkForm();
         await refreshAllAfterAdminMutation('اثر با موفقیت ذخیره شد');
+        showSuccessPopup('اثر ذخیره شد ✓', `اثر «${payload.titleFa}» با موفقیت در پایگاه داده ثبت شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerApproveWork(id, approved, sendToChannel = false) {
       try {
+        setActionLoading(true, 'در حال بررسی و ثبت...');
         const res = await ownerAdminApi('/api/admin/series/' + encodeURIComponent(id) + '/approve', {
           method: 'PATCH',
           body: JSON.stringify({ approved, visibility: approved ? 'all' : 'admin', sendToChannel }),
         });
         const extra = res.channelResult ? (res.channelResult.ok ? ' + در کانال ارسال شد' : ' (پست کانال ناموفق: ' + res.channelResult.error + ')') : '';
         await refreshAllAfterAdminMutation((approved ? 'اثر تایید و منتشر شد' : 'انتشار اثر رد شد') + extra);
+        showSuccessPopup(approved ? 'اثر تایید شد ✓' : 'اثر رد شد', (approved ? 'اثر با موفقیت منتشر شد.' : 'اثر رد شد.') + extra);
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerSendChannelPost(seriesId) {
       try {
+        setActionLoading(true, 'در حال ارسال پست به کانال...');
         await ownerAdminApi('/api/admin/channel-post', {
           method: 'POST',
           body: JSON.stringify({ seriesId }),
         });
         showToast('پست با دکمه شیشه‌ای به کانال تلگرام ارسال شد ✓', 'success');
+        showSuccessPopup('ارسال به کانال موفق ✓', 'پست اثر همراه با دکمه شیشه‌ای به کانال تلگرام ارسال شد.');
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerDeleteWork(id) {
@@ -4256,10 +4718,13 @@
         sendNotification: Boolean(notifyEl && notifyEl.checked),
       };
       try {
+        setActionLoading(true, 'در حال ذخیره قسمت...');
         await ownerAdminApi('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
         ownerResetEpForm();
         await refreshAllAfterAdminMutation('قسمت ذخیره شد');
+        showSuccessPopup('قسمت ذخیره شد ✓', `«${payload.title}» با موفقیت ثبت شد.`);
       } catch (err) { showToast(err.message, 'warn'); }
+      finally { setActionLoading(false); }
     }
 
     async function ownerSaveBatchEps(e) {
@@ -4546,16 +5011,17 @@
       const curEps = [...(d.episodesBySeries[ownerEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
 
       const tabs = [
-        ['settings', 'تنظیمات و ربات'],
-        ['works', pendingWorksCount ? `آثار (${toFaNum(pendingWorksCount)} منتظر)` : 'آثار و تایید'],
-        ['episodes', 'قسمت‌ها و دسته‌ای'],
+        ['approve-works', pendingWorksCount ? `تایید آثار (${toFaNum(pendingWorksCount)})` : 'تایید آثار'],
+        ['works', 'مدیریت آثار'],
+        ['episodes', 'قسمت‌ها'],
         ['banner', 'بنر صفحه اصلی'],
+        ['collab', pendingCollabCount ? `ادمین کانال (${toFaNum(pendingCollabCount)})` : 'ادمین کانال'],
         ['vip', 'کاربران VIP'],
         ['members', 'اعضای ربات'],
         ['donations', 'دونیت‌ها'],
-        ['collab', pendingCollabCount ? `همکاری (${toFaNum(pendingCollabCount)})` : 'همکاری کانال'],
         ['notifications', 'اعلانات'],
         ['tickets', 'تیکت و دیدگاه'],
+        ['settings', 'تنظیمات'],
       ];
 
       return `
@@ -4583,6 +5049,42 @@
               <button onclick="ownerAdminTab='${k}'; render()" class="px-3 py-2 rounded-xl text-xs font-bold shrink-0 border transition ${ownerAdminTab === k ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">${lbl}</button>
             `).join('')}
           </div>
+
+          ${ownerAdminTab === 'approve-works' ? (() => {
+            const pendingList = d.series.filter(s => s.approvalStatus === 'pending');
+            return `
+              <div class="space-y-3 text-xs">
+                <div class="p-3.5 rounded-xl bg-black/20 border border-amber-400/25 flex items-center justify-between">
+                  <div>
+                    <div class="font-extrabold text-sm text-amber-300">صف بررسی و تایید آثار ارسالی ناشران</div>
+                    <div class="text-[11px] text-dim mt-0.5">آثار ارسالی ادمین کانال‌ها تا زمان تایید شما منتشر نمی‌شوند</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold">${toFaNum(pendingList.length)} اثر</span>
+                </div>
+                ${pendingList.length ? pendingList.map(s => `
+                  <div class="p-3.5 rounded-xl bg-white/5 border border-amber-400/35 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="font-black text-sm flex flex-wrap items-center gap-1.5">
+                          <span>${escapeHtml(s.titleFa)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
+                        </div>
+                        <div class="text-[11px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'ناشر همکار')} • ${(d.episodesBySeries[s.id] || []).length} قسمت</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">در انتظار تایید</span>
+                    </div>
+                    ${s.synopsis ? `<p class="text-muted leading-6 line-clamp-2">${escapeHtml(s.synopsis)}</p>` : ''}
+                    <div class="flex flex-wrap gap-1.5">
+                      <button type="button" onclick="ownerApproveWork('${s.id}', true, false)" class="px-3 py-1.5 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید انتشار</button>
+                      <button type="button" onclick="ownerApproveWork('${s.id}', true, true)" class="px-3 py-1.5 rounded-lg bg-sky-500/25 text-sky-200 font-bold">✓ تایید + پست کانال</button>
+                      <button type="button" onclick="ownerApproveWork('${s.id}', false, false)" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold">✕ رد</button>
+                      <button type="button" onclick="ownerStartEditWork('${s.id}')" class="px-3 py-1.5 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                    </div>
+                  </div>
+                `).join('') : '<div class="text-center text-dim py-6">هیچ اثری در صف انتظار تایید نیست.</div>'}
+              </div>
+            `;
+          })() : ''}
 
           ${ownerAdminTab === 'settings' ? `
             <div class="space-y-4 text-xs">
@@ -4623,7 +5125,7 @@
                   <div><label class="block text-dim mb-1">عنوان فارسی *</label><input id="oa-w-titleFa" required value="${escapeHtml(ownerWorkForm.titleFa)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">عنوان انگلیسی</label><input id="oa-w-titleEn" dir="ltr" value="${escapeHtml(ownerWorkForm.titleEn)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">نوع اثر</label><select id="oa-w-type" class="w-full input-box rounded-xl px-3 py-2">${['مانهوا','مانها','مانگا','وب‌ناول'].map(t => `<option ${ownerWorkForm.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
-                  <div><label class="block text-dim mb-1">وضعیت نمایش</label><select id="oa-w-visibility" class="w-full input-box rounded-xl px-3 py-2"><option value="all" ${ownerWorkForm.visibility==='all'?'selected':''}>همه کاربران</option><option value="vip" ${ownerWorkForm.visibility==='vip'?'selected':''}>فقط VIP</option><option value="admin" ${ownerWorkForm.visibility==='admin'?'selected':''}>فقط ادمین</option></select></div>
+                  <div><label class="block text-dim mb-1">وضعیت نمایش</label><select id="oa-w-visibility" class="w-full input-box rounded-xl px-3 py-2"><option value="all" ${ownerWorkForm.visibility==='all'?'selected':''}>همه کاربران</option><option value="vip" ${ownerWorkForm.visibility==='vip'?'selected':''}>فقط VIP</option><option value="admin" ${ownerWorkForm.visibility==='admin'?'selected':''}>فقط ادمین</option><option value="none" ${ownerWorkForm.visibility==='none'?'selected':''}>برای هیچکس (مخفی)</option></select></div>
                   <div><label class="block text-dim mb-1">امتیاز اثر (۰ تا ۵) ★</label><input id="oa-w-rating" type="number" step="0.1" min="0" max="5" dir="ltr" value="${escapeHtml(ownerWorkForm.rating)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">تعداد بازدید</label><input id="oa-w-views" type="number" min="0" dir="ltr" value="${escapeHtml(ownerWorkForm.views)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">وضعیت انتشار</label><select id="oa-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${ownerWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
@@ -4711,7 +5213,12 @@
                 ${isNovelEp ? `
                   <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="oa-e-content" rows="6" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.content)}</textarea></div>
                 ` : `
-                  <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر VIP (هر خط یک لینک)</label><textarea id="oa-e-pages" rows="4" dir="ltr" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.pagesText)}</textarea></div>
+                  <div class="space-y-1.5">
+                    <label class="block text-dim">آپلود مستقیم فایل‌های تصویری صفحات (مانهوا/مانها/مانگا برای ریدر آنلاین VIP)</label>
+                    <input type="file" accept="image/*" multiple onchange="uploadComicPagesFiles(this, 'oa-e-pages')" class="w-full input-box rounded-xl px-3 py-2 text-[11px]" />
+                    <label class="block text-dim pt-1">یا لینک تصاویر صفحات ریدر VIP (هر خط یک لینک)</label>
+                    <textarea id="oa-e-pages" rows="4" dir="ltr" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.pagesText)}</textarea>
+                  </div>
                 `}
                 <label class="flex items-center gap-2 cursor-pointer"><input id="oa-e-notify" type="checkbox" ${ownerEpForm.sendNotification?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ارسال اعلان انتشار برای کاربران</span></label>
                 <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره قسمت</button>
@@ -4924,6 +5431,12 @@
                     <label class="block text-dim mb-1">آیدی کانال (@Channel یا -100...)</label>
                     <input id="oa-n-ch" dir="ltr" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" />
                   </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="text-[11px] text-dim font-bold self-center">الگوهای آماده:</span>
+                  <button type="button" onclick="document.getElementById('oa-n-title').value='قسمت جدید منتشر شد'; document.getElementById('oa-n-msg').value='قسمت جدید این اثر هم‌اکنون در وب‌سایت و ربات در دسترس است.';" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-bold">قسمت جدید</button>
+                  <button type="button" onclick="document.getElementById('oa-n-title').value='اطلاعیه زمان‌بندی انتشار'; document.getElementById('oa-n-msg').value='قسمت هفتگی این اثر با کمی تاخیر منتشر خواهد شد. ممنون از صبوری شما.';" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-bold">عدم آپلود هفتگی</button>
+                  <button type="button" onclick="document.getElementById('oa-n-title').value='تغییر وضعیت اثر (دراپ / توقف)'; document.getElementById('oa-n-msg').value='انتشار این اثر موقتاً متوقف یا دراپ شده است.';" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-bold">دراپ / توقف</button>
                 </div>
                 <div><label class="block text-dim mb-1">عنوان اعلان *</label><input id="oa-n-title" required placeholder="مثلاً قسمت جدید منتشر شد!" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -5183,7 +5696,58 @@
             </section>
           ` : ''}
 
-          ${owner ? renderOwnerAdminPanel() : ''}
+          ${owner ? (() => {
+            const pWorks = ownerAdminData.loaded ? ownerAdminData.series.filter(s => s.approvalStatus === 'pending').length : 0;
+            const pCollab = ownerAdminData.loaded ? (ownerAdminData.collabRequests || []).filter(c => c.status === 'در انتظار تایید').length : 0;
+            if (!ownerAdminData.loaded && !ownerAdminData.loading) loadOwnerAdminOverview(false);
+            const ownerRows = [
+              ['approve-works', 'تایید آثار ناشران', 'بررسی، تایید یا رد آثار ارسالی ادمین کانال‌ها', pWorks ? `${toFaNum(pWorks)} منتظر ←` : 'بررسی ←', 'bg-amber-500/20 text-amber-300'],
+              ['works', 'مدیریت آثار', 'افزودن، ویرایش، وضعیت نمایش و پست کانال', `${toFaNum(state.series.length)} اثر ←`, 'bg-violet-500/20 text-violet-300'],
+              ['episodes', 'قسمت‌ها و آپلود صفحات', 'آپلود تصاویر ریدر، لینک ربات و دسته‌ای', 'مدیریت ←', 'bg-sky-500/20 text-sky-300'],
+              ['banner', 'بنر اسکرولی صفحه اصلی', 'ویرایش تیتر، فونت، وزن دکمه و اسلایدها', 'ویرایش ←', 'bg-fuchsia-500/20 text-fuchsia-300'],
+              ['collab', 'دسترسی ادمین کانال‌ها', 'معرفی ادمین، تعیین نوع مجاز و درخواست‌ها', pCollab ? `${toFaNum(pCollab)} درخواست ←` : 'مدیریت ←', 'bg-teal-500/20 text-teal-300'],
+              ['vip', 'کاربران ویژه (VIP)', 'تعریف، تمدید و حذف اشتراک VIP', 'مدیریت ←', 'bg-amber-500/20 text-amber-400'],
+              ['members', 'اعضای ربات و نقش‌ها', 'تغییر نقش، ارتقای سطح و مسدودسازی', 'مشاهده ←', 'bg-emerald-500/20 text-emerald-300'],
+              ['donations', 'دونیت‌ها و حمایت‌ها', 'تایید، رد، حذف و ثبت دونیت با آیدی', 'بررسی ←', 'bg-rose-500/20 text-rose-300'],
+              ['notifications', 'اعلانات و اطلاعیه‌ها', 'ارسال عمومی، پی‌وی، کانال و ادمین‌ها', 'ارسال ←', 'bg-orange-500/20 text-orange-300'],
+              ['tickets', 'تیکت‌ها و دیدگاه‌ها', 'پاسخ‌دهی به تیکت‌ها و مدیریت کامنت‌ها', 'مدیریت ←', 'bg-indigo-500/20 text-indigo-300'],
+              ['settings', 'تنظیمات ربات و مینی‌اپ', 'توکن ربات کانال، لینک‌ها و متن VIP', 'تنظیمات ←', 'bg-slate-500/25 text-slate-200'],
+            ];
+            return `
+              <section class="space-y-2">
+                <div class="px-1 text-xs font-black text-violet-300">پنل مدیریت و تنظیمات مالک کل</div>
+                <div class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm border border-violet-400/25">
+                  ${ownerRows.map(([tabKey, title, sub, pill, iconCls]) => `
+                    <button onclick="navigate('owner-section', { ownerTab: '${tabKey}' })" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl ${iconCls} flex items-center justify-center shrink-0">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+                        </span>
+                        <div class="min-w-0">
+                          <div class="font-extrabold truncate">${title}</div>
+                          <div class="text-[11px] text-dim mt-0.5 truncate">${sub}</div>
+                        </div>
+                      </div>
+                      <span class="px-3 py-1.5 rounded-full bg-white/10 font-extrabold text-xs shrink-0">${pill}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </section>
+            `;
+          })() : ''}
+        </div>
+      `;
+    }
+
+    function renderOwnerSectionPage() {
+      if (!isOwnerAdmin()) return renderProfile();
+      return `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black text-violet-300">مدیریت مالک کل</h1>
+          </div>
+          ${renderOwnerAdminPanel()}
         </div>
       `;
     }

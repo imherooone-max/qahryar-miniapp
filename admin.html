@@ -23,16 +23,58 @@
       --warning: #f59e0b;
       --radius: 14px;
     }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Light.woff2') format('woff2');
+      font-weight: 300;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Regular.woff2') format('woff2');
+      font-weight: 400 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-SemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-ExtraBold.woff2') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'YekanBakh';
+      src: url('fonts/YekanBakh-Black.woff2') format('woff2');
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      font-family: 'YekanBakh', 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.6;
     }
     button, input, select, textarea {
-      font-family: inherit;
+      font-family: 'YekanBakh', 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
       color: inherit;
     }
     .container {
@@ -376,6 +418,7 @@
                   <option value="all">همه کاربران (عمومی)</option>
                   <option value="vip">فقط کاربران VIP</option>
                   <option value="admin">فقط ادمین (پیش‌نویس)</option>
+                  <option value="none">برای هیچکس (مخفی)</option>
                 </select>
               </div>
               <div class="field">
@@ -521,6 +564,8 @@
                 <input id="ef-botDownloadUrl" placeholder="https://t.me/PhonoFileBot?start=ep1" dir="ltr" />
               </div>
               <div class="field full" id="ef-pages-wrap">
+                <label>آپلود مستقیم تصاویر صفحات ریدر (چندتایی مجاز است)</label>
+                <input id="ef-pages-files" type="file" accept="image/*" multiple onchange="uploadAdminComicPagesFiles(this)" style="margin-bottom:8px;" />
                 <label>لینک تصاویر صفحات ریدر آنلاین (هر لینک در یک خط - مخصوص کاربران VIP)</label>
                 <textarea id="ef-pages" rows="5" dir="ltr" placeholder="https://cdn.example.com/p1.jpg&#10;https://cdn.example.com/p2.jpg"></textarea>
               </div>
@@ -1247,6 +1292,46 @@
         showToast(err.message);
       }
     };
+
+    async function uploadAdminComicPagesFiles(inputEl) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (!files.length) return;
+      const target = document.getElementById('ef-pages');
+      if (!target) return;
+      try {
+        const urls = [];
+        for (const file of files) {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                const maxW = 900;
+                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+              };
+              img.onerror = reject;
+              img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          const res = await api('/api/episode-pages/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) });
+          if (res && res.url) urls.push(res.url);
+        }
+        const prev = target.value.trim();
+        target.value = (prev ? prev + '\n' : '') + urls.join('\n');
+        toast(`${urls.length} صفحه با موفقیت آپلود شد`, 'success');
+      } catch (err) {
+        toast(err.message || 'خطا در آپلود صفحات', 'error');
+      } finally {
+        if (inputEl) inputEl.value = '';
+      }
+    }
 
     document.getElementById('ep-form').addEventListener('submit', async (e) => {
       e.preventDefault();
