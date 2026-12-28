@@ -675,12 +675,11 @@
 <body class="font-vazir antialiased">
   <div class="starfield-bg"></div>
 
-  <!-- Top Header (Logo without black background + Brand "قهریار" + Profile + 2-Theme Toggle + Menu) -->
+  <!-- Top Header (Logo without duplicate text + Profile Direct Link + 2-Theme Toggle + Menu) -->
   <header id="main-header" class="sticky top-0 z-40 surface-glass border-b">
     <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2">
-      <button onclick="navigate('home')" class="flex items-center gap-2.5 shrink-0 text-right group">
+      <button onclick="navigate('home')" class="flex items-center gap-2 shrink-0 text-right group" aria-label="قهریار — صفحه اصلی">
         <img src="data:image/png;base64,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" alt="لوگوی قهریار" class="qahryar-logo-img h-8 w-auto object-contain" />
-        <span class="text-sm sm:text-base font-black tracking-tight">قهریار</span>
       </button>
 
       <!-- Desktop Navigation -->
@@ -695,7 +694,7 @@
 
       <!-- Left Actions -->
       <div class="flex items-center gap-2">
-        <button id="header-user-btn" onclick="openAccountStatusModal()" title="حساب کاربری" class="w-9 h-9 rounded-full btn-accent flex items-center justify-center shadow-md">
+        <button id="header-user-btn" onclick="navigate('profile')" title="پروفایل کاربری" class="w-9 h-9 rounded-full btn-accent flex items-center justify-center shadow-md">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
         </button>
 
@@ -748,7 +747,11 @@
           </button>
           <button onclick="navigate('support'); toggleMobileDrawer(false)" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center gap-2.5">
             <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
-            درخواست و گزارش خرابی
+            تیکت‌ها و پشتیبانی
+          </button>
+          <button onclick="navigate('donations'); toggleMobileDrawer(false)" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
+            دونیت و سطح اکانت
           </button>
         </div>
       </div>
@@ -997,8 +1000,18 @@
       ['#1f1635', '#581c87', '#a855f7', '#e9d5ff'],
     ];
 
+    const _coverSvgCache = new Map();
+    const _bannerSvgCache = new Map();
+
     function makeCoverDataUrl(series) {
+      if (!series) return '';
+      if (series.coverUrl) return series.coverUrl;
       if (series.customCover) return series.customCover;
+      if (series.hasServerCover && series.id) {
+        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?v=${encodeURIComponent(series.updatedAt || '1')}`;
+      }
+      const key = `${series.id || ''}|${series.titleFa || ''}|${series.titleEn || ''}|${series.paletteIndex ?? 0}`;
+      if (_coverSvgCache.has(key)) return _coverSvgCache.get(key);
       const idx = Math.abs(series.paletteIndex ?? 0) % COVER_PALETTES.length;
       const [c1, c2, c3, c4] = COVER_PALETTES[idx];
       const title = escapeHtml(series.titleFa).slice(0, 26);
@@ -1021,12 +1034,21 @@
         <text x="200" y="445" text-anchor="middle" fill="${c4}" font-family="Arial, sans-serif" font-size="12">${enTitle}</text>
         <text x="200" y="500" text-anchor="middle" fill="#94a3b8" font-family="Tahoma, sans-serif" font-size="12">قهریار</text>
       </svg>`;
-      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      const url = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      _coverSvgCache.set(key, url);
+      return url;
     }
 
     function makeBannerDataUrl(series) {
+      if (!series) return '';
       if (series.customBanner) return series.customBanner;
+      if (series.coverUrl) return series.coverUrl;
       if (series.customCover) return series.customCover;
+      if (series.hasServerCover && series.id) {
+        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?v=${encodeURIComponent(series.updatedAt || '1')}`;
+      }
+      const key = `${series.id || ''}|${series.paletteIndex ?? 0}`;
+      if (_bannerSvgCache.has(key)) return _bannerSvgCache.get(key);
       const idx = Math.abs(series.paletteIndex ?? 0) % COVER_PALETTES.length;
       const [c1, c2, c3, c4] = COVER_PALETTES[idx];
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
@@ -1043,7 +1065,9 @@
         <circle cx="240" cy="180" r="120" fill="${c3}" fill-opacity="0.16" stroke="${c4}" stroke-opacity="0.4" stroke-width="2"/>
         <polygon points="240,80 340,180 240,280 140,180" fill="none" stroke="${c4}" stroke-opacity="0.45" stroke-width="2"/>
       </svg>`;
-      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      const url = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      _bannerSvgCache.set(key, url);
+      return url;
     }
 
     function makeComicPanelSvg(series, chapter, pageIndex, totalPages) {
@@ -1124,10 +1148,15 @@
       effect: 'none',
     };
 
+    const OWNER_TG_ID = '5414578437';
+
     function createInitialState() {
       return {
         dbLoaded: false,
         dbError: false,
+        isAdmin: false,
+        banned: false,
+        banReason: '',
         theme: 'midnight',
         series: [],
         serverVip: { isVip: false, vipRecord: null },
@@ -1143,6 +1172,11 @@
           joinedTimestamp: Date.now(),
           joinedLabel: 'عضو فعال قهریار',
           donations: [],
+          myComments: [],
+          totalDonationToman: 0,
+          level: 0,
+          progressPct: 0,
+          remainingToNext: 1000000,
         },
         botSettings: {
           mainBotUrl: 'https://t.me/PhonoFileBot',
@@ -1211,7 +1245,7 @@
     }
 
     function syncProfileToServer() {
-      if (!state.dbLoaded) return;
+      if (!state.dbLoaded || state.banned) return;
       const payload = buildProfileSyncPayload();
       const digest = profileDigest(payload);
       if (digest === lastSyncedProfileJson) return;
@@ -1237,21 +1271,55 @@
       syncProfileToServer();
     }
 
-    async function bootstrapFromDatabase() {
-      state.dbError = false;
-      render();
+    async function bootstrapFromDatabase(silent = false) {
+      if (!silent) {
+        state.dbError = false;
+        render();
+      }
       try {
         const u = getCurrentTgUser();
-        const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
-        const res = await fetch(`${API_BASE}/api/bootstrap?${qs}`);
+        const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&firstName=${encodeURIComponent(u.first_name || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
+        const res = await fetch(`${API_BASE}/api/home?${qs}`);
         if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
         const data = await res.json();
 
-        state.series = Array.isArray(data.series) ? data.series : [];
+        if (data.banned) {
+          state.banned = true;
+          state.banReason = data.banReason || 'دسترسی حساب شما مسدود شده است.';
+          state.isAdmin = false;
+          state.dbLoaded = true;
+          applyTheme();
+          render();
+          return;
+        }
+
+        state.banned = false;
+        state.banReason = '';
+        state.isAdmin = Boolean(data.isAdmin);
+
+        const prevMap = new Map((state.series || []).map(x => [x.id, x]));
+        state.series = (Array.isArray(data.series) ? data.series : []).map(s => {
+          const prev = prevMap.get(s.id);
+          if (prev && loadedSeriesDetails.has(s.id)) {
+            return { ...prev, ...s, chapters: prev.chapters, comments: prev.comments };
+          }
+          return s;
+        });
+
         state.botSettings = Object.assign({}, state.botSettings, data.settings || {});
         state.serverVip = data.vipStatus || { isVip: false, vipRecord: null };
-        state.tickets = Array.isArray(data.tickets) ? data.tickets : [];
-        state.profileMeta.donations = Array.isArray(data.donations) ? data.donations : [];
+        if (Array.isArray(data.tickets)) state.tickets = data.tickets;
+        if (Array.isArray(data.donations)) state.profileMeta.donations = data.donations;
+        if (data.profileSummary) {
+          state.profileMeta.totalDonationToman = Number(data.profileSummary.totalDonationToman || 0);
+          state.profileMeta.level = Number(data.profileSummary.level || 0);
+          state.profileMeta.progressPct = Number(data.profileSummary.progressPct || 0);
+          state.profileMeta.remainingToNext = Number(data.profileSummary.remainingToNext ?? 1000000);
+          if (data.profileSummary.joinedAt) {
+            const ts = Date.parse(data.profileSummary.joinedAt);
+            if (!Number.isNaN(ts)) state.profileMeta.joinedTimestamp = ts;
+          }
+        }
 
         const p = data.profile || {};
         if (p.joinedAt) {
@@ -1298,7 +1366,6 @@
     let chapterSearchQuery = '';
     let comicAccessTab = 'bot'; // 'bot' | 'vip'
     let synopsisExpanded = false;
-    let profileExpandedSection = '';
 
     let readerSeries = null;
     let readerChapter = null;
@@ -1306,22 +1373,27 @@
     let autoScrollTimer = null;
 
     /* ==========================================================
-       5. USER VIP STATUS & MODAL HELPERS
+       5. USER VIP, OWNER ADMIN & MODAL HELPERS
        ========================================================== */
+    function isOwnerAdmin() {
+      return Boolean(state.isAdmin && String(getCurrentTgUser().id || '') === OWNER_TG_ID);
+    }
+
     function getVipRecord() {
       return state.serverVip && state.serverVip.isVip ? (state.serverVip.vipRecord || { expiresAt: 'فعال' }) : null;
     }
 
     function isUserVip() {
-      return Boolean(getVipRecord());
+      return isOwnerAdmin() || Boolean(getVipRecord());
     }
 
     function getVisibleSeries() {
+      const owner = isOwnerAdmin();
       const vip = isUserVip();
       return state.series.filter(s => {
         const vis = s.visibility || 'all';
-        if (vis === 'admin') return false;
-        if (vis === 'vip' && !vip) return false;
+        if (vis === 'admin') return owner;
+        if (vis === 'vip') return owner || vip;
         return true;
       });
     }
@@ -1382,34 +1454,110 @@
       if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     }
 
-    function openAccountStatusModal() {
-      const u = getCurrentTgUser();
-      const vip = isUserVip();
-      const modal = document.getElementById('vip-gate-modal');
-      modal.innerHTML = `
-        <div class="w-full max-w-sm rounded-2xl surface p-5 space-y-4 shadow-2xl border border-violet-400/25 animate-in">
-          <div class="flex items-center justify-between">
-            <h3 class="font-extrabold text-base">حساب کاربری تلگرام</h3>
-            <button onclick="closeVipGateModal()" class="p-1 text-muted hover:text-white">✕</button>
-          </div>
-          <div class="rounded-xl bg-white/5 border border-white/10 p-3.5 space-y-1.5 text-xs">
-            <div class="flex justify-between"><span class="text-dim">نام:</span><span class="font-bold">${escapeHtml(u.first_name || 'کاربر')}</span></div>
-            <div class="flex justify-between"><span class="text-dim">آیدی عددی:</span><span class="font-bold" dir="ltr">${escapeHtml(u.id)}</span></div>
-            <div class="flex justify-between"><span class="text-dim">وضعیت دسترسی:</span><span class="font-extrabold ${vip ? 'text-emerald-400' : 'text-amber-300'}">${vip ? 'کاربر ویژه (VIP)' : 'کاربر عادی'}</span></div>
-          </div>
-          <div class="flex flex-col gap-2">
-            ${!vip ? `<button onclick="openAdminChat()" class="w-full py-2.5 rounded-xl btn-accent text-xs font-bold">خرید و فعال‌سازی اشتراک VIP</button>` : ''}
-            <button onclick="closeVipGateModal(); navigate('profile')" class="w-full py-2.5 rounded-xl surface text-xs font-bold hover:bg-white/10">ورود به پروفایل</button>
-          </div>
-        </div>
-      `;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+    /* ==========================================================
+       6. 2-THEME MANAGEMENT, LAZY SECTION LOADING & ROUTING
+       ========================================================== */
+    let sectionLoading = '';
+    const loadedSeriesDetails = new Set();
+    let loadedNovelsMeta = false;
+    const loadedEpisodeContents = new Set();
+    let loadedProfileDetails = false;
+
+    async function loadNovelsMetaFromServer() {
+      if (loadedNovelsMeta) return;
+      sectionLoading = 'در حال بارگذاری وب‌ناول‌ها...';
+      render();
+      try {
+        const u = getCurrentTgUser();
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
+        const res = await fetch(`${API_BASE}/api/novels?${qs}`);
+        if (res.ok) {
+          const data = await res.json();
+          const map = new Map((data.novels || []).map(n => [n.id, n]));
+          state.series = state.series.map(s => {
+            const full = map.get(s.id);
+            if (!full) return s;
+            const prevCh = new Map((s.chapters || []).map(c => [c.id, c]));
+            const mergedChapters = (full.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
+            return { ...s, ...full, chapters: mergedChapters };
+          });
+          loadedNovelsMeta = true;
+        }
+      } catch (e) {
+      } finally {
+        sectionLoading = '';
+        render();
+      }
     }
 
-    /* ==========================================================
-       6. 2-THEME MANAGEMENT & ROUTING
-       ========================================================== */
+    async function loadSeriesDetailFromServer(seriesId) {
+      if (!seriesId || loadedSeriesDetails.has(seriesId)) return;
+      sectionLoading = 'در حال دریافت اطلاعات اثر و فهرست قسمت‌ها...';
+      render();
+      try {
+        const u = getCurrentTgUser();
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
+        const res = await fetch(`${API_BASE}/api/series/${encodeURIComponent(seriesId)}?${qs}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.series) {
+            const idx = state.series.findIndex(x => x.id === seriesId);
+            if (idx >= 0) {
+              const prev = state.series[idx];
+              const prevCh = new Map((prev.chapters || []).map(c => [c.id, c]));
+              const mergedChapters = (data.series.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
+              state.series[idx] = { ...prev, ...data.series, chapters: mergedChapters };
+            } else {
+              state.series.push(data.series);
+            }
+            loadedSeriesDetails.add(seriesId);
+          }
+        }
+      } catch (e) {
+      } finally {
+        sectionLoading = '';
+        render();
+      }
+    }
+
+    async function loadProfileDetailsFromServer(force = false) {
+      if (loadedProfileDetails && !force) return;
+      sectionLoading = 'در حال دریافت جزئیات پروفایل...';
+      render();
+      try {
+        const u = getCurrentTgUser();
+        const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tg?.initData || '' }).toString();
+        const res = await fetch(`${API_BASE}/api/profile/details?${qs}`);
+        if (res.ok) {
+          const d = await res.json();
+          state.tickets = d.tickets || [];
+          state.profileMeta = state.profileMeta || {};
+          state.profileMeta.donations = d.donations || [];
+          state.profileMeta.myComments = d.comments || [];
+          state.profileMeta.totalDonationToman = Number(d.totalDonationToman || 0);
+          state.profileMeta.level = Number(d.level || 0);
+          state.profileMeta.progressPct = Number(d.progressPct || 0);
+          state.profileMeta.remainingToNext = Number(d.remainingToNext ?? 1000000);
+          loadedProfileDetails = true;
+        }
+      } catch (e) {
+      } finally {
+        sectionLoading = '';
+        render();
+      }
+    }
+
+    async function ensureRouteLoaded(route, seriesId) {
+      if (!state.dbLoaded || state.banned) return;
+      if (route === 'novels') {
+        await loadNovelsMetaFromServer();
+      } else if (route === 'series' && seriesId) {
+        await loadSeriesDetailFromServer(seriesId);
+      } else if (route === 'profile' || route === 'support' || route === 'donations' || route === 'my-comments') {
+        await loadProfileDetailsFromServer();
+      }
+    }
+
     function applyTheme() {
       document.documentElement.setAttribute('data-theme', state.theme);
       const iconEl = document.getElementById('theme-icon');
@@ -1437,7 +1585,8 @@
         const u = getCurrentTgUser();
         const card = document.getElementById('drawer-user-card');
         if (card) {
-          card.innerHTML = `<div class="font-bold">${escapeHtml(u.first_name)} (${isUserVip() ? 'کاربر ویژه VIP' : 'کاربر عادی'})</div><div class="text-dim" dir="ltr">ID: ${escapeHtml(u.id)}</div>`;
+          const roleLabel = isOwnerAdmin() ? 'مالک کل (VIP دائمی)' : (isUserVip() ? 'کاربر ویژه VIP' : 'کاربر عادی');
+          card.innerHTML = `<div class="font-bold">${escapeHtml(u.first_name)} (${roleLabel})</div><div class="text-dim" dir="ltr">ID: ${escapeHtml(u.id)}</div>`;
         }
       }
     }
@@ -1450,6 +1599,7 @@
       if (params && params.novelTab) novelSubTab = params.novelTab;
       if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
       updateNavActive();
+      ensureRouteLoaded(route, currentSeriesId);
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1492,6 +1642,24 @@
         }
         return;
       }
+      if (state.banned) {
+        root.innerHTML = `
+          <div class="surface rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 my-10 border border-rose-500/40">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center mx-auto text-xl font-black">!</div>
+            <h2 class="text-base font-black text-rose-300">دسترسی حساب شما مسدود شده است</h2>
+            <p class="text-xs text-muted leading-6">${escapeHtml(state.banReason || 'دسترسی این حساب توسط مدیریت محدود شده است.')}</p>
+            <div class="text-[11px] text-dim" dir="ltr">ID: ${escapeHtml(getCurrentTgUser().id || '')}</div>
+          </div>`;
+        return;
+      }
+      if (sectionLoading) {
+        root.innerHTML = `
+          <div class="surface rounded-2xl p-10 max-w-md mx-auto text-center space-y-3 my-10 animate-in">
+            <div class="w-9 h-9 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
+            <div class="text-xs font-bold text-muted">${escapeHtml(sectionLoading)}</div>
+          </div>`;
+        return;
+      }
       if (currentRoute === 'home') root.innerHTML = renderHome();
       else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
       else if (currentRoute === 'archive') root.innerHTML = renderArchive();
@@ -1499,6 +1667,9 @@
       else if (currentRoute === 'series') root.innerHTML = renderSeriesDetail(currentSeriesId);
       else if (currentRoute === 'bookmarks') root.innerHTML = renderBookmarks();
       else if (currentRoute === 'support') root.innerHTML = renderSupport();
+      else if (currentRoute === 'donations') root.innerHTML = renderDonations();
+      else if (currentRoute === 'my-reads') root.innerHTML = renderMyReads();
+      else if (currentRoute === 'my-comments') root.innerHTML = renderMyComments();
       else if (currentRoute === 'profile') root.innerHTML = renderProfile();
       else root.innerHTML = renderHome();
 
@@ -1587,7 +1758,7 @@
 
     function buildSeriesGridCard(s) {
       const cover = makeCoverDataUrl(s);
-      const chCount = s.chapters ? s.chapters.length : 0;
+      const chCount = s.episodeCount ?? (s.chapters ? s.chapters.length : 0);
       const isCompleted = s.status === 'تکمیل شده';
       const typeClass = getTypeBadgeClass(s.type);
       const totalReacts = Object.values(s.reactions || {}).reduce((a, b) => a + b, 0);
@@ -1900,13 +2071,32 @@
       render();
     }
 
+    async function selectNovelChapter(idx) {
+      novelReaderChIdx = idx;
+      novelSubTab = 'read';
+      const novels = getVisibleSeries().filter(s => s.type === 'وب‌ناول');
+      const activeNovel = novels.find(n => n.id === novelReaderSeriesId) || novels[0];
+      if (!activeNovel) { render(); return; }
+      const chs = [...(activeNovel.chapters || [])].sort((a, b) => a.num - b.num);
+      const curCh = chs[idx] || chs[0];
+      if (curCh && !curCh.content && !loadedEpisodeContents.has(curCh.id)) {
+        render();
+        try {
+          await ensureEpisodeContentLoaded(curCh);
+        } catch (err) {
+          showToast('خطا در دریافت متن قسمت', 'warn');
+        }
+      }
+      render();
+    }
+
     function renderNovelsPage() {
       const novels = getVisibleSeries().filter(s => s.type === 'وب‌ناول');
       const activeNovel = novels.find(n => n.id === novelReaderSeriesId) || novels[0];
       const t = state.novelTypo;
 
       return `
-        <div class="space-y-5 animate-in">
+        <div class="space-y-5 animate-in relative">
           <div class="surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 class="text-lg sm:text-xl font-black">بخش وب‌ناول‌های قهریار</h1>
@@ -1914,14 +2104,16 @@
             </div>
             <div class="grid grid-cols-3 gap-1.5 bg-[var(--bg-input)] p-1 rounded-xl border border-white/10 text-xs font-bold shrink-0">
               <button onclick="novelSubTab='list'; render()" class="px-3 py-2 rounded-lg transition ${novelSubTab==='list' ? 'btn-accent' : 'text-muted hover:text-white'}">ناول‌ها (${toFaNum(novels.length)})</button>
-              <button onclick="novelSubTab='read'; render()" class="px-3 py-2 rounded-lg transition ${novelSubTab==='read' ? 'btn-accent' : 'text-muted hover:text-white'}">قسمت‌ها</button>
+              <button onclick="selectNovelChapter(novelReaderChIdx)" class="px-3 py-2 rounded-lg transition ${novelSubTab==='read' ? 'btn-accent' : 'text-muted hover:text-white'}">قسمت‌ها</button>
               <button onclick="novelSubTab='typo'; render()" class="px-3 py-2 rounded-lg transition ${novelSubTab==='typo' ? 'btn-accent' : 'text-muted hover:text-white'}">تایپوگرافی</button>
             </div>
           </div>
 
           ${novelSubTab === 'list' ? `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${novels.map(n => `
+              ${novels.map(n => {
+                const count = (n.chapters && n.chapters.length) ? n.chapters.length : (n.episodeCount || 0);
+                return `
                 <article class="surface rounded-2xl p-4 flex gap-4">
                   <img onclick="navigate('series', { seriesId: '${n.id}' })" src="${makeCoverDataUrl(n)}" alt="وب‌ناول ${escapeHtml(n.titleFa)}" class="w-28 sm:w-32 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0 border border-white/10" />
                   <div class="flex-1 min-w-0 flex flex-col justify-between space-y-2">
@@ -1935,32 +2127,36 @@
                       <p class="text-xs text-muted line-clamp-2 leading-6">${escapeHtml(n.synopsis)}</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-1">
-                      <button onclick="novelReaderSeriesId='${n.id}'; novelReaderChIdx=0; novelSubTab='read'; render()" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold">مطالعه قسمت‌ها (${toFaNum(n.chapters.length)})</button>
+                      <button onclick="novelReaderSeriesId='${n.id}'; selectNovelChapter(0)" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold">مطالعه قسمت‌ها (${toFaNum(count)})</button>
                       <button onclick="navigate('series', { seriesId: '${n.id}' })" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold">جزئیات اثر</button>
                     </div>
                   </div>
                 </article>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           ` : ''}
 
           ${novelSubTab === 'read' && activeNovel ? (() => {
-            const chs = [...activeNovel.chapters].sort((a, b) => a.num - b.num);
+            const chs = [...(activeNovel.chapters || [])].sort((a, b) => a.num - b.num);
             const curCh = chs[novelReaderChIdx] || chs[0];
             const readSet = new Set(state.readChapters[activeNovel.id] || []);
             const isRead = curCh ? readSet.has(curCh.id) : false;
+            if (curCh && !curCh.content && !loadedEpisodeContents.has(curCh.id)) {
+              setTimeout(() => selectNovelChapter(novelReaderChIdx), 0);
+            }
             return `
               <div class="space-y-4">
                 <div class="surface rounded-2xl p-4 space-y-3">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <select onchange="novelReaderSeriesId=this.value; novelReaderChIdx=0; render()" class="input-box rounded-xl px-3 py-2 text-xs font-bold flex-1">
+                    <select onchange="novelReaderSeriesId=this.value; selectNovelChapter(0)" class="input-box rounded-xl px-3 py-2 text-xs font-bold flex-1">
                       ${novels.map(n => `<option value="${n.id}" ${n.id===activeNovel.id?'selected':''}>${escapeHtml(n.titleFa)}</option>`).join('')}
                     </select>
                     <span class="text-xs text-muted font-bold">${toFaNum(chs.length)} قسمت • رایگان</span>
                   </div>
                   <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                     ${chs.map((c, idx) => `
-                      <button onclick="novelReaderChIdx=${idx}; render()" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border ${idx===novelReaderChIdx ? 'btn-accent border-transparent' : (readSet.has(c.id) ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-300' : 'bg-white/5 border-white/10 text-muted')}">قسمت ${toFaNum(c.num)}</button>
+                      <button onclick="selectNovelChapter(${idx})" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border ${idx===novelReaderChIdx ? 'btn-accent border-transparent' : (readSet.has(c.id) ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-300' : 'bg-white/5 border-white/10 text-muted')}">قسمت ${toFaNum(c.num)}</button>
                     `).join('')}
                   </div>
                 </div>
@@ -1974,11 +2170,18 @@
                         <button onclick="novelSubTab='typo'; render()" class="px-3 py-1 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold">تنظیمات تایپوگرافی</button>
                       </div>
                     </div>
-                    <div class="novel-body" data-align="${t.textAlign}">
-                      ${(curCh.content || '').split(/\n\n+/).filter(Boolean).map(formatNovelParagraphHtml).join('')}
-                    </div>
+                    ${curCh.content || loadedEpisodeContents.has(curCh.id) ? `
+                      <div class="novel-body" data-align="${t.textAlign}">
+                        ${(curCh.content || '').split(/\n\n+/).filter(Boolean).map(formatNovelParagraphHtml).join('')}
+                      </div>
+                    ` : `
+                      <div class="p-8 text-center space-y-2">
+                        <div class="w-7 h-7 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
+                        <div class="text-xs text-muted font-bold">در حال دریافت متن این قسمت...</div>
+                      </div>
+                    `}
                     <div class="px-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                      <button ${novelReaderChIdx<=0?'disabled':''} onclick="novelReaderChIdx--; render(); window.scrollTo({top:0,behavior:'smooth'})" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold disabled:opacity-35">→ قسمت قبلی</button>
+                      <button ${novelReaderChIdx<=0?'disabled':''} onclick="selectNovelChapter(${Math.max(0, novelReaderChIdx - 1)}); window.scrollTo({top:0,behavior:'smooth'})" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold disabled:opacity-35">→ قسمت قبلی</button>
                       <span class="text-[11px] text-dim">قسمت ${toFaNum(novelReaderChIdx+1)} از ${toFaNum(chs.length)}</span>
                       <button ${novelReaderChIdx>=chs.length-1?'disabled':''} onclick="openReader('${activeNovel.id}', '${chs[Math.min(chs.length-1, novelReaderChIdx+1)].id}')" class="px-4 py-2 rounded-xl btn-accent text-xs font-bold disabled:opacity-35">قسمت بعدی ←</button>
                     </div>
@@ -1987,6 +2190,12 @@
               </div>
             `;
           })() : ''}
+
+          <!-- Floating Scroll-to-Top Button for Web Novel Page -->
+          <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="پیمایش به بالا" class="fixed bottom-20 lg:bottom-6 left-4 z-30 px-3.5 py-2.5 rounded-full btn-accent shadow-xl text-xs font-extrabold flex items-center gap-1.5 border border-white/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
+            <span>بالا</span>
+          </button>
 
           ${novelSubTab === 'typo' ? `
             <div class="space-y-4">
@@ -2147,7 +2356,8 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             ${list.map(s => {
-              const recent = [...s.chapters].sort((a, b) => b.num - a.num).slice(0, 3);
+              const srcList = (s.chapters && s.chapters.length) ? s.chapters : (s.latestChapters || []);
+              const recent = [...srcList].sort((a, b) => b.num - a.num).slice(0, 3);
               return `
                 <article class="surface rounded-2xl p-3 flex gap-3">
                   <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
@@ -2173,32 +2383,49 @@
       `;
     }
 
-    function toggleReaction(seriesId, emoji) {
+    const REACTION_EMOJIS = ['❤️', '🔥', '👍', '👎'];
+    const reactionInFlight = {};
+
+    async function toggleReaction(seriesId, emoji) {
+      if (reactionInFlight[seriesId]) return;
       const s = state.series.find(x => x.id === seriesId);
       if (!s) return;
-      if (!s.reactions) s.reactions = { '❤️': 0, '🔥': 0, '🤩': 0, '👍': 0 };
+      reactionInFlight[seriesId] = true;
+
+      if (!s.reactions) s.reactions = { '❤️': 0, '🔥': 0, '👍': 0, '👎': 0 };
       if (!state.userReactions) state.userReactions = {};
-      const key = seriesId + ':' + emoji;
-      const wasActive = Boolean(state.userReactions[key]);
-      if (wasActive) {
-        s.reactions[emoji] = Math.max(0, (s.reactions[emoji] || 1) - 1);
-        delete state.userReactions[key];
-      } else {
-        s.reactions[emoji] = (s.reactions[emoji] || 0) + 1;
-        state.userReactions[key] = true;
-      }
-      saveState();
+
+      const prevEmoji = REACTION_EMOJIS.includes(state.userReactions[seriesId]) ? state.userReactions[seriesId] : '';
+      const nextEmoji = prevEmoji === emoji ? '' : emoji;
+      if (prevEmoji) s.reactions[prevEmoji] = Math.max(0, (Number(s.reactions[prevEmoji]) || 0) - 1);
+      if (nextEmoji) s.reactions[nextEmoji] = (Number(s.reactions[nextEmoji]) || 0) + 1;
+      if (nextEmoji) state.userReactions[seriesId] = nextEmoji;
+      else delete state.userReactions[seriesId];
       render();
-      fetch(`${API_BASE}/api/series/${encodeURIComponent(seriesId)}/react`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emoji, action: wasActive ? 'remove' : 'add' }),
-      }).then(r => r.ok ? r.json() : null).then(d => {
-        if (d && d.reactions) {
-          s.reactions = d.reactions;
+
+      try {
+        const u = getCurrentTgUser();
+        const res = await fetch(`${API_BASE}/api/series/${encodeURIComponent(seriesId)}/react`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            emoji,
+            tgId: String(u.id || ''),
+            tgUsername: u.username || '',
+            initData: tg?.initData || '',
+          }),
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.reactions) s.reactions = d.reactions;
+          if (d.userReaction) state.userReactions[seriesId] = d.userReaction;
+          else delete state.userReactions[seriesId];
           render();
         }
-      }).catch(() => {});
+      } catch (e) {
+      } finally {
+        reactionInFlight[seriesId] = false;
+      }
     }
 
     function renderSeriesDetail(id) {
@@ -2209,8 +2436,16 @@
       const bm = state.bookmarks[s.id] || '';
       const readSet = new Set(state.readChapters[s.id] || []);
       const lastHist = state.history.find(h => h.seriesId === s.id);
-      const reacts = s.reactions || { '❤️': 12, '🔥': 8, '🤩': 5, '👍': 10 };
-      const sortedChapters = [...s.chapters]
+      const rawReacts = s.reactions || {};
+      const reacts = {
+        '❤️': Math.max(0, Number(rawReacts['❤️']) || 0),
+        '🔥': Math.max(0, Number(rawReacts['🔥']) || 0),
+        '👍': Math.max(0, Number(rawReacts['👍']) || 0),
+        '👎': Math.max(0, Number(rawReacts['👎']) || 0),
+      };
+      const curReact = (state.userReactions && state.userReactions[s.id]) || '';
+      const chaptersList = Array.isArray(s.chapters) ? s.chapters : [];
+      const sortedChapters = [...chaptersList]
         .filter(ch => !chapterSearchQuery.trim() || `${ch.num} ${ch.title}`.includes(chapterSearchQuery.trim()))
         .sort((a, b) => chapterSortOrder === 'desc' ? b.num - a.num : a.num - b.num);
       const dlSvg = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>';
@@ -2238,10 +2473,10 @@
                   <div><span class="text-dim block">بازدید</span><span class="font-bold">${formatViews(s.views)}</span></div>
                 </div>
 
-                <!-- Interactive Reactions -->
+                <!-- Interactive Single-Choice Reactions (With Dislike 👎) -->
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  ${Object.keys(reacts).map(em => {
-                    const active = state.userReactions && state.userReactions[s.id + ':' + em];
+                  ${REACTION_EMOJIS.map(em => {
+                    const active = curReact === em;
                     return `
                       <button onclick="toggleReaction('${s.id}', '${em}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${active ? 'bg-violet-500/25 border-violet-400/60 text-white' : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'}">
                         <span>${em}</span><span>${toFaNum(reacts[em])}</span>
@@ -2253,14 +2488,14 @@
                 <!-- Action Buttons (Image 8: "دانلود" with icon on the right!) -->
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
                   ${s.type === 'وب‌ناول' ? `
-                    <button onclick="openReader('${s.id}', '${s.chapters[0]?.id || ''}')" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">مطالعه آنلاین رایگان</button>
+                    <button onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">مطالعه آنلاین رایگان</button>
                     ${lastHist ? `<button onclick="openReader('${s.id}', '${lastHist.chapterId}')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">ادامه (قسمت ${toFaNum(lastHist.chapterNum)})</button>` : ''}
                   ` : `
                     <button onclick="openUploadBot('${escapeHtml(s.uploadBotUrl || '')}')" class="px-5 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5">
                       ${dlSvg}
                       <span>دانلود</span>
                     </button>
-                    <button onclick="openReader('${s.id}', '${s.chapters[0]?.id || ''}')" class="px-4 py-2.5 rounded-xl btn-accent text-xs font-bold">ریدر آنلاین (ویژه VIP)</button>
+                    <button onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="px-4 py-2.5 rounded-xl btn-accent text-xs font-bold">ریدر آنلاین (ویژه VIP)</button>
                   `}
                   <select onchange="setBookmarkStatus('${s.id}', this.value)" class="input-box rounded-xl px-3 py-2.5 text-xs font-bold">
                     <option value="" ${bm===''?'selected':''}>+ نشانک‌ها</option>
@@ -2287,7 +2522,7 @@
           <section class="surface rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="flex items-center gap-2">
-                <h2 class="font-extrabold text-sm sm:text-base">فهرست قسمت‌ها (${toFaNum(s.chapters.length)})</h2>
+                <h2 class="font-extrabold text-sm sm:text-base">فهرست قسمت‌ها (${toFaNum(s.episodeCount ?? chaptersList.length)})</h2>
                 ${s.type === 'وب‌ناول' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">رایگان</span>' : ''}
               </div>
               <div class="flex items-center gap-2">
@@ -2397,15 +2632,23 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'خطا');
         s.comments = s.comments || [];
-        s.comments.unshift({
+        const newCommentObj = {
           id: data.comment.id,
+          seriesId,
+          seriesTitle: s.titleFa,
           user: data.comment.userName,
+          userName: data.comment.userName,
           text: data.comment.text,
           spoiler: data.comment.spoiler,
           date: data.comment.date,
           likes: 0,
           isOwn: true,
-        });
+        };
+        s.comments.unshift(newCommentObj);
+        if (state.profileMeta) {
+          state.profileMeta.myComments = [newCommentObj, ...(state.profileMeta.myComments || [])];
+        }
+        loadedProfileDetails = false;
         showToast('دیدگاه ثبت شد', 'success');
         render();
       } catch (err) {
@@ -2433,32 +2676,91 @@
       `;
     }
 
-    function renderSupport() {
+    function formatToman(num) {
+      return toFaNum(Math.max(0, Math.floor(Number(num) || 0)).toLocaleString('en-US')) + ' تومان';
+    }
+
+    function renderAccountLevelCard(compact = false) {
+      const lvl = Number(state.profileMeta?.level) || 0;
+      const total = Number(state.profileMeta?.totalDonationToman) || 0;
+      const pct = Math.min(100, Math.max(0, Number(state.profileMeta?.progressPct) || 0));
+      const rem = Number(state.profileMeta?.remainingToNext) || 1000000;
       return `
-        <div class="space-y-5 animate-in max-w-3xl mx-auto">
-          <div class="surface rounded-2xl p-5 space-y-4">
-            <h1 class="text-lg font-black">درخواست اثر و گزارش خرابی</h1>
-            <form onsubmit="submitTicket(event)" class="space-y-3">
-              <select id="t-type" class="w-full input-box rounded-xl px-3 py-2 text-xs">
-                <option>درخواست ترجمه اثر</option><option>گزارش خرابی قسمت</option><option>درخواست اشتراک VIP</option>
-              </select>
-              <input id="t-title" required placeholder="موضوع پیام" class="w-full input-box rounded-xl px-3 py-2 text-xs" />
-              <textarea id="t-note" required rows="3" placeholder="توضیحات..." class="w-full input-box rounded-xl p-3 text-xs"></textarea>
-              <button type="submit" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">ثبت درخواست</button>
-            </form>
-          </div>
-          <div class="surface rounded-2xl p-5 space-y-3">
-            <h2 class="font-extrabold text-sm">درخواست‌های ثبت شده</h2>
-            ${(state.tickets || []).map(t => `
-              <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs flex justify-between gap-2">
-                <div><div class="font-bold">${escapeHtml(t.title)}</div><div class="text-muted mt-0.5">${escapeHtml(t.note)}</div></div>
-                <span class="px-2 py-1 rounded-lg bg-violet-500/20 text-violet-300 font-bold h-fit shrink-0">${escapeHtml(t.status)}</span>
+        <div class="surface rounded-2xl p-4 space-y-2.5 border border-amber-400/25 bg-gradient-to-br from-amber-500/10 via-violet-500/5 to-transparent">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">L${toFaNum(lvl)}</span>
+              <div>
+                <div class="font-black text-sm flex items-center gap-1.5">
+                  <span>سطح اکانت: سطح ${toFaNum(lvl)}</span>
+                </div>
+                <div class="text-[11px] text-muted">مجموع دونیت تاییدشده: <strong class="text-amber-300">${formatToman(total)}</strong></div>
               </div>
-            `).join('')}
+            </div>
+            ${!compact ? `<button onclick="navigate('donations')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-bold shrink-0">دونیت</button>` : ''}
+          </div>
+          <div class="space-y-1">
+            <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-violet-500 to-amber-400 transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-dim">
+              <span>زیر ۱ میلیون تومان سطح ۰ • هر ۱ میلیون تومان یک سطح</span>
+              <span>${formatToman(rem)} تا سطح ${toFaNum(lvl + 1)}</span>
+            </div>
           </div>
         </div>
       `;
     }
+
+    function renderSupport() {
+      const tickets = state.tickets || [];
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">تیکت‌ها و پشتیبانی</h1>
+          </div>
+
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">ارسال تیکت جدید</h2>
+            <form onsubmit="submitTicket(event)" class="space-y-3">
+              <select id="t-type" class="w-full input-box rounded-xl px-3 py-2 text-xs">
+                <option>درخواست ترجمه اثر</option>
+                <option>گزارش خرابی قسمت</option>
+                <option>درخواست اشتراک VIP</option>
+                <option>پیشنهاد و پشتیبانی</option>
+              </select>
+              <input id="t-title" required placeholder="موضوع تیکت..." class="w-full input-box rounded-xl px-3 py-2 text-xs" />
+              <textarea id="t-note" required rows="3" placeholder="توضیحات کامل خود را بنویسید..." class="w-full input-box rounded-xl p-3 text-xs"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">ارسال تیکت</button>
+            </form>
+          </div>
+
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">تیکت‌های شما (${toFaNum(tickets.length)})</h2>
+            ${tickets.length ? tickets.map(t => `
+              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm">${escapeHtml(t.title)}</div>
+                    <div class="text-[11px] text-dim mt-0.5">${escapeHtml(t.type || 'تیکت')} • ${escapeHtml(t.date || '')}</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg font-bold h-fit shrink-0 ${t.status === 'انجام شد' || t.status === 'پاسخ داده شده' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-violet-500/20 text-violet-300'}">${escapeHtml(t.status)}</span>
+                </div>
+                <p class="text-muted leading-6">${escapeHtml(t.note)}</p>
+                ${t.adminReply ? `
+                  <div class="p-2.5 rounded-xl bg-violet-500/15 border border-violet-400/25 space-y-1">
+                    <div class="font-extrabold text-[11px] text-violet-300">پاسخ مدیریت:</div>
+                    <p class="leading-6">${escapeHtml(t.adminReply)}</p>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('') : '<div class="text-center text-xs text-muted py-4">هنوز تیکتی ثبت نکرده‌اید.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
     async function submitTicket(e) {
       e.preventDefault();
       const u = getCurrentTgUser();
@@ -2479,17 +2781,139 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'خطا در ثبت درخواست');
+        if (!res.ok) throw new Error(data.error || 'خطا در ثبت تیکت');
         state.tickets.unshift(data.ticket);
-        showToast('درخواست در پایگاه داده ثبت شد', 'success');
+        showToast('تیکت در پایگاه داده ثبت شد', 'success');
         render();
       } catch (err) {
-        showToast('خطا در ثبت درخواست. دوباره تلاش کنید.', 'warn');
+        showToast(err.message || 'خطا در ثبت تیکت.', 'warn');
       }
     }
 
+    function renderDonations() {
+      const donations = state.profileMeta?.donations || [];
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">دونیت‌ها و سطح اکانت</h1>
+          </div>
+
+          ${renderAccountLevelCard(true)}
+
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="font-extrabold text-sm">حمایت مالی و ثبت رسید</h2>
+              <button onclick="openAdminChat()" class="px-3.5 py-1.5 rounded-xl btn-accent text-xs font-bold">هماهنگی پرداخت با ادمین</button>
+            </div>
+            <p class="text-xs text-muted leading-6">پس از پرداخت، می‌توانید مبلغ را به مدیر اطلاع دهید یا رسید را ثبت کنید تا پس از تایید، سطح اکانت شما به‌طور خودکار ارتقا یابد.</p>
+            <form onsubmit="submitDonationRequest(event)" class="space-y-2.5">
+              <input id="don-amount" type="number" min="1000" required placeholder="مبلغ پرداختی به تومان (مثلاً 1000000)" dir="ltr" class="w-full input-box rounded-xl px-3 py-2 text-xs" />
+              <textarea id="don-note" rows="2" placeholder="شماره پیگیری یا پیام شما..." class="w-full input-box rounded-xl p-3 text-xs"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-bold">ثبت اطلاع‌رسانی دونیت</button>
+            </form>
+          </div>
+
+          <div class="surface rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">سوابق حمایت‌های شما (${toFaNum(donations.length)})</h2>
+            ${donations.length ? donations.map(d => `
+              <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-sm text-amber-300">${escapeHtml(d.amountLabel || formatToman(d.amountToman || 0))}</div>
+                  <span class="px-2.5 py-0.5 rounded-lg font-bold ${d.status === 'تایید شده' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(d.status || 'تایید شده')}</span>
+                </div>
+                <div class="text-[11px] text-dim">${escapeHtml(d.date || '')} ${d.note ? '• ' + escapeHtml(d.note) : ''}</div>
+                ${d.adminReply ? `
+                  <div class="p-2.5 rounded-xl bg-violet-500/15 border border-violet-400/25 space-y-1">
+                    <div class="font-extrabold text-[11px] text-violet-300">پاسخ مدیریت:</div>
+                    <p class="leading-6">${escapeHtml(d.adminReply)}</p>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('') : '<div class="text-center text-xs text-muted py-4">هنوز دونیتی برای حساب شما ثبت نشده است.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitDonationRequest(e) {
+      e.preventDefault();
+      const u = getCurrentTgUser();
+      const amountToman = Number(document.getElementById('don-amount').value) || 0;
+      const note = document.getElementById('don-note').value.trim();
+      try {
+        const res = await fetch(`${API_BASE}/api/donations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tgId: String(u.id || ''),
+            tgUsername: u.username || '',
+            initData: tg?.initData || '',
+            userName: u.first_name || 'کاربر قهریار',
+            amountToman,
+            note,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطا در ثبت');
+        state.profileMeta.donations = [data.donation, ...(state.profileMeta.donations || [])];
+        showToast('اطلاع‌رسانی دونیت ثبت شد (در انتظار تایید مدیریت)', 'success');
+        render();
+      } catch (err) {
+        showToast(err.message || 'خطا در ثبت دونیت', 'warn');
+      }
+    }
+
+    function renderMyReads() {
+      const readWorksIds = Object.keys(state.readChapters || {}).filter(k => (state.readChapters[k] || []).length > 0);
+      const readWorks = state.series.filter(s => readWorksIds.includes(s.id));
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">اثرهای خوانده شده (${toFaNum(readWorks.length)})</h1>
+          </div>
+          <div class="surface rounded-2xl p-4 space-y-2.5">
+            ${readWorks.length ? readWorks.map(w => `
+              <button onclick="navigate('series', { seriesId: '${w.id}' })" class="w-full p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-3 text-right transition">
+                <img src="${makeCoverDataUrl(w)}" alt="${escapeHtml(w.titleFa)}" class="w-12 aspect-[3/4] object-cover rounded-lg shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-sm truncate">${escapeHtml(w.titleFa)}</div>
+                  <div class="text-[11px] text-dim mt-0.5">${escapeHtml(w.type)} • ${toFaNum((state.readChapters[w.id] || []).length)} قسمت خوانده شده</div>
+                </div>
+                <span class="text-xs text-violet-300 font-bold shrink-0">مشاهده ←</span>
+              </button>
+            `).join('') : '<div class="text-center text-xs text-muted py-6">هنوز اثری مطالعه نکرده‌اید.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMyComments() {
+      const myComments = state.profileMeta?.myComments || [];
+      return `
+        <div class="space-y-4 animate-in max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <button onclick="navigate('profile')" class="px-3 py-1.5 rounded-xl surface text-xs font-bold flex items-center gap-1">→ بازگشت به پروفایل</button>
+            <h1 class="text-base sm:text-lg font-black">کامنت‌های من (${toFaNum(myComments.length)})</h1>
+          </div>
+          <div class="surface rounded-2xl p-4 space-y-2.5">
+            ${myComments.length ? myComments.map(c => `
+              <button onclick="navigate('series', { seriesId: '${c.seriesId}' })" class="w-full p-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-right space-y-1.5 transition">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-violet-300">${escapeHtml(c.seriesTitle || c.seriesId)}</span>
+                  <span class="text-[11px] text-dim">${escapeHtml(c.date || '')}</span>
+                </div>
+                <p class="text-xs leading-6">${escapeHtml(c.text)}</p>
+              </button>
+            `).join('') : '<div class="text-center text-xs text-muted py-6">هنوز دیدگاهی ثبت نکرده‌اید.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
     /* ==========================================================
-       10. TELEGRAM-STYLE USER PROFILE PAGE (REPLACES ADMIN COMPLETELY)
+       10. TELEGRAM-STYLE USER PROFILE + OWNER-ONLY ADMIN SETTINGS
        ========================================================== */
     function getMembershipDurationText() {
       const joinedTs = state.profileMeta?.joinedTimestamp || Date.now();
@@ -2499,30 +2923,611 @@
       return `${toFaNum(months)} ماه عضویت`;
     }
 
-    function toggleProfileSection(key) {
-      profileExpandedSection = profileExpandedSection === key ? '' : key;
+    // Owner Admin State (used ONLY when Telegram ID === 5414578437)
+    let ownerAdminTab = 'settings'; // 'settings' | 'works' | 'episodes' | 'vip' | 'members' | 'donations' | 'tickets'
+    let ownerAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, vipUsers: [], members: [], tickets: [], donations: [], comments: [], settings: {} };
+    let ownerWorkSearch = '';
+    let ownerMemberSearch = '';
+    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 100, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+    let ownerEpSeriesId = '';
+    let ownerEpForm = { id: '', num: 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '' };
+    let ownerVipForm = { telegramId: '', username: '', days: 30, expiresAt: '', note: '', active: true };
+    let ownerDonForm = { telegramId: '', amountToman: '', note: '' };
+
+    async function ownerAdminApi(path, options = {}) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-Telegram-Init-Data': tg?.initData || '',
+        ...(options.headers || {}),
+      };
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `خطای سرور (${res.status})`);
+      return data;
+    }
+
+    async function loadOwnerAdminOverview(force = false) {
+      if (!isOwnerAdmin() || ownerAdminData.loading) return;
+      if (ownerAdminData.loaded && !force) return;
+      ownerAdminData.loading = true;
+      try {
+        const data = await ownerAdminApi('/api/admin/overview');
+        ownerAdminData = {
+          loaded: true,
+          loading: false,
+          series: data.series || [],
+          episodesBySeries: data.episodesBySeries || {},
+          vipUsers: data.vipUsers || [],
+          members: data.members || [],
+          tickets: data.tickets || [],
+          donations: data.donations || [],
+          comments: data.comments || [],
+          settings: data.settings || {},
+        };
+        if (!ownerEpSeriesId && ownerAdminData.series.length) {
+          ownerEpSeriesId = ownerAdminData.series[0].id;
+        }
+      } catch (err) {
+        ownerAdminData.loading = false;
+        showToast(err.message || 'خطا در دریافت اطلاعات مدیریت', 'warn');
+      }
+      if (currentRoute === 'profile') render();
+    }
+
+    async function refreshAllAfterAdminMutation(msg) {
+      loadedSeriesDetails.clear();
+      loadedNovelsMeta = false;
+      loadedEpisodeContents.clear();
+      loadedProfileDetails = false;
+      await Promise.all([loadOwnerAdminOverview(true), bootstrapFromDatabase(true)]);
+      if (msg) showToast(msg, 'success');
       render();
+    }
+
+    function openOwnerDonationQuick() {
+      ownerAdminTab = 'donations';
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('owner-admin-panel');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    async function ownerSaveSettings(e) {
+      e.preventDefault();
+      try {
+        await ownerAdminApi('/api/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            mainBotUrl: document.getElementById('oa-mainBotUrl').value.trim(),
+            uploadBotUrl: document.getElementById('oa-uploadBotUrl').value.trim(),
+            adminTelegramId: document.getElementById('oa-adminTelegramId').value.trim(),
+            channelUrl: document.getElementById('oa-channelUrl').value.trim(),
+            vipNotice: document.getElementById('oa-vipNotice').value.trim(),
+          }),
+        });
+        await refreshAllAfterAdminMutation('تنظیمات کل ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    function ownerResetWorkForm() {
+      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 100, year: 2026, author: '', artist: '', genres: '', hashtags: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+      render();
+    }
+
+    function ownerStartEditWork(id) {
+      const s = ownerAdminData.series.find(x => x.id === id);
+      if (!s) return;
+      ownerWorkForm = {
+        id: s.id,
+        titleFa: s.titleFa || '',
+        titleEn: s.titleEn || '',
+        type: s.type || 'مانهوا',
+        visibility: s.visibility || 'all',
+        status: s.status || 'در حال انتشار',
+        rating: Number(s.rating ?? 4.8),
+        views: Number(s.views ?? 100),
+        year: Number(s.year ?? 2026),
+        author: s.author || '',
+        artist: s.artist || '',
+        genres: (s.genres || []).join('، '),
+        hashtags: (s.hashtags || []).join('، '),
+        uploadBotUrl: s.uploadBotUrl || '',
+        customCover: '',
+        synopsis: s.synopsis || '',
+        onlineReaderEnabled: s.onlineReaderEnabled !== false,
+      };
+      ownerAdminTab = 'works';
+      render();
+      const el = document.getElementById('owner-admin-panel');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function ownerSaveWork(e) {
+      e.preventDefault();
+      const splitList = val => val.split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
+      const coverVal = document.getElementById('oa-w-cover').value.trim();
+      const payload = {
+        id: ownerWorkForm.id || undefined,
+        titleFa: document.getElementById('oa-w-titleFa').value.trim(),
+        titleEn: document.getElementById('oa-w-titleEn').value.trim(),
+        type: document.getElementById('oa-w-type').value,
+        visibility: document.getElementById('oa-w-visibility').value,
+        status: document.getElementById('oa-w-status').value,
+        rating: Number(document.getElementById('oa-w-rating').value),
+        views: Number(document.getElementById('oa-w-views').value),
+        year: Number(document.getElementById('oa-w-year').value) || 2026,
+        author: document.getElementById('oa-w-author').value.trim(),
+        artist: document.getElementById('oa-w-artist').value.trim(),
+        genres: splitList(document.getElementById('oa-w-genres').value),
+        hashtags: splitList(document.getElementById('oa-w-hashtags').value),
+        uploadBotUrl: document.getElementById('oa-w-bot').value.trim(),
+        synopsis: document.getElementById('oa-w-synopsis').value.trim(),
+        onlineReaderEnabled: document.getElementById('oa-w-reader').checked,
+      };
+      if (coverVal || !ownerWorkForm.id) payload.customCover = coverVal;
+      try {
+        await ownerAdminApi('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
+        ownerResetWorkForm();
+        await refreshAllAfterAdminMutation('اثر با موفقیت ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteWork(id) {
+      if (!confirm('این اثر و همه قسمت‌هایش حذف شود؟')) return;
+      try {
+        await ownerAdminApi('/api/admin/series/' + encodeURIComponent(id), { method: 'DELETE' });
+        await refreshAllAfterAdminMutation('اثر حذف شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    function ownerOpenWorkEpisodes(id) {
+      ownerEpSeriesId = id;
+      ownerAdminTab = 'episodes';
+      ownerResetEpForm();
+    }
+
+    function ownerResetEpForm() {
+      const eps = ownerAdminData.episodesBySeries[ownerEpSeriesId] || [];
+      const maxNum = eps.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0);
+      ownerEpForm = { id: '', num: maxNum + 1, title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '' };
+      render();
+    }
+
+    async function ownerEditEp(epId) {
+      try {
+        const d = await ownerAdminApi('/api/admin/episodes/' + encodeURIComponent(epId));
+        ownerEpForm = {
+          id: d.id,
+          num: d.num,
+          title: d.title || '',
+          date: d.date || 'امروز',
+          botDownloadUrl: d.botDownloadUrl || '',
+          pagesText: (d.pages || []).join('\n'),
+          content: d.content || '',
+        };
+        render();
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerSaveEp(e) {
+      e.preventDefault();
+      const s = ownerAdminData.series.find(x => x.id === ownerEpSeriesId);
+      const isNovel = s && s.type === 'وب‌ناول';
+      const pagesEl = document.getElementById('oa-e-pages');
+      const contentEl = document.getElementById('oa-e-content');
+      const payload = {
+        id: ownerEpForm.id || undefined,
+        seriesId: ownerEpSeriesId,
+        num: Number(document.getElementById('oa-e-num').value) || 1,
+        title: document.getElementById('oa-e-title').value.trim(),
+        date: document.getElementById('oa-e-date').value.trim(),
+        botDownloadUrl: document.getElementById('oa-e-bot').value.trim(),
+        isFreeNovel: Boolean(isNovel),
+        pages: isNovel ? [] : (pagesEl ? pagesEl.value.split('\n').map(x => x.trim()).filter(Boolean) : []),
+        content: isNovel && contentEl ? contentEl.value : '',
+      };
+      try {
+        await ownerAdminApi('/api/admin/episodes', { method: 'POST', body: JSON.stringify(payload) });
+        ownerResetEpForm();
+        await refreshAllAfterAdminMutation('قسمت ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteEp(epId) {
+      if (!confirm('این قسمت حذف شود؟')) return;
+      try {
+        await ownerAdminApi('/api/admin/episodes/' + encodeURIComponent(epId), { method: 'DELETE' });
+        await refreshAllAfterAdminMutation('قسمت حذف شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerSaveVip(e) {
+      e.preventDefault();
+      const dateVal = document.getElementById('oa-v-exp').value;
+      const days = Number(document.getElementById('oa-v-days').value) || 30;
+      const expiresAt = dateVal ? new Date(dateVal + 'T23:59:59Z').toISOString() : new Date(Date.now() + days * 86400000).toISOString();
+      try {
+        await ownerAdminApi('/api/admin/vip', {
+          method: 'POST',
+          body: JSON.stringify({
+            telegramId: document.getElementById('oa-v-id').value.trim(),
+            username: document.getElementById('oa-v-uname').value.trim(),
+            expiresAt,
+            note: document.getElementById('oa-v-note').value.trim(),
+            active: document.getElementById('oa-v-active').checked,
+          }),
+        });
+        ownerVipForm = { telegramId: '', username: '', days: 30, expiresAt: '', note: '', active: true };
+        await refreshAllAfterAdminMutation('اشتراک VIP ذخیره شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteVip(id) {
+      if (!confirm('اشتراک VIP این کاربر لغو شود؟')) return;
+      try {
+        await ownerAdminApi('/api/admin/vip/' + encodeURIComponent(id), { method: 'DELETE' });
+        await refreshAllAfterAdminMutation('اشتراک VIP حذف شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerToggleBan(id, nextBanned) {
+      const reason = nextBanned ? (prompt('دلیل مسدودسازی کاربر (اختیاری):', 'تخطی از قوانین') ?? '') : '';
+      try {
+        await ownerAdminApi('/api/admin/members/' + encodeURIComponent(id) + '/ban', {
+          method: 'POST',
+          body: JSON.stringify({ banned: nextBanned, reason }),
+        });
+        await refreshAllAfterAdminMutation(nextBanned ? 'کاربر مسدود شد' : 'مسدودیت کاربر برداشته شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerRegisterDonation(e) {
+      e.preventDefault();
+      try {
+        await ownerAdminApi('/api/admin/donations', {
+          method: 'POST',
+          body: JSON.stringify({
+            telegramId: document.getElementById('oa-d-id').value.trim(),
+            amountToman: Number(document.getElementById('oa-d-amount').value),
+            note: document.getElementById('oa-d-note').value.trim(),
+          }),
+        });
+        ownerDonForm = { telegramId: '', amountToman: '', note: '' };
+        await refreshAllAfterAdminMutation('دونیت ثبت و سطح اکانت کاربر بروزرسانی شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerReplyDonation(id, statusOverride = null) {
+      const inp = document.getElementById('oa-don-reply-' + id);
+      const stEl = document.getElementById('oa-don-st-' + id);
+      try {
+        await ownerAdminApi('/api/admin/donations/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: statusOverride || (stEl ? stEl.value : undefined),
+            adminReply: inp ? inp.value.trim() : undefined,
+          }),
+        });
+        await refreshAllAfterAdminMutation('دونیت بروزرسانی شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerReplyTicket(id) {
+      const inp = document.getElementById('oa-t-reply-' + id);
+      const stEl = document.getElementById('oa-t-st-' + id);
+      const replyVal = inp ? inp.value.trim() : '';
+      const rawStatus = stEl ? stEl.value : 'پاسخ داده شده';
+      const status = (replyVal && rawStatus === 'در حال بررسی') ? 'پاسخ داده شده' : rawStatus;
+      try {
+        await ownerAdminApi('/api/admin/tickets/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status,
+            adminReply: replyVal,
+          }),
+        });
+        await refreshAllAfterAdminMutation('پاسخ تیکت ثبت شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    async function ownerDeleteComment(id) {
+      try {
+        await ownerAdminApi('/api/admin/comments/' + encodeURIComponent(id), { method: 'DELETE' });
+        await refreshAllAfterAdminMutation('دیدگاه حذف شد');
+      } catch (err) { showToast(err.message, 'warn'); }
+    }
+
+    function renderOwnerAdminPanel() {
+      if (!isOwnerAdmin()) return '';
+      if (!ownerAdminData.loaded && !ownerAdminData.loading) {
+        loadOwnerAdminOverview(false);
+      }
+      if (!ownerAdminData.loaded) {
+        return `
+          <section id="owner-admin-panel" class="surface rounded-2xl p-6 text-center space-y-2 border border-violet-400/30">
+            <div class="w-7 h-7 rounded-full border-2 border-violet-400 border-t-transparent animate-spin mx-auto"></div>
+            <div class="text-xs font-bold text-muted">در حال بارگذاری پنل مدیریت مالک...</div>
+          </section>
+        `;
+      }
+
+      const d = ownerAdminData;
+      const totalEps = Object.values(d.episodesBySeries).reduce((a, x) => a + x.length, 0);
+      const activeVips = d.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
+      const curSeriesForEp = d.series.find(x => x.id === ownerEpSeriesId) || d.series[0];
+      if (!ownerEpSeriesId && curSeriesForEp) ownerEpSeriesId = curSeriesForEp.id;
+      const isNovelEp = curSeriesForEp && curSeriesForEp.type === 'وب‌ناول';
+      const curEps = [...(d.episodesBySeries[ownerEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+
+      const tabs = [
+        ['settings', 'تنظیمات کل'],
+        ['works', 'آثار و امتیاز'],
+        ['episodes', 'قسمت‌ها'],
+        ['vip', 'کاربران VIP'],
+        ['members', 'اعضای ربات'],
+        ['donations', 'دونیت‌ها'],
+        ['tickets', 'تیکت و دیدگاه'],
+      ];
+
+      return `
+        <section id="owner-admin-panel" class="surface rounded-2xl p-4 sm:p-5 space-y-4 border border-violet-400/35 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+            <div>
+              <h2 class="text-sm sm:text-base font-black text-violet-300">پنل مدیریت و تنظیمات مالک کل</h2>
+              <p class="text-[11px] text-dim mt-0.5">تمامی تغییرات بلافاصله در پایگاه‌داده ذخیره می‌شوند</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="loadOwnerAdminOverview(true)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">بروزرسانی</button>
+              <a href="https://qahryar-miniapp-11056337461.us-east1.run.app/admin.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl btn-accent text-xs font-bold">نسخه وب پنل</a>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="rounded-xl bg-white/5 p-2.5 border border-white/10"><div class="text-[10px] text-dim">کل آثار</div><div class="font-black text-base">${toFaNum(d.series.length)}</div></div>
+            <div class="rounded-xl bg-white/5 p-2.5 border border-white/10"><div class="text-[10px] text-dim">قسمت‌ها</div><div class="font-black text-base">${toFaNum(totalEps)}</div></div>
+            <div class="rounded-xl bg-white/5 p-2.5 border border-white/10"><div class="text-[10px] text-dim">کاربر VIP</div><div class="font-black text-base">${toFaNum(activeVips)}</div></div>
+            <div class="rounded-xl bg-white/5 p-2.5 border border-white/10"><div class="text-[10px] text-dim">اعضای ربات</div><div class="font-black text-base">${toFaNum(d.members.length)}</div></div>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${tabs.map(([k, lbl]) => `
+              <button onclick="ownerAdminTab='${k}'; render()" class="px-3 py-2 rounded-xl text-xs font-bold shrink-0 border transition ${ownerAdminTab === k ? 'btn-accent border-transparent' : 'bg-white/5 border-white/10 text-muted'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${ownerAdminTab === 'settings' ? `
+            <form onsubmit="ownerSaveSettings(event)" class="space-y-3 text-xs">
+              <div><label class="block text-dim mb-1 font-bold">لینک ربات اصلی</label><input id="oa-mainBotUrl" dir="ltr" value="${escapeHtml(d.settings.mainBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div><label class="block text-dim mb-1 font-bold">لینک پیش‌فرض ربات آپلودر</label><input id="oa-uploadBotUrl" dir="ltr" value="${escapeHtml(d.settings.uploadBotUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><label class="block text-dim mb-1 font-bold">آیدی ادمین پشتیبانی</label><input id="oa-adminTelegramId" dir="ltr" value="${escapeHtml(d.settings.adminTelegramId || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1 font-bold">لینک کانال رسمی</label><input id="oa-channelUrl" dir="ltr" value="${escapeHtml(d.settings.channelUrl || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              </div>
+              <div><label class="block text-dim mb-1 font-bold">متن راهنمای VIP</label><textarea id="oa-vipNotice" rows="2" class="w-full input-box rounded-xl p-3">${escapeHtml(d.settings.vipNotice || '')}</textarea></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره تنظیمات کل</button>
+            </form>
+          ` : ''}
+
+          ${ownerAdminTab === 'works' ? `
+            <div class="space-y-4 text-xs">
+              <form onsubmit="ownerSaveWork(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm">${ownerWorkForm.id ? 'ویرایش اثر' : 'افزودن اثر جدید'}</span>
+                  <button type="button" onclick="ownerResetWorkForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">فرم جدید</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1">عنوان فارسی *</label><input id="oa-w-titleFa" required value="${escapeHtml(ownerWorkForm.titleFa)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">عنوان انگلیسی</label><input id="oa-w-titleEn" dir="ltr" value="${escapeHtml(ownerWorkForm.titleEn)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">نوع اثر</label><select id="oa-w-type" class="w-full input-box rounded-xl px-3 py-2">${['مانهوا','مانها','مانگا','وب‌ناول'].map(t => `<option ${ownerWorkForm.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+                  <div><label class="block text-dim mb-1">وضعیت نمایش</label><select id="oa-w-visibility" class="w-full input-box rounded-xl px-3 py-2"><option value="all" ${ownerWorkForm.visibility==='all'?'selected':''}>همه کاربران</option><option value="vip" ${ownerWorkForm.visibility==='vip'?'selected':''}>فقط VIP</option><option value="admin" ${ownerWorkForm.visibility==='admin'?'selected':''}>فقط ادمین</option></select></div>
+                  <div><label class="block text-dim mb-1">امتیاز اثر (۰ تا ۵) ★</label><input id="oa-w-rating" type="number" step="0.1" min="0" max="5" dir="ltr" value="${escapeHtml(ownerWorkForm.rating)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تعداد بازدید</label><input id="oa-w-views" type="number" min="0" dir="ltr" value="${escapeHtml(ownerWorkForm.views)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">وضعیت انتشار</label><select id="oa-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${ownerWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
+                  <div><label class="block text-dim mb-1">سال</label><input id="oa-w-year" type="number" dir="ltr" value="${escapeHtml(ownerWorkForm.year)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">نویسنده</label><input id="oa-w-author" value="${escapeHtml(ownerWorkForm.author)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">طراح</label><input id="oa-w-artist" value="${escapeHtml(ownerWorkForm.artist)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">ژانرها (با ویرگول)</label><input id="oa-w-genres" value="${escapeHtml(ownerWorkForm.genres)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">هشتگ‌ها (با ویرگول)</label><input id="oa-w-hashtags" value="${escapeHtml(ownerWorkForm.hashtags)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">لینک ربات آپلودر اثر</label><input id="oa-w-bot" dir="ltr" value="${escapeHtml(ownerWorkForm.uploadBotUrl)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">لینک تصویر کاور جدید (اختیاری)</label><input id="oa-w-cover" dir="ltr" value="${escapeHtml(ownerWorkForm.customCover)}" placeholder="https://..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">خلاصه داستان</label><textarea id="oa-w-synopsis" rows="2" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerWorkForm.synopsis)}</textarea></div>
+                <label class="flex items-center gap-2 cursor-pointer"><input id="oa-w-reader" type="checkbox" ${ownerWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>ریدر آنلاین فعال باشد</span></label>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره اثر در پایگاه‌داده</button>
+              </form>
+
+              <div class="space-y-2">
+                <input value="${escapeHtml(ownerWorkSearch)}" oninput="ownerWorkSearch=this.value; render()" placeholder="جستجوی اثر..." class="w-full input-box rounded-xl px-3 py-2" />
+                ${d.series.filter(s => !ownerWorkSearch.trim() || (s.titleFa + ' ' + s.titleEn).toLowerCase().includes(ownerWorkSearch.trim().toLowerCase())).map(s => `
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-bold flex flex-wrap items-center gap-1.5">
+                        <span>${escapeHtml(s.titleFa)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
+                        <span class="text-amber-300 text-[11px]">★ ${toFaNum(s.rating)}</span>
+                      </div>
+                      <div class="text-[10px] text-dim mt-0.5">نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${(d.episodesBySeries[s.id] || []).length} قسمت</div>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="ownerStartEditWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                      <button type="button" onclick="ownerOpenWorkEpisodes('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold">قسمت‌ها</button>
+                      <button type="button" onclick="ownerDeleteWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'episodes' ? `
+            <div class="space-y-4 text-xs">
+              <select onchange="ownerEpSeriesId=this.value; ownerResetEpForm()" class="w-full input-box rounded-xl px-3 py-2 font-bold">
+                ${d.series.map(s => `<option value="${s.id}" ${s.id === ownerEpSeriesId ? 'selected' : ''}>${escapeHtml(s.titleFa)} (${escapeHtml(s.type)})</option>`).join('')}
+              </select>
+
+              <form onsubmit="ownerSaveEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm">${ownerEpForm.id ? 'ویرایش قسمت' : 'افزودن قسمت جدید'}</span>
+                  <button type="button" onclick="ownerResetEpForm()" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">قسمت جدید</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1">شماره قسمت *</label><input id="oa-e-num" type="number" step="0.1" required dir="ltr" value="${escapeHtml(ownerEpForm.num)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تاریخ</label><input id="oa-e-date" value="${escapeHtml(ownerEpForm.date)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">عنوان قسمت *</label><input id="oa-e-title" required value="${escapeHtml(ownerEpForm.title)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div><label class="block text-dim mb-1">لینک دانلود ربات (کاربران عادی)</label><input id="oa-e-bot" dir="ltr" value="${escapeHtml(ownerEpForm.botDownloadUrl)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                ${isNovelEp ? `
+                  <div><label class="block text-dim mb-1">متن کامل قسمت وب‌ناول</label><textarea id="oa-e-content" rows="6" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.content)}</textarea></div>
+                ` : `
+                  <div><label class="block text-dim mb-1">لینک تصاویر صفحات ریدر VIP (هر خط یک لینک)</label><textarea id="oa-e-pages" rows="4" dir="ltr" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerEpForm.pagesText)}</textarea></div>
+                `}
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ذخیره قسمت</button>
+              </form>
+
+              <div class="space-y-2 max-h-80 overflow-y-auto">
+                ${curEps.map(ep => `
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><div class="font-bold truncate">قسمت ${toFaNum(ep.num)}: ${escapeHtml(ep.title)}</div><div class="text-[10px] text-dim">${escapeHtml(ep.date || '')}</div></div>
+                    <div class="flex gap-1.5 shrink-0">
+                      <button type="button" onclick="ownerEditEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
+                      <button type="button" onclick="ownerDeleteEp('${ep.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'vip' ? `
+            <div class="space-y-4 text-xs">
+              <form onsubmit="ownerSaveVip(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
+                <div class="font-extrabold text-sm">تعریف یا تمدید اشتراک VIP</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1">آیدی عددی تلگرام *</label><input id="oa-v-id" required dir="ltr" value="${escapeHtml(ownerVipForm.telegramId)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">یوزرنیم @</label><input id="oa-v-uname" dir="ltr" value="${escapeHtml(ownerVipForm.username)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">مدت اشتراک (روز)</label><input id="oa-v-days" type="number" min="1" dir="ltr" value="${escapeHtml(ownerVipForm.days)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">یا تاریخ انقضا</label><input id="oa-v-exp" type="date" dir="ltr" value="${escapeHtml(ownerVipForm.expiresAt)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">یادداشت</label><input id="oa-v-note" value="${escapeHtml(ownerVipForm.note)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <label class="flex items-center gap-2"><input id="oa-v-active" type="checkbox" ${ownerVipForm.active?'checked':''} class="accent-violet-500 w-4 h-4" /><span>اشتراک فعال باشد</span></label>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت کاربر VIP</button>
+              </form>
+              <div class="space-y-2">
+                ${d.vipUsers.map(v => `
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                    <div><div class="font-bold" dir="ltr">${escapeHtml(v.telegramId)} ${v.username ? '(@' + escapeHtml(v.username) + ')' : ''}</div><div class="text-[10px] text-dim">انقضا: ${escapeHtml((v.expiresAt || '').slice(0,10))} ${v.note ? '• ' + escapeHtml(v.note) : ''}</div></div>
+                    <button type="button" onclick="ownerDeleteVip('${v.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">لغو VIP</button>
+                  </div>
+                `).join('') || '<div class="text-dim text-center py-3">هنوز کاربر VIP ثبت نشده است.</div>'}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'members' ? `
+            <div class="space-y-3 text-xs">
+              <input value="${escapeHtml(ownerMemberSearch)}" oninput="ownerMemberSearch=this.value; render()" placeholder="جستجو بر اساس آیدی، نام یا یوزرنیم..." class="w-full input-box rounded-xl px-3 py-2" />
+              <div class="space-y-2 max-h-96 overflow-y-auto">
+                ${d.members.filter(m => !ownerMemberSearch.trim() || `${m.telegramId} ${m.firstName} ${m.username}`.toLowerCase().includes(ownerMemberSearch.trim().toLowerCase())).map(m => `
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold flex flex-wrap items-center gap-1.5">
+                        <span>${escapeHtml(m.firstName)}</span>
+                        <span class="text-dim" dir="ltr">${m.telegramId}</span>
+                        ${m.username ? `<span class="text-sky-300" dir="ltr">@${escapeHtml(m.username)}</span>` : ''}
+                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">سطح ${toFaNum(m.level || 0)}</span>
+                        ${m.vipActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">VIP</span>' : ''}
+                        ${m.banned ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px]">مسدود</span>' : ''}
+                      </div>
+                      <div class="text-[10px] text-dim mt-0.5">دونیت: ${formatToman(m.totalDonationToman)}</div>
+                    </div>
+                    ${!m.isOwner ? `
+                      <button type="button" onclick="ownerToggleBan('${m.telegramId}', ${!m.banned})" class="px-3 py-1.5 rounded-lg font-bold ${m.banned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${m.banned ? 'رفع مسدودیت' : 'مسدود کردن'}</button>
+                    ` : '<span class="text-violet-300 font-bold text-[11px]">مالک کل</span>'}
+                  </div>
+                `).join('') || '<div class="text-center text-dim py-4">عضوی ثبت نشده است.</div>'}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'donations' ? `
+            <div class="space-y-4 text-xs">
+              <form onsubmit="ownerRegisterDonation(event)" class="p-3.5 rounded-xl bg-black/20 border border-amber-400/25 space-y-2.5">
+                <div class="font-extrabold text-sm text-amber-300">ثبت دونیت جدید با آیدی عددی</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div><label class="block text-dim mb-1">آیدی عددی تلگرام *</label><input id="oa-d-id" required dir="ltr" placeholder="مثلاً 123456789" value="${escapeHtml(ownerDonForm.telegramId)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">مبلغ دونیت (تومان) *</label><input id="oa-d-amount" type="number" min="1000" required dir="ltr" placeholder="1000000" value="${escapeHtml(ownerDonForm.amountToman)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                </div>
+                <div><label class="block text-dim mb-1">توضیحات</label><input id="oa-d-note" value="${escapeHtml(ownerDonForm.note)}" placeholder="حمایت مالی..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دونیت و ارتقای سطح</button>
+              </form>
+              <div class="space-y-2">
+                ${d.donations.map(don => `
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div><span class="font-extrabold text-amber-300">${escapeHtml(don.amountLabel || formatToman(don.amountToman))}</span> • <span dir="ltr">${escapeHtml(don.userId)}</span></div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${don.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':'bg-amber-500/20 text-amber-300'}">${escapeHtml(don.status || '')}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 items-center">
+                      <select id="oa-don-st-${don.id}" class="input-box rounded-lg px-2 py-1 text-[11px]">
+                        ${['تایید شده','در انتظار تایید','رد شده'].map(st => `<option ${don.status===st?'selected':''}>${st}</option>`).join('')}
+                      </select>
+                      <input id="oa-don-reply-${don.id}" value="${escapeHtml(don.adminReply || '')}" placeholder="پاسخ به کاربر..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                      <button type="button" onclick="ownerReplyDonation('${don.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ذخیره</button>
+                    </div>
+                  </div>
+                `).join('') || '<div class="text-center text-dim py-3">هنوز دونیتی ثبت نشده است.</div>'}
+              </div>
+            </div>
+          ` : ''}
+
+          ${ownerAdminTab === 'tickets' ? `
+            <div class="space-y-4 text-xs">
+              <div class="space-y-2">
+                <div class="font-extrabold text-sm">پاسخ‌دهی به تیکت‌ها (${toFaNum(d.tickets.length)})</div>
+                ${d.tickets.map(t => `
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="font-bold">${escapeHtml(t.title)} <span class="text-dim">(${escapeHtml(t.userName || t.userId)})</span></div>
+                      <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px]">${escapeHtml(t.status)}</span>
+                    </div>
+                    <p class="text-muted">${escapeHtml(t.note)}</p>
+                    <div class="flex flex-wrap gap-1.5 items-center">
+                      <select id="oa-t-st-${t.id}" class="input-box rounded-lg px-2 py-1 text-[11px]">
+                        ${['در حال بررسی','پاسخ داده شده','انجام شد','بسته شده'].map(st => `<option ${t.status===st?'selected':''}>${st}</option>`).join('')}
+                      </select>
+                      <input id="oa-t-reply-${t.id}" value="${escapeHtml(t.adminReply || '')}" placeholder="پاسخ ادمین..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                      <button type="button" onclick="ownerReplyTicket('${t.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ارسال پاسخ</button>
+                    </div>
+                  </div>
+                `).join('') || '<div class="text-center text-dim py-3">تیکتی وجود ندارد.</div>'}
+              </div>
+
+              <div class="space-y-2 pt-3 border-t border-white/10">
+                <div class="font-extrabold text-sm">مدیریت دیدگاه‌ها (${toFaNum(d.comments.length)})</div>
+                ${d.comments.slice(0, 30).map(c => `
+                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><div class="font-bold">${escapeHtml(c.userName)} <span class="text-dim">(${escapeHtml(c.seriesId)})</span></div><div class="text-muted truncate">${escapeHtml(c.text)}</div></div>
+                    <button type="button" onclick="ownerDeleteComment('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">حذف</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
     }
 
     function renderProfile() {
       const u = getCurrentTgUser();
       const vipRec = getVipRecord();
       const vip = Boolean(vipRec);
+      const owner = isOwnerAdmin();
       const initial = (u.first_name || 'ق').slice(0, 1);
 
-      const readWorksIds = Object.keys(state.readChapters || {}).filter(k => (state.readChapters[k] || []).length > 0);
-      const readWorks = state.series.filter(s => readWorksIds.includes(s.id));
-
-      const myComments = [];
-      state.series.forEach(s => {
-        (s.comments || []).forEach(c => {
-          if (c.isOwn || (u.first_name && c.user === u.first_name)) {
-            myComments.push({ seriesId: s.id, seriesTitle: s.titleFa, text: c.text, date: c.date });
-          }
-        });
-      });
-
-      const donations = state.profileMeta?.donations || [];
+      const readWorksCount = Object.keys(state.readChapters || {}).filter(k => (state.readChapters[k] || []).length > 0).length;
+      const myCommentsCount = (state.profileMeta?.myComments || []).length;
+      const donationsCount = (state.profileMeta?.donations || []).length;
 
       return `
         <div class="max-w-2xl mx-auto space-y-4 animate-in">
@@ -2535,12 +3540,16 @@
               <h1 class="text-lg sm:text-xl font-black">${escapeHtml(u.first_name || 'کاربر')} ${escapeHtml(u.last_name || '')}</h1>
               <p class="text-xs text-muted mt-0.5" dir="ltr">${u.username ? '@' + escapeHtml(u.username) : ''} • ID: ${escapeHtml(u.id)}</p>
             </div>
-            <div class="flex items-center justify-center gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted'}">
-                ${vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی'}
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${owner ? 'bg-violet-500/25 border border-violet-400/45 text-violet-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted')}">
+                ${owner ? 'مالک و مدیر کل (VIP دائمی)' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی')}
               </span>
+              ${owner ? `<button onclick="openOwnerDonationQuick()" class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-extrabold">ثبت دونیت با آیدی عددی</button>` : ''}
             </div>
           </section>
+
+          <!-- Telegram-Style Account Level Card (Based on Donations) -->
+          ${renderAccountLevelCard(false)}
 
           <!-- Telegram-Style Info Group 1: Membership & Subscription -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
@@ -2575,94 +3584,61 @@
             </div>
           </section>
 
-          <!-- Telegram-Style Info Group 2: Read Works, Comments, Donations -->
+          <!-- Dedicated Navigation Rows (Opens Separate Pages Instead of Accordions) -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
-            <!-- Read Works -->
-            <div>
-              <button onclick="toggleProfileSection('read')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                <div class="flex items-center gap-3">
-                  <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-bold">اثرهای خوانده شده</div>
-                    <div class="text-[11px] text-dim">تاریخچه مطالعه شما</div>
-                  </div>
+            <button onclick="navigate('my-reads')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+                </span>
+                <div>
+                  <div class="font-bold">اثرهای خوانده شده</div>
+                  <div class="text-[11px] text-dim">مشاهده صفحه تاریخچه مطالعه</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(readWorks.length)} اثر</span>
-              </button>
-              ${profileExpandedSection === 'read' ? `
-                <div class="px-4 pb-4 space-y-2">
-                  ${readWorks.length ? readWorks.map(w => `
-                    <button onclick="navigate('series', { seriesId: '${w.id}' })" class="w-full p-2.5 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-between text-xs">
-                      <span class="font-bold">${escapeHtml(w.titleFa)}</span>
-                      <span class="text-violet-300">${toFaNum((state.readChapters[w.id]||[]).length)} قسمت</span>
-                    </button>
-                  `).join('') : '<div class="text-xs text-dim py-1">هنوز اثری مطالعه نشده است.</div>'}
-                </div>
-              ` : ''}
-            </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(readWorksCount)} اثر ←</span>
+            </button>
 
-            <!-- Comments -->
-            <div>
-              <button onclick="toggleProfileSection('comments')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                <div class="flex items-center gap-3">
-                  <span class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-bold">کامنت‌ها</div>
-                    <div class="text-[11px] text-dim">دیدگاه‌های ثبت‌شده شما</div>
-                  </div>
+            <button onclick="navigate('my-comments')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
+                </span>
+                <div>
+                  <div class="font-bold">کامنت‌ها</div>
+                  <div class="text-[11px] text-dim">مشاهده صفحه دیدگاه‌های شما</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(myComments.length)} نظر</span>
-              </button>
-              ${profileExpandedSection === 'comments' ? `
-                <div class="px-4 pb-4 space-y-2">
-                  ${myComments.length ? myComments.map(c => `
-                    <div onclick="navigate('series', { seriesId: '${c.seriesId}' })" class="p-2.5 rounded-xl bg-white/5 cursor-pointer text-xs space-y-1">
-                      <div class="font-bold text-violet-300">${escapeHtml(c.seriesTitle)}</div>
-                      <div class="text-muted">${escapeHtml(c.text)}</div>
-                    </div>
-                  `).join('') : '<div class="text-xs text-dim py-1">هنوز دیدگاهی ثبت نکرده‌اید.</div>'}
-                </div>
-              ` : ''}
-            </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(myCommentsCount)} نظر ←</span>
+            </button>
 
-            <!-- Donations -->
-            <div>
-              <button onclick="toggleProfileSection('donate')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                <div class="flex items-center gap-3">
-                  <span class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-bold">دونیت‌ها (حمایت مالی)</div>
-                    <div class="text-[11px] text-dim">حمایت از تیم ترجمه قهریار</div>
-                  </div>
+            <button onclick="navigate('donations')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
+                </span>
+                <div>
+                  <div class="font-bold">دونیت‌ها (حمایت مالی)</div>
+                  <div class="text-[11px] text-dim">حمایت از تیم ترجمه و ارتقای سطح</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(donations.length)} حمایت</span>
-              </button>
-              ${profileExpandedSection === 'donate' ? `
-                <div class="px-4 pb-4 space-y-2.5">
-                  <p class="text-xs text-muted leading-6">با حمایت مالی خود به تداوم ترجمه سریع و باکیفیت آثار قهریار کمک می‌کنید.</p>
-                  <button onclick="openAdminChat()" class="w-full py-2.5 rounded-xl btn-accent text-xs font-bold">ارسال دونیت و هماهنگی با پشتیبانی</button>
-                </div>
-              ` : ''}
-            </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white/10 font-extrabold text-xs">${toFaNum(donationsCount)} حمایت ←</span>
+            </button>
           </section>
 
-          <!-- Quick Shortcuts (Bookmarks & Support) -->
+          <!-- Quick Shortcuts (Bookmarks & Separate Tickets Page) -->
           <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
             <button onclick="navigate('bookmarks')" class="w-full p-4 flex items-center justify-between hover:bg-white/5 transition">
               <span class="font-bold">نشانک‌های من</span>
               <span class="text-muted">${toFaNum(Object.keys(state.bookmarks || {}).length)} اثر ←</span>
             </button>
             <button onclick="navigate('support')" class="w-full p-4 flex items-center justify-between hover:bg-white/5 transition">
-              <span class="font-bold">درخواست اثر و گزارش خرابی</span>
-              <span class="text-muted">ارسال پیام ←</span>
+              <span class="font-bold">تیکت‌ها و پشتیبانی</span>
+              <span class="text-muted">${toFaNum((state.tickets || []).length)} تیکت ←</span>
             </button>
           </section>
+
+          ${owner ? renderOwnerAdminPanel() : ''}
         </div>
       `;
     }
@@ -2670,8 +3646,30 @@
     /* ==========================================================
        11. UNIFIED READER DISPATCH (NOVELS -> WEB NOVEL READER, COMICS -> VIP OVERLAY)
        ========================================================== */
+    async function ensureEpisodeContentLoaded(ep) {
+      if (!ep || ep.content || loadedEpisodeContents.has(ep.id)) return ep;
+      const u = getCurrentTgUser();
+      const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
+      const res = await fetch(`${API_BASE}/api/episodes/${encodeURIComponent(ep.id)}/read?${qs}`);
+      if (!res.ok) throw new Error('خطا در دریافت متن قسمت');
+      const data = await res.json();
+      ep.content = data.content || '';
+      loadedEpisodeContents.add(ep.id);
+      return ep;
+    }
+
     async function openReader(seriesId, chapterId) {
-      const s = state.series.find(x => x.id === seriesId);
+      let s = state.series.find(x => x.id === seriesId);
+      if (!s) return;
+      if (!loadedSeriesDetails.has(s.id) || !Array.isArray(s.chapters) || !s.chapters.length) {
+        try {
+          await loadSeriesDetailFromServer(s.id);
+          s = state.series.find(x => x.id === seriesId);
+        } catch (err) {
+          showToast('خطا در بارگذاری اطلاعات اثر', 'warn');
+          return;
+        }
+      }
       if (!s || !s.chapters?.length) return;
       const isNovel = s.type === 'وب‌ناول';
 
@@ -2681,6 +3679,12 @@
       const ch = sorted[chIdx] || sorted[0];
 
       if (isNovel) {
+        try {
+          await ensureEpisodeContentLoaded(ch);
+        } catch (err) {
+          showToast('خطا در دریافت متن قسمت', 'warn');
+          return;
+        }
         state.readChapters[s.id] = state.readChapters[s.id] || [];
         if (!state.readChapters[s.id].includes(ch.id)) state.readChapters[s.id].push(ch.id);
         state.history = state.history.filter(h => h.seriesId !== s.id);
@@ -2704,7 +3708,7 @@
         try {
           const u = getCurrentTgUser();
           const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&initData=${encodeURIComponent(tg?.initData || '')}`;
-          const res = await fetch(`${API_BASE}/api/episodes/${encodeURIComponent(ch.id)}/pages?${qs}`);
+          const res = await fetch(`${API_BASE}/api/episodes/${encodeURIComponent(ch.id)}/read?${qs}`);
           if (res.status === 403) {
             state.serverVip = { isVip: false, vipRecord: null };
             showVipGateModal(s.titleFa);
