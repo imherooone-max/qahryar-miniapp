@@ -718,10 +718,16 @@ function formatServerEpisodeTitle(ep) {
   const numEn = toEnDigitsServer(numStr);
   const raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
   if (!raw) return `قسمت ${numStr}`;
-  const isRange = Boolean(ep.isBatch || ep.entry_type === 'range');
+  const inferredRange = inferEpisodeRangeFromTitle(raw);
+  const isRange = Boolean(ep.isBatch || ep.entry_type === 'range' || (inferredRange && inferredRange.count > 1));
   if (isRange) {
-    const legacyRange = raw.match(/^(?:قسمت|فصل)\s*[0-9۰-۹.]+\s*[:：]\s*((?:از\s+)?قسمت(?:\s|$).*)$/);
-    if (legacyRange) return legacyRange[1].trim();
+    const legacyRange = raw.match(/^(?:قسمت|فصل)\s*[0-9۰-۹.]+\s*[:：\-]\s*(.+)$/);
+    if (legacyRange) {
+      const rhs = legacyRange[1].trim();
+      if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rhs) || inferEpisodeRangeFromTitle(rhs)) {
+        return rhs;
+      }
+    }
     return raw;
   }
   const colonMatch = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹]+(?:\.[0-9۰-۹]+)?)\s*[:：]\s*(.*)$/);
@@ -731,7 +737,7 @@ function formatServerEpisodeTitle(ep) {
     if (!rest || toEnDigitsServer(rest) === prefEn || toEnDigitsServer(rest) === numEn) {
       return `قسمت ${colonMatch[1]}`;
     }
-    if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rest)) return rest;
+    if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rest) || inferEpisodeRangeFromTitle(rest)) return rest;
     return `قسمت ${colonMatch[1]}: ${rest}`;
   }
   if (toEnDigitsServer(raw) === numEn) return `قسمت ${numStr}`;
@@ -745,12 +751,12 @@ function inferEpisodeRangeFromTitle(rawText) {
   if (!en) return null;
   let m = en.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i);
   if (!m) {
-    m = en.match(/(?:^|[\s:：])(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+    m = en.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
   }
   if (!m) return null;
   const start = Number(m[1]);
   const end = Number(m[2]);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || (end - start + 1) > 2000) return null;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || (end - start + 1) > 2000) return null;
   return { start, end, count: end - start + 1 };
 }
 
@@ -1241,8 +1247,9 @@ async function checkEpisodeOverlap(seriesId, rStart, rEnd, excludeId = '') {
   const existing = (cat && cat.epsBySeries && cat.epsBySeries.get(seriesId)) || [];
   for (const ep of existing) {
     if (excludeId && ep.id === excludeId) continue;
-    const es = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
-    const ee = Number(ep.range_end ?? ep.batchTo ?? ep.num);
+    const bounds = getEffectiveEpisodeBounds(ep);
+    const es = Number(bounds.rangeStart);
+    const ee = Number(bounds.rangeEnd);
     if (Number.isFinite(es) && Number.isFinite(ee) && Math.max(rStart, es) <= Math.min(rEnd, ee)) {
       return ep;
     }
@@ -2576,10 +2583,14 @@ async function handleRequest(req, res) {
         }
         const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
         const inferred = inferEpisodeRangeFromTitle(rawBtnText);
-        const rawRS = Number(b.range_start ?? b.fromNum);
-        const rawRE = Number(b.range_end ?? b.toNum);
-        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 1 && (rawRE > rawRS || !inferred);
-        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1));
+        const rsRaw = b.range_start ?? b.fromNum;
+        const reRaw = b.range_end ?? b.toNum;
+        const numRaw = b.num;
+        const rawRS = (rsRaw !== undefined && rsRaw !== null && String(rsRaw).trim() !== '') ? Number(rsRaw) : NaN;
+        const rawRE = (reRaw !== undefined && reRaw !== null && String(reRaw).trim() !== '') ? Number(reRaw) : NaN;
+        const parsedBNum = (numRaw !== undefined && numRaw !== null && String(numRaw).trim() !== '') ? Number(numRaw) : NaN;
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 0 && (rawRE > rawRS || !inferred);
+        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(parsedBNum) && parsedBNum >= 0 ? Math.floor(parsedBNum) : 1));
         const toNum = hasExplicitRange ? Math.floor(rawRE) : (inferred ? inferred.end : fromNum);
         if (fromNum > toNum || (toNum - fromNum + 1) > 2000) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
@@ -2658,10 +2669,10 @@ async function handleRequest(req, res) {
         const rawDisplayTitle = b.display_title !== undefined ? b.display_title : (b.title !== undefined ? b.title : '');
         const displayTitle = cleanStr(rawDisplayTitle, 160);
         const inferred = inferEpisodeRangeFromTitle(displayTitle);
-        const rawNum = Number(b.num);
-        const num = Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (inferred ? inferred.start : 1);
-        const rawRS = Number(b.range_start);
-        const rawRE = Number(b.range_end);
+        const rawNum = (b.num !== undefined && b.num !== null && String(b.num).trim() !== '') ? Number(b.num) : NaN;
+        const num = Number.isFinite(rawNum) && rawNum >= 0 ? rawNum : (inferred ? inferred.start : 1);
+        const rawRS = (b.range_start !== undefined && b.range_start !== null && String(b.range_start).trim() !== '') ? Number(b.range_start) : NaN;
+        const rawRE = (b.range_end !== undefined && b.range_end !== null && String(b.range_end).trim() !== '') ? Number(b.range_end) : NaN;
         const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRE > rawRS;
         const rangeStart = hasExplicitRange ? rawRS : (inferred && (!Number.isFinite(rawRS) || rawRS === rawRE) ? inferred.start : (Number.isFinite(rawRS) ? rawRS : num));
         const rangeEnd = hasExplicitRange ? rawRE : (inferred && (!Number.isFinite(rawRE) || rawRS === rawRE) ? inferred.end : rangeStart);
@@ -3057,10 +3068,14 @@ async function handleRequest(req, res) {
         }
         const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
         const inferred = inferEpisodeRangeFromTitle(rawBtnText);
-        const rawRS = Number(b.range_start ?? b.fromNum);
-        const rawRE = Number(b.range_end ?? b.toNum);
-        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 1 && (rawRE > rawRS || !inferred);
-        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1));
+        const rsRaw = b.range_start ?? b.fromNum;
+        const reRaw = b.range_end ?? b.toNum;
+        const numRaw = b.num;
+        const rawRS = (rsRaw !== undefined && rsRaw !== null && String(rsRaw).trim() !== '') ? Number(rsRaw) : NaN;
+        const rawRE = (reRaw !== undefined && reRaw !== null && String(reRaw).trim() !== '') ? Number(reRaw) : NaN;
+        const parsedBNum = (numRaw !== undefined && numRaw !== null && String(numRaw).trim() !== '') ? Number(numRaw) : NaN;
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 0 && (rawRE > rawRS || !inferred);
+        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(parsedBNum) && parsedBNum >= 0 ? Math.floor(parsedBNum) : 1));
         const toNum = hasExplicitRange ? Math.floor(rawRE) : (inferred ? inferred.end : fromNum);
         if (fromNum > toNum) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
@@ -3130,10 +3145,10 @@ async function handleRequest(req, res) {
         const seriesId = cleanId(b.seriesId, 'work');
         const displayTitle = cleanStr(b.display_title ?? b.title ?? '', 160);
         const inferred = inferEpisodeRangeFromTitle(displayTitle);
-        const rawNum = Number(b.num);
-        const num = Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (inferred ? inferred.start : 1);
-        const rawRS = Number(b.range_start);
-        const rawRE = Number(b.range_end);
+        const rawNum = (b.num !== undefined && b.num !== null && String(b.num).trim() !== '') ? Number(b.num) : NaN;
+        const num = Number.isFinite(rawNum) && rawNum >= 0 ? rawNum : (inferred ? inferred.start : 1);
+        const rawRS = (b.range_start !== undefined && b.range_start !== null && String(b.range_start).trim() !== '') ? Number(b.range_start) : NaN;
+        const rawRE = (b.range_end !== undefined && b.range_end !== null && String(b.range_end).trim() !== '') ? Number(b.range_end) : NaN;
         const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRE > rawRS;
         const rangeStart = hasExplicitRange ? rawRS : (inferred && (!Number.isFinite(rawRS) || rawRS === rawRE) ? inferred.start : (Number.isFinite(rawRS) ? rawRS : num));
         const rangeEnd = hasExplicitRange ? rawRE : (inferred && (!Number.isFinite(rawRE) || rawRS === rawRE) ? inferred.end : rangeStart);

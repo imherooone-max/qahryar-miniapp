@@ -1360,10 +1360,16 @@
       const numEn = toEnNumStr(numStr);
       const raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
       if (!raw) return `قسمت ${numStr}`;
-      const isRange = Boolean(ep.isBatch || ep.entry_type === 'range');
+      const inferredRange = inferEpisodeRangeFromTitle(raw);
+      const isRange = Boolean(ep.isBatch || ep.entry_type === 'range' || (inferredRange && inferredRange.count > 1));
       if (isRange) {
-        const legacyRange = raw.match(/^(?:قسمت|فصل)\s*[0-9۰-۹.]+\s*[:：]\s*((?:از\s+)?قسمت(?:\s|$).*)$/);
-        if (legacyRange) return legacyRange[1].trim();
+        const legacyRange = raw.match(/^(?:قسمت|فصل)\s*[0-9۰-۹.]+\s*[:：\-]\s*(.+)$/);
+        if (legacyRange) {
+          const rhs = legacyRange[1].trim();
+          if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rhs) || inferEpisodeRangeFromTitle(rhs)) {
+            return rhs;
+          }
+        }
         return raw;
       }
       const colonMatch = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹]+(?:\.[0-9۰-۹]+)?)\s*[:：]\s*(.*)$/);
@@ -1373,7 +1379,7 @@
         if (!rest || toEnNumStr(rest) === prefEn || toEnNumStr(rest) === numEn) {
           return `قسمت ${colonMatch[1]}`;
         }
-        if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rest)) return rest;
+        if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rest) || inferEpisodeRangeFromTitle(rest)) return rest;
         return `قسمت ${colonMatch[1]}: ${rest}`;
       }
       if (toEnNumStr(raw) === numEn) return `قسمت ${numStr}`;
@@ -1404,12 +1410,12 @@
       if (!en) return null;
       let m = en.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i);
       if (!m) {
-        m = en.match(/(?:^|[\s:：])(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+        m = en.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
       }
       if (!m) return null;
       const start = Number(m[1]);
       const end = Number(m[2]);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || (end - start + 1) > 2000) return null;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || (end - start + 1) > 2000) return null;
       return { start, end, count: end - start + 1 };
     }
     function getEpisodeChapterCount(ep) {
@@ -4681,7 +4687,9 @@
       const contentEl = document.getElementById('ch-e-content');
       const pubEl = document.getElementById('ch-e-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
-      const numVal = Number(document.getElementById('ch-e-num').value) || 1;
+      const rawNumStr = String(document.getElementById('ch-e-num').value ?? '').trim();
+      const parsedNum = Number(rawNumStr);
+      const numVal = (rawNumStr !== '' && Number.isFinite(parsedNum) && parsedNum >= 0) ? parsedNum : 1;
       const dTitle = document.getElementById('ch-e-title').value.trim();
       try {
         setActionLoading(true, 'در حال ثبت قسمت...');
@@ -4868,8 +4876,8 @@
                   <form onsubmit="chSaveBatchEp(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
                     <div><label class="block text-dim mb-1">متن دقیق دکمه *</label><input id="ch-eb-label" dir="rtl" required oninput="syncBatchFieldsFromLabel('ch')" placeholder="مثلاً: از قسمت ۱ تا ۲۰" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     <div class="grid grid-cols-3 gap-2">
-                      <div><label class="block text-dim mb-1">از قسمت (اختیاری)</label><input id="ch-eb-from" type="number" min="1" dir="ltr" placeholder="1" oninput="this.dataset.manual='1'; const t=Number(document.getElementById('ch-eb-to')?.value||0); const c=document.getElementById('ch-eb-count'); if(c && t>=Number(this.value) && Number(this.value)>0) c.value=t-Number(this.value)+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                      <div><label class="block text-dim mb-1">تا قسمت (اختیاری)</label><input id="ch-eb-to" type="number" min="1" dir="ltr" placeholder="20" oninput="this.dataset.manual='1'; const f=Number(document.getElementById('ch-eb-from')?.value||0); const c=document.getElementById('ch-eb-count'); if(c && Number(this.value)>=f && f>0) c.value=Number(this.value)-f+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">از قسمت (اختیاری)</label><input id="ch-eb-from" type="number" min="0" dir="ltr" placeholder="0" oninput="this.dataset.manual='1'; const tv=document.getElementById('ch-eb-to')?.value; const fv=this.value; const c=document.getElementById('ch-eb-count'); if(c && fv!=='' && tv!=='' && Number(tv)>=Number(fv) && Number(fv)>=0) c.value=Number(tv)-Number(fv)+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">تا قسمت (اختیاری)</label><input id="ch-eb-to" type="number" min="0" dir="ltr" placeholder="20" oninput="this.dataset.manual='1'; const fv=document.getElementById('ch-eb-from')?.value; const tv=this.value; const c=document.getElementById('ch-eb-count'); if(c && fv!=='' && tv!=='' && Number(tv)>=Number(fv) && Number(fv)>=0) c.value=Number(tv)-Number(fv)+1;" class="w-full input-box rounded-xl px-3 py-2" /></div>
                       <div><label class="block text-dim mb-1">تعداد چپتر</label><input id="ch-eb-count" type="number" min="1" dir="ltr" placeholder="20" oninput="this.dataset.manual='1'" class="w-full input-box rounded-xl px-3 py-2" /></div>
                     </div>
                     <div><label class="block text-dim mb-1">تاریخ انتشار <span class="text-violet-300">(${formatShamsiFa()})</span></label><input id="ch-eb-publishedAt" type="datetime-local" dir="ltr" style="color-scheme:dark;" value="${escapeHtml(toDateTimeLocalValue())}" class="w-full input-box rounded-xl px-3 py-2" /></div>
@@ -6120,7 +6128,9 @@
       const notifyEl = document.getElementById('oa-e-notify');
       const pubEl = document.getElementById('oa-e-publishedAt');
       const publishedAt = pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString();
-      const epNum = Number(document.getElementById('oa-e-num').value) || 1;
+      const rawEpNumStr = String(document.getElementById('oa-e-num').value ?? '').trim();
+      const parsedEpNum = Number(rawEpNumStr);
+      const epNum = (rawEpNumStr !== '' && Number.isFinite(parsedEpNum) && parsedEpNum >= 0) ? parsedEpNum : 1;
       const exactTitle = document.getElementById('oa-e-title').value.trim();
       const payload = {
         id: ownerEpForm.id || undefined,
@@ -6738,8 +6748,8 @@
                   <input id="oa-eb-label" dir="rtl" required value="${escapeHtml(ownerEpBatchForm.buttonText || '')}" oninput="syncBatchFieldsFromLabel('oa')" placeholder="مثلاً: از قسمت ۱ تا ۲۰ یا قسمت ۲۱" class="w-full input-box rounded-xl px-3 py-2" />
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                  <div><label class="block text-dim mb-1">از قسمت (اختیاری)</label><input id="oa-eb-from" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeStart ?? '')}" oninput="this.dataset.manual='1'; const t=Number(document.getElementById('oa-eb-to')?.value||0); const c=document.getElementById('oa-eb-count'); if(c && t>=Number(this.value) && Number(this.value)>0) c.value=t-Number(this.value)+1;" placeholder="1" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">تا قسمت (اختیاری)</label><input id="oa-eb-to" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeEnd ?? '')}" oninput="this.dataset.manual='1'; const f=Number(document.getElementById('oa-eb-from')?.value||0); const c=document.getElementById('oa-eb-count'); if(c && Number(this.value)>=f && f>0) c.value=Number(this.value)-f+1;" placeholder="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">از قسمت (اختیاری)</label><input id="oa-eb-from" type="number" min="0" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeStart ?? '')}" oninput="this.dataset.manual='1'; const tv=document.getElementById('oa-eb-to')?.value; const fv=this.value; const c=document.getElementById('oa-eb-count'); if(c && fv!=='' && tv!=='' && Number(tv)>=Number(fv) && Number(fv)>=0) c.value=Number(tv)-Number(fv)+1;" placeholder="0" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1">تا قسمت (اختیاری)</label><input id="oa-eb-to" type="number" min="0" dir="ltr" value="${escapeHtml(ownerEpBatchForm.rangeEnd ?? '')}" oninput="this.dataset.manual='1'; const fv=document.getElementById('oa-eb-from')?.value; const tv=this.value; const c=document.getElementById('oa-eb-count'); if(c && fv!=='' && tv!=='' && Number(tv)>=Number(fv) && Number(fv)>=0) c.value=Number(tv)-Number(fv)+1;" placeholder="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">تعداد چپتر</label><input id="oa-eb-count" type="number" min="1" dir="ltr" value="${escapeHtml(ownerEpBatchForm.chapterCount ?? '')}" oninput="this.dataset.manual='1'" placeholder="20" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div>
@@ -6804,7 +6814,7 @@
                     </div>
                     ${isMenuOpen ? `
                       <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-white/10">
-                        <button type="button" onclick="ownerEpMenuId=''; ownerNotifyEpisode('${ownerEpSeriesId}', ${Number(ep.num) || 1}, '${escapeHtml(formatEpisodeDisplayTitle(ep)).replace(/'/g, '&#39;')}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold">اطلاع‌رسانی</button>
+                        <button type="button" onclick="ownerEpMenuId=''; ownerNotifyEpisode('${ownerEpSeriesId}', ${Number.isFinite(Number(ep.num)) ? Number(ep.num) : 1}, '${escapeHtml(formatEpisodeDisplayTitle(ep)).replace(/'/g, '&#39;')}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold">اطلاع‌رسانی</button>
                         <button type="button" onclick="ownerEditEp('${ep.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white/10 font-bold">ویرایش</button>
                         <button type="button" onclick="ownerEpMenuId=''; ownerDeleteEp('${ep.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
                       </div>

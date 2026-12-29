@@ -1264,13 +1264,14 @@
       const numVal = ep.num ?? ep.range_start ?? 1;
       const numEn = toEn(numVal).trim();
       let raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      const bareRangeRe = /^(?:از\s+)?(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)$/i;
       const leg = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹٠-٩.]+)\s*[:：\-]\s*(.+)$/);
       if (leg) {
         const rhs = leg[2].trim();
-        if (toEn(leg[1]).trim() === numEn && (toEn(rhs).trim() === numEn || /^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(rhs))) raw = rhs;
+        if (toEn(rhs).trim() === numEn || /^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(rhs) || bareRangeRe.test(toEn(rhs).trim())) raw = rhs;
       }
       if (!raw || toEn(raw).trim() === numEn) return `قسمت ${numVal}`;
-      if (/^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(raw)) return raw;
+      if (/^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(raw) || bareRangeRe.test(toEn(raw).trim())) return raw;
       return `قسمت ${numVal}: ${raw}`;
     }
 
@@ -1280,10 +1281,10 @@
       const rawTitle = toEn(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
       let inferredCount = 0;
       const m = rawTitle.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i)
-        || rawTitle.match(/(?:^|[\s:：])(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+        || rawTitle.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
       if (m) {
         const s = Number(m[1]), e = Number(m[2]);
-        if (Number.isFinite(s) && Number.isFinite(e) && e >= s && (e - s + 1) <= 2000) inferredCount = e - s + 1;
+        if (Number.isFinite(s) && Number.isFinite(e) && s >= 0 && e >= s && (e - s + 1) <= 2000) inferredCount = e - s + 1;
       }
       const rs = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
       const re = Number(ep.range_end ?? ep.batchTo ?? ep.num);
@@ -1405,7 +1406,9 @@
       const pages = document.getElementById('ef-pages').value.split('\n').map(x => x.trim()).filter(Boolean);
       const notifyCheckbox = document.getElementById('ef-notify');
       const notifyUsers = !!(notifyCheckbox && notifyCheckbox.checked);
-      const numVal = Number(document.getElementById('ef-num').value) || 1;
+      const rawNumStr = String(document.getElementById('ef-num').value ?? '').trim();
+      const parsedNum = Number(rawNumStr);
+      const numVal = (rawNumStr !== '' && Number.isFinite(parsedNum) && parsedNum >= 0) ? parsedNum : 1;
       const titleVal = document.getElementById('ef-title').value.trim();
       const payload = {
         id: document.getElementById('ef-id').value.trim() || undefined,
