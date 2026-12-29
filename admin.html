@@ -1045,7 +1045,7 @@
     }
 
     function renderStats() {
-      const totalEps = Object.values(state.episodesBySeries).reduce((acc, arr) => acc + arr.length, 0);
+      const totalEps = Object.values(state.episodesBySeries).reduce((acc, arr) => acc + arr.reduce((s, ep) => s + getAdminEpChapterCount(ep), 0), 0);
       const activeVips = state.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
       document.getElementById('stats-grid').innerHTML = `
         <div class="stat-card"><div class="stat-label">کل آثار</div><div class="stat-value">${state.series.length}</div></div>
@@ -1087,7 +1087,7 @@
               ${s.approvalStatus === 'pending' ? '<span class="badge" style="background:rgba(245,158,11,0.16);color:#d97706;">در انتظار تایید</span>' : (s.approvalStatus === 'rejected' ? '<span class="badge badge-rose">رد شده</span>' : '')}
             </div>
             <div class="item-sub">
-              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
+              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).reduce((sum, ep) => sum + getAdminEpChapterCount(ep), 0)} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
               ${s.publisherName ? ` • منتشرکننده: ${esc(s.publisherName)}` : ''}
               ${s.uploadBotUrl ? ' • لینک اختصاصی ربات دارد' : ''}
             </div>
@@ -1274,21 +1274,45 @@
       return `قسمت ${numVal}: ${raw}`;
     }
 
+    function getAdminEpChapterCount(ep) {
+      if (!ep) return 0;
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const rawTitle = toEn(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      let inferredCount = 0;
+      const m = rawTitle.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i)
+        || rawTitle.match(/(?:^|[\s:：])(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+      if (m) {
+        const s = Number(m[1]), e = Number(m[2]);
+        if (Number.isFinite(s) && Number.isFinite(e) && e >= s && (e - s + 1) <= 2000) inferredCount = e - s + 1;
+      }
+      const rs = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
+      const re = Number(ep.range_end ?? ep.batchTo ?? ep.num);
+      const span = (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) ? (Math.floor(re) - Math.floor(rs) + 1) : 1;
+      const effSpan = Math.max(span, inferredCount || 1);
+      const storedCC = Number(ep.chapter_count);
+      if (ep.chapter_count_explicit === true && Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
+      if (effSpan > 1) return (Number.isFinite(storedCC) && storedCC > 1) ? Math.floor(storedCC) : effSpan;
+      if (Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
+      return 1;
+    }
+
     function renderEpisodesList() {
       const sid = epSeriesSelect.value;
       const eps = [...(state.episodesBySeries[sid] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
-      document.getElementById('ep-count').textContent = eps.length;
+      document.getElementById('ep-count').textContent = eps.reduce((sum, ep) => sum + getAdminEpChapterCount(ep), 0);
       const box = document.getElementById('ep-list');
       if (!eps.length) {
         box.innerHTML = '<div class="item-sub">هنوز قسمتی برای این اثر ثبت نشده است.</div>';
         return;
       }
-      box.innerHTML = eps.map(ep => `
+      box.innerHTML = eps.map(ep => {
+        const cCount = getAdminEpChapterCount(ep);
+        return `
         <div class="list-item">
           <div class="item-main">
             <div class="item-title">${esc(formatAdminEpTitle(ep))}</div>
             <div class="item-sub">
-              ${esc(ep.date || '')}
+              ${cCount > 1 ? `${cCount} چپتر • ` : ''}${esc(ep.date || '')}
               ${ep.botDownloadUrl ? ' • لینک دانلود ربات دارد' : ' • بدون لینک اختصاصی ربات'}
               ${ep.pagesCount ? ` • ${ep.pagesCount} صفحه تصویر` : ''}
             </div>
@@ -1299,7 +1323,8 @@
             <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteEp('${esc(sid)}','${esc(ep.id)}')">حذف</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     window.__editEp = async (sid, epId) => {

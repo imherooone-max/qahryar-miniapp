@@ -740,6 +740,46 @@ function formatServerEpisodeTitle(ep) {
   return `قسمت ${numStr}: ${raw}`;
 }
 
+function inferEpisodeRangeFromTitle(rawText) {
+  const en = toEnDigitsServer(String(rawText ?? '')).trim();
+  if (!en) return null;
+  let m = en.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i);
+  if (!m) {
+    m = en.match(/(?:^|[\s:：])(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+  }
+  if (!m) return null;
+  const start = Number(m[1]);
+  const end = Number(m[2]);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || (end - start + 1) > 2000) return null;
+  return { start, end, count: end - start + 1 };
+}
+
+function getEffectiveEpisodeBounds(ep) {
+  const rawTitle = String((ep && (ep.display_title ?? ep.batchLabel ?? ep.title)) ?? '').trim();
+  const inferred = inferEpisodeRangeFromTitle(rawTitle);
+  const rawStart = Number(ep && (ep.range_start ?? ep.batchFrom ?? ep.num));
+  const rawEnd = Number(ep && (ep.range_end ?? ep.batchTo ?? ep.num));
+  const hasStoredRange = Number.isFinite(rawStart) && Number.isFinite(rawEnd) && rawEnd > rawStart;
+  const rangeStart = hasStoredRange ? rawStart : (inferred ? inferred.start : (Number.isFinite(rawStart) ? rawStart : 1));
+  const rangeEnd = hasStoredRange ? rawEnd : (inferred ? inferred.end : rangeStart);
+  return { rangeStart, rangeEnd, inferred };
+}
+
+function getServerEpisodeChapterCount(ep) {
+  if (!ep) return 0;
+  const storedCC = Number(ep.chapter_count);
+  const { rangeStart, rangeEnd } = getEffectiveEpisodeBounds(ep);
+  const rangeCount = rangeEnd >= rangeStart ? (Math.floor(rangeEnd) - Math.floor(rangeStart) + 1) : 1;
+  if (ep.chapter_count_explicit === true && Number.isFinite(storedCC) && storedCC > 0) {
+    return Math.floor(storedCC);
+  }
+  if (rangeCount > 1) {
+    return (Number.isFinite(storedCC) && storedCC > 1) ? Math.floor(storedCC) : rangeCount;
+  }
+  if (Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
+  return 1;
+}
+
 function resolveTelegramIdentity(query, body, headers, botToken = TELEGRAM_BOT_TOKEN) {
   const initData = (headers && headers['x-telegram-init-data']) || (body && body.initData) || (query && query.initData) || '';
   if (initData) {
@@ -843,21 +883,19 @@ async function getCatalogSnapshot() {
       const epMetaById = new Map();
       for (const doc of episodeDocs) {
         const ep = { id: doc.id, ...doc.data };
-        const rStart = Number.isFinite(Number(ep.range_start ?? ep.batchFrom)) ? Number(ep.range_start ?? ep.batchFrom) : (Number(ep.num) || 1);
-        const rEnd = Number.isFinite(Number(ep.range_end ?? ep.batchTo)) ? Number(ep.range_end ?? ep.batchTo) : rStart;
-        const chCount = Number.isFinite(Number(ep.chapter_count)) && Number(ep.chapter_count) > 0
-          ? Math.floor(Number(ep.chapter_count))
-          : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
         const dTitle = ep.display_title ?? ep.batchLabel ?? ep.title ?? '';
+        const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...ep, display_title: dTitle });
+        const chCount = getServerEpisodeChapterCount({ ...ep, display_title: dTitle, range_start: rStart, range_end: rEnd });
         const meta = {
           id: ep.id,
           seriesId: ep.seriesId,
           num: Number(ep.num) || rStart || 1,
           display_title: dTitle,
-          entry_type: ep.entry_type || (rEnd > rStart ? 'range' : 'single'),
+          entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (ep.entry_type || 'single'),
           range_start: rStart,
           range_end: rEnd,
           chapter_count: chCount,
+          chapter_count_explicit: Boolean(ep.chapter_count_explicit),
           title: dTitle,
           date: ep.date || '',
           publishedAt: ep.publishedAt || ep.updatedAt || '',
@@ -865,7 +903,7 @@ async function getCatalogSnapshot() {
           updatedAt: ep.updatedAt || '',
           likes: Number(ep.likes) || 0,
           botDownloadUrl: ep.botDownloadUrl || '',
-          isBatch: Boolean(ep.isBatch || ep.entry_type === 'range' || rEnd > rStart),
+          isBatch: Boolean(ep.isBatch || ep.entry_type === 'range' || rEnd > rStart || chCount > 1),
           batchGroupId: ep.batchGroupId || '',
           batchFrom: ep.batchFrom || rStart || null,
           batchTo: ep.batchTo || rEnd || null,
@@ -1195,14 +1233,7 @@ function filterNotificationsForUser(items, tgId, role = 'user', opts = {}) {
 }
 
 function sumChapterCount(eps) {
-  return (eps || []).reduce((sum, ep) => {
-    const cc = Number(ep.chapter_count);
-    if (Number.isFinite(cc) && cc > 0) return sum + cc;
-    const rs = Number(ep.range_start ?? ep.batchFrom);
-    const re = Number(ep.range_end ?? ep.batchTo);
-    if (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) return sum + (re - rs + 1);
-    return sum + 1;
-  }, 0);
+  return (eps || []).reduce((sum, ep) => sum + getServerEpisodeChapterCount(ep), 0);
 }
 
 async function checkEpisodeOverlap(seriesId, rStart, rEnd, excludeId = '') {
@@ -1630,7 +1661,7 @@ async function handleRequest(req, res) {
           entry_type: ep.entry_type || 'single',
           range_start: ep.range_start ?? ep.batchFrom ?? ep.num,
           range_end: ep.range_end ?? ep.batchTo ?? ep.num,
-          chapter_count: ep.chapter_count || 1,
+          chapter_count: getServerEpisodeChapterCount(ep),
           earlyAccessUntil: ep.earlyAccessUntil || '',
           date: ep.date,
           publishedAt: ep.publishedAt || ep.updatedAt || '',
@@ -2384,7 +2415,21 @@ async function handleRequest(req, res) {
         const episodesBySeries = {};
         for (const doc of epDocs) {
           if (!ownIds.has(doc.data.seriesId)) continue;
-          const ep = { id: doc.id, approvalStatus: doc.data.approvalStatus || 'approved', ...doc.data };
+          const raw = doc.data || {};
+          const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
+          const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...raw, display_title: dTitle });
+          const chCount = getServerEpisodeChapterCount({ ...raw, display_title: dTitle, range_start: rStart, range_end: rEnd });
+          const ep = {
+            id: doc.id,
+            approvalStatus: raw.approvalStatus || 'approved',
+            ...raw,
+            display_title: dTitle,
+            title: dTitle,
+            entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (raw.entry_type || 'single'),
+            range_start: rStart,
+            range_end: rEnd,
+            chapter_count: chCount,
+          };
           delete ep.content;
           if (!episodesBySeries[ep.seriesId]) episodesBySeries[ep.seriesId] = [];
           episodesBySeries[ep.seriesId].push(ep);
@@ -2529,9 +2574,12 @@ async function handleRequest(req, res) {
           return sendJson(req, res, 403, { error: 'اجازه ویرایش این اثر را ندارید.' });
         }
         const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
-        const hasRange = Number.isFinite(Number(b.range_start ?? b.fromNum)) && Number.isFinite(Number(b.range_end ?? b.toNum)) && Number(b.range_start ?? b.fromNum) >= 1;
-        const fromNum = hasRange ? Math.floor(Number(b.range_start ?? b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
-        const toNum = hasRange ? Math.floor(Number(b.range_end ?? b.toNum)) : fromNum;
+        const inferred = inferEpisodeRangeFromTitle(rawBtnText);
+        const rawRS = Number(b.range_start ?? b.fromNum);
+        const rawRE = Number(b.range_end ?? b.toNum);
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 1 && (rawRE > rawRS || !inferred);
+        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1));
+        const toNum = hasExplicitRange ? Math.floor(rawRE) : (inferred ? inferred.end : fromNum);
         if (fromNum > toNum || (toNum - fromNum + 1) > 2000) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
@@ -2550,7 +2598,10 @@ async function handleRequest(req, res) {
         const batchGroupId = `batch-${fromNum}-${toNum}-${crypto.randomBytes(3).toString('hex')}`;
         const batchLabel = rawBtnText || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`);
         const entryType = fromNum === toNum ? 'single' : 'range';
-        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (toNum - fromNum + 1);
+        const spanCount = toNum - fromNum + 1;
+        const explicitCC = Number(b.chapter_count);
+        const hasManualCC = Number.isFinite(explicitCC) && explicitCC > 0 && Math.floor(explicitCC) !== 1 && Math.floor(explicitCC) !== spanCount;
+        const chapterCount = (Number.isFinite(explicitCC) && explicitCC > 1) ? Math.floor(explicitCC) : spanCount;
         const epDoc = {
           id,
           seriesId,
@@ -2561,6 +2612,7 @@ async function handleRequest(req, res) {
           range_start: fromNum,
           range_end: toNum,
           chapter_count: chapterCount,
+          chapter_count_explicit: hasManualCC,
           title: batchLabel,
           date: dateLabel,
           publishedAt,
@@ -2602,9 +2654,16 @@ async function handleRequest(req, res) {
         if (!isOwner && String(sDoc.data.publisherId || '') !== caller.tgId) {
           return sendJson(req, res, 403, { error: 'اجازه افزودن قسمت به این اثر را ندارید.' });
         }
-        const num = Number(b.num) || 1;
-        const rangeStart = Number.isFinite(Number(b.range_start)) ? Number(b.range_start) : num;
-        const rangeEnd = Number.isFinite(Number(b.range_end)) ? Number(b.range_end) : rangeStart;
+        const rawDisplayTitle = b.display_title !== undefined ? b.display_title : (b.title !== undefined ? b.title : '');
+        const displayTitle = cleanStr(rawDisplayTitle, 160);
+        const inferred = inferEpisodeRangeFromTitle(displayTitle);
+        const rawNum = Number(b.num);
+        const num = Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (inferred ? inferred.start : 1);
+        const rawRS = Number(b.range_start);
+        const rawRE = Number(b.range_end);
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRE > rawRS;
+        const rangeStart = hasExplicitRange ? rawRS : (inferred && (!Number.isFinite(rawRS) || rawRS === rawRE) ? inferred.start : (Number.isFinite(rawRS) ? rawRS : num));
+        const rangeEnd = hasExplicitRange ? rawRE : (inferred && (!Number.isFinite(rawRE) || rawRS === rawRE) ? inferred.end : rangeStart);
         if (rangeStart > rangeEnd) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
@@ -2613,10 +2672,11 @@ async function handleRequest(req, res) {
         if (overlap) {
           return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
         }
-        const rawDisplayTitle = b.display_title !== undefined ? b.display_title : (b.title !== undefined ? b.title : '');
-        const displayTitle = cleanStr(rawDisplayTitle, 160);
         const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
-        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
+        const spanCount = rangeEnd >= rangeStart ? (Math.floor(rangeEnd) - Math.floor(rangeStart) + 1) : 1;
+        const explicitCC = Number(b.chapter_count);
+        const hasManualCC = Number.isFinite(explicitCC) && explicitCC > 0 && Math.floor(explicitCC) !== 1 && Math.floor(explicitCC) !== spanCount;
+        const chapterCount = (Number.isFinite(explicitCC) && explicitCC > 1) ? Math.floor(explicitCC) : spanCount;
         const isFreeNovel = sDoc.data.type === 'وب‌ناول' || Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
@@ -2631,6 +2691,7 @@ async function handleRequest(req, res) {
           range_start: rangeStart,
           range_end: rangeEnd,
           chapter_count: chapterCount,
+          chapter_count_explicit: hasManualCC,
           title: displayTitle,
           date: cleanStr(b.date || 'امروز', 40),
           publishedAt,
@@ -2744,17 +2805,16 @@ async function handleRequest(req, res) {
         const episodesBySeries = {};
         for (const doc of epDocs) {
           const raw = doc.data || {};
-          const rStart = Number.isFinite(Number(raw.range_start ?? raw.batchFrom)) ? Number(raw.range_start ?? raw.batchFrom) : (Number(raw.num) || 1);
-          const rEnd = Number.isFinite(Number(raw.range_end ?? raw.batchTo)) ? Number(raw.range_end ?? raw.batchTo) : rStart;
-          const chCount = Number.isFinite(Number(raw.chapter_count)) && Number(raw.chapter_count) > 0 ? Math.floor(Number(raw.chapter_count)) : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
           const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
+          const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...raw, display_title: dTitle });
+          const chCount = getServerEpisodeChapterCount({ ...raw, display_title: dTitle, range_start: rStart, range_end: rEnd });
           const ep = {
             id: doc.id,
             approvalStatus: raw.approvalStatus || 'approved',
             ...raw,
             display_title: dTitle,
             title: dTitle,
-            entry_type: raw.entry_type || (rEnd > rStart ? 'range' : 'single'),
+            entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (raw.entry_type || 'single'),
             range_start: rStart,
             range_end: rEnd,
             chapter_count: chCount,
@@ -2962,16 +3022,15 @@ async function handleRequest(req, res) {
         ]);
         if (!epDoc) return sendJson(req, res, 404, { error: 'قسمت یافت نشد.' });
         const raw = epDoc.data || {};
-        const rStart = Number.isFinite(Number(raw.range_start ?? raw.batchFrom)) ? Number(raw.range_start ?? raw.batchFrom) : (Number(raw.num) || 1);
-        const rEnd = Number.isFinite(Number(raw.range_end ?? raw.batchTo)) ? Number(raw.range_end ?? raw.batchTo) : rStart;
-        const chCount = Number.isFinite(Number(raw.chapter_count)) && Number(raw.chapter_count) > 0 ? Math.floor(Number(raw.chapter_count)) : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
-        const dTitle = raw.display_title || raw.batchLabel || raw.title || '';
+        const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
+        const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...raw, display_title: dTitle });
+        const chCount = getServerEpisodeChapterCount({ ...raw, display_title: dTitle, range_start: rStart, range_end: rEnd });
         return sendJson(req, res, 200, {
           id: epDoc.id,
           ...raw,
           display_title: dTitle,
           title: dTitle,
-          entry_type: raw.entry_type || (rEnd > rStart ? 'range' : 'single'),
+          entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (raw.entry_type || 'single'),
           range_start: rStart,
           range_end: rEnd,
           chapter_count: chCount,
@@ -2996,9 +3055,12 @@ async function handleRequest(req, res) {
           return sendJson(req, res, 400, { error: 'لینک دانلود / ربات الزامی است.' });
         }
         const rawBtnText = cleanStr(b.display_title || b.buttonText || b.batchLabel || '', 160);
-        const hasRange = Number.isFinite(Number(b.range_start ?? b.fromNum)) && Number.isFinite(Number(b.range_end ?? b.toNum)) && Number(b.range_start ?? b.fromNum) >= 1;
-        const fromNum = hasRange ? Math.floor(Number(b.range_start ?? b.fromNum)) : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1);
-        const toNum = hasRange ? Math.floor(Number(b.range_end ?? b.toNum)) : fromNum;
+        const inferred = inferEpisodeRangeFromTitle(rawBtnText);
+        const rawRS = Number(b.range_start ?? b.fromNum);
+        const rawRE = Number(b.range_end ?? b.toNum);
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRS >= 1 && (rawRE > rawRS || !inferred);
+        const fromNum = hasExplicitRange ? Math.floor(rawRS) : (inferred ? inferred.start : (Number.isFinite(Number(b.num)) ? Math.floor(Number(b.num)) : 1));
+        const toNum = hasExplicitRange ? Math.floor(rawRE) : (inferred ? inferred.end : fromNum);
         if (fromNum > toNum) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
@@ -3009,7 +3071,10 @@ async function handleRequest(req, res) {
         }
         const batchLabel = rawBtnText || (fromNum === toNum ? `قسمت ${fromNum}` : `از قسمت ${fromNum} تا ${toNum}`);
         const entryType = fromNum === toNum ? 'single' : 'range';
-        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (toNum - fromNum + 1);
+        const spanCount = toNum - fromNum + 1;
+        const explicitCC = Number(b.chapter_count);
+        const hasManualCC = Number.isFinite(explicitCC) && explicitCC > 0 && Math.floor(explicitCC) !== 1 && Math.floor(explicitCC) !== spanCount;
+        const chapterCount = (Number.isFinite(explicitCC) && explicitCC > 1) ? Math.floor(explicitCC) : spanCount;
         const dateLabel = cleanStr(b.date || 'امروز', 40);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول';
         const nowIso = new Date().toISOString();
@@ -3026,6 +3091,7 @@ async function handleRequest(req, res) {
           range_start: fromNum,
           range_end: toNum,
           chapter_count: chapterCount,
+          chapter_count_explicit: hasManualCC,
           title: batchLabel,
           date: dateLabel,
           publishedAt,
@@ -3061,9 +3127,15 @@ async function handleRequest(req, res) {
       if (req.method === 'POST' && pathname === '/api/admin/episodes') {
         const b = await readJsonBody(req);
         const seriesId = cleanId(b.seriesId, 'work');
-        const num = Number(b.num) || 1;
-        const rangeStart = Number.isFinite(Number(b.range_start)) ? Number(b.range_start) : num;
-        const rangeEnd = Number.isFinite(Number(b.range_end)) ? Number(b.range_end) : rangeStart;
+        const displayTitle = cleanStr(b.display_title ?? b.title ?? '', 160);
+        const inferred = inferEpisodeRangeFromTitle(displayTitle);
+        const rawNum = Number(b.num);
+        const num = Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (inferred ? inferred.start : 1);
+        const rawRS = Number(b.range_start);
+        const rawRE = Number(b.range_end);
+        const hasExplicitRange = Number.isFinite(rawRS) && Number.isFinite(rawRE) && rawRE > rawRS;
+        const rangeStart = hasExplicitRange ? rawRS : (inferred && (!Number.isFinite(rawRS) || rawRS === rawRE) ? inferred.start : (Number.isFinite(rawRS) ? rawRS : num));
+        const rangeEnd = hasExplicitRange ? rawRE : (inferred && (!Number.isFinite(rawRE) || rawRS === rawRE) ? inferred.end : rangeStart);
         if (rangeStart > rangeEnd) {
           return sendJson(req, res, 400, { error: 'شماره قسمت شروع نمی‌تواند بزرگ‌تر از پایان باشد.' });
         }
@@ -3072,9 +3144,11 @@ async function handleRequest(req, res) {
         if (overlap) {
           return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
         }
-        const displayTitle = cleanStr(b.display_title ?? b.title ?? '', 160);
         const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
-        const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
+        const spanCount = rangeEnd >= rangeStart ? (Math.floor(rangeEnd) - Math.floor(rangeStart) + 1) : 1;
+        const explicitCC = Number(b.chapter_count);
+        const hasManualCC = Number.isFinite(explicitCC) && explicitCC > 0 && Math.floor(explicitCC) !== 1 && Math.floor(explicitCC) !== spanCount;
+        const chapterCount = (Number.isFinite(explicitCC) && explicitCC > 1) ? Math.floor(explicitCC) : spanCount;
         const isFreeNovel = Boolean(b.isFreeNovel);
         const pages = isFreeNovel ? [] : (Array.isArray(b.pages) ? b.pages.map(x => cleanStr(x, 2000)).filter(Boolean) : []);
         const nowIso = new Date().toISOString();
@@ -3089,6 +3163,7 @@ async function handleRequest(req, res) {
           range_start: rangeStart,
           range_end: rangeEnd,
           chapter_count: chapterCount,
+          chapter_count_explicit: hasManualCC,
           title: displayTitle,
           date: cleanStr(b.date || 'امروز', 40),
           publishedAt,
