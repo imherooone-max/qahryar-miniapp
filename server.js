@@ -82,10 +82,11 @@ function cacheDeleteDoc(col, docId) {
 }
 
 // ---------- Short-Lived Catalog Cache ----------
+const TELEGRAM_API_ORIGIN = String(process.env.TELEGRAM_API_ORIGIN || 'https://api.telegram.org').replace(/\/+$/, '');
 const CATALOG_TTL_MS = 15000;
 let catalogCache = { data: null, expiresAt: 0, inflight: null };
 let vipCache = { docs: null, expiresAt: 0, inflight: null };
-let botTokenCache = { token: '', botUsername: '', channelChatId: '', expiresAt: 0 };
+let botTokenCache = { token: '', botUsername: '', miniAppShortName: '', miniAppUrl: '', channelChatId: '', expiresAt: 0 };
 let notificationsCache = { items: null, expiresAt: 0 };
 
 function invalidateCatalogCache() {
@@ -641,6 +642,19 @@ function normalizeReactions(raw) {
   };
 }
 
+async function fetchTelegramBotUsername(token) {
+  if (!token || !/^\d+:[A-Za-z0-9_-]{20,}$/.test(String(token).trim())) return '';
+  try {
+    const res = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${token}/getMe`, {}, 4000);
+    const json = await res.json().catch(() => ({}));
+    return (json && json.ok && json.result && json.result.username)
+      ? String(json.result.username).replace(/^@/, '').trim()
+      : '';
+  } catch {
+    return '';
+  }
+}
+
 async function getTelegramBotConfig() {
   const now = Date.now();
   if (botTokenCache.expiresAt > now) {
@@ -653,10 +667,158 @@ async function getTelegramBotConfig() {
   const priv = (privDoc && privDoc.data) || {};
   const set = (setDoc && setDoc.data) || {};
   const token = cleanStr(process.env.TELEGRAM_BOT_TOKEN || priv.botToken || '', 240);
-  const botUsername = cleanStr(priv.botUsername || set.botUsername || '', 64).replace(/^@/, '');
+  let botUsername = cleanStr(priv.botUsername || set.botUsername || '', 64).replace(/^@/, '').trim();
+  const miniAppShortName = cleanStr(priv.miniAppShortName || priv.short_name || set.miniAppShortName || '', 64).replace(/^\/+|\/+$/g, '').trim();
+  const miniAppUrl = cleanStr(priv.miniAppUrl || set.miniAppUrl || process.env.PUBLIC_MINIAPP_URL || 'https://imherooone-max.github.io/qahryar-miniapp/', 500);
   const channelChatId = cleanStr(priv.channelChatId || set.channelChatId || '', 80);
-  botTokenCache = { token, botUsername, channelChatId, expiresAt: now + 60000 };
+  if (token && !botUsername) {
+    const realName = await fetchTelegramBotUsername(token);
+    if (realName) {
+      botUsername = realName;
+      fsSetDoc('privateConfig', 'telegram', {
+        ...priv,
+        botToken: priv.botToken || '',
+        botUsername: realName,
+        miniAppShortName,
+        miniAppUrl,
+        channelChatId,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  }
+  botTokenCache = { token, botUsername, miniAppShortName, miniAppUrl, channelChatId, expiresAt: now + 60000 };
   return botTokenCache;
+}
+
+const SHORT_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+function generateUniqueShortCode(usedSet, seedId = '') {
+  const used = usedSet instanceof Set ? usedSet : new Set();
+  if (seedId) {
+    const hash = crypto.createHash('sha256').update(String(seedId)).digest();
+    let candidate = '';
+    for (let i = 0; i < 6; i++) {
+      candidate += SHORT_CODE_ALPHABET[hash[i] % SHORT_CODE_ALPHABET.length];
+    }
+    if (!used.has(candidate.toLowerCase())) {
+      used.add(candidate.toLowerCase());
+      return candidate;
+    }
+  }
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const bytes = crypto.randomBytes(6);
+    let candidate = '';
+    for (let i = 0; i < 6; i++) {
+      candidate += SHORT_CODE_ALPHABET[bytes[i] % SHORT_CODE_ALPHABET.length];
+    }
+    if (!used.has(candidate.toLowerCase())) {
+      used.add(candidate.toLowerCase());
+      return candidate;
+    }
+  }
+  const fallback = 'w' + Date.now().toString(36).slice(-5).toLowerCase();
+  used.add(fallback);
+  return fallback;
+}
+
+function buildSeriesDeepLink(cfg, series) {
+  const bot = String((cfg && cfg.botUsername) || '').replace(/^@/, '').trim();
+  const code = String((series && (series.short_code || series.id)) || '').trim();
+  const app = String((cfg && (cfg.miniAppShortName || cfg.short_name)) || '').replace(/^\/+|\/+$/g, '').trim();
+  if (!bot) return '';
+  if (!code) return `https://t.me/${bot}${app ? '/' + app : ''}`;
+  if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
+  return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+}
+
+function appendTimestampParam(rawUrl, ts) {
+  const s = String(rawUrl || '').trim();
+  if (!s || s.startsWith('data:') || !ts) return s;
+  const cleanTs = encodeURIComponent(String(ts));
+  if (/([?&])t=[^&]*/i.test(s)) {
+    return s.replace(/([?&])t=[^&]*/i, `$1t=${cleanTs}`);
+  }
+  return `${s}${s.includes('?') ? '&' : '?'}t=${cleanTs}`;
+}
+
+function stripTimestampParam(rawUrl) {
+  return String(rawUrl || '')
+    .trim()
+    .replace(/([?&])(?:t|v)=[^&]*(?:&|$)/gi, (m, sep) => (m.endsWith('&') ? sep : ''))
+    .replace(/[?&]$/, '');
+}
+
+function normalizeCoverRef(raw) {
+  const s = String(raw || '').trim();
+  if (!s || /^blob:/i.test(s)) return '';
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:') || s.startsWith('/')) {
+    return s;
+  }
+  return '/' + s.replace(/^\.\//, '');
+}
+
+function isSelfCoverRoute(raw, seriesId) {
+  if (!raw || !seriesId) return false;
+  const basePath = String(raw).split('?')[0].trim();
+  return basePath === `/api/covers/${seriesId}` || basePath === `/api/covers/${encodeURIComponent(seriesId)}`;
+}
+
+async function resolveSeriesCoverUpdate(b, oldData, seriesId) {
+  const oldRaw = normalizeCoverRef(oldData && oldData.customCover ? String(oldData.customCover) : '');
+  const oldSafe = (oldRaw && !isSelfCoverRoute(oldRaw, seriesId)) ? oldRaw : '';
+  const oldVersion = cleanStr((oldData && oldData.coverVersion) || '', 40);
+
+  if (b && b.clearCover === true) {
+    return { customCover: '', coverVersion: String(Date.now()) };
+  }
+
+  const hasCoverKey = b && (
+    b.customCover !== undefined ||
+    b.coverUrl !== undefined ||
+    b.posterUrl !== undefined ||
+    b.poster !== undefined ||
+    b.cover !== undefined
+  );
+  if (!hasCoverKey) {
+    return { customCover: oldSafe, coverVersion: oldVersion };
+  }
+
+  const rawProvided = String(b.customCover ?? b.coverUrl ?? b.posterUrl ?? b.poster ?? b.cover ?? '').trim();
+  if (/^blob:/i.test(rawProvided)) {
+    const err = new Error('لینک موقت blob برای پوستر مجاز نیست؛ از آپلود مستقیم، گالری یا لینک معتبر استفاده کنید.');
+    err.status = 400;
+    throw err;
+  }
+  if (!rawProvided) {
+    return { customCover: oldSafe, coverVersion: oldVersion };
+  }
+
+  let normalized = normalizeCoverRef(cleanStr(rawProvided, 2000000));
+  if (isSelfCoverRoute(normalized, seriesId)) {
+    return { customCover: oldSafe, coverVersion: oldVersion };
+  }
+
+  const otherCoverMatch = String(normalized.split('?')[0] || '').match(/^\/api\/covers\/([^/]+)$/);
+  if (otherCoverMatch) {
+    const otherSid = cleanId(decodeURIComponent(otherCoverMatch[1]), 's');
+    const otherDoc = await fsGetDoc('series', otherSid).catch(() => null);
+    const resolvedOther = otherDoc && otherDoc.data ? normalizeCoverRef(otherDoc.data.customCover) : '';
+    if (resolvedOther && !isSelfCoverRoute(resolvedOther, otherSid)) {
+      normalized = resolvedOther;
+    }
+  }
+
+  const tsNow = String(Date.now());
+  const nextComparable = stripTimestampParam(normalized);
+  const oldComparable = stripTimestampParam(oldSafe);
+  const wasReplaced = Boolean(b.coverReplaced === true || b.forceCoverTimestamp === true || nextComparable !== oldComparable);
+
+  if (!wasReplaced && oldSafe) {
+    return { customCover: oldSafe, coverVersion: oldVersion || tsNow };
+  }
+  const finalCover = (!normalized.startsWith('data:') && (normalized.startsWith('http://') || normalized.startsWith('https://') || normalized.startsWith('/')))
+    ? appendTimestampParam(normalized, tsNow)
+    : normalized;
+  return { customCover: finalCover, coverVersion: tsNow };
 }
 
 function verifyTelegramInitData(initData, botToken = TELEGRAM_BOT_TOKEN, maxAgeSec = 604800) {
@@ -892,11 +1054,26 @@ async function getCatalogSnapshot() {
       };
       const covers = new Map();
       const seriesList = [];
+      const seriesByShortCode = new Map();
+      const usedShortCodes = new Set();
+      for (const doc of seriesDocs) {
+        const sc = String((doc.data && doc.data.short_code) || '').trim();
+        if (sc) usedShortCodes.add(sc.toLowerCase());
+      }
+      const missingShortCodeUpdates = [];
 
       for (const doc of seriesDocs) {
         const s = { id: doc.id, ...doc.data };
-        const rawCover = s.customCover || '';
-        if (rawCover) covers.set(s.id, rawCover);
+        const rawCoverVal = normalizeCoverRef(s.customCover || '');
+        const safeRawCover = (rawCoverVal && !isSelfCoverRoute(rawCoverVal, s.id)) ? rawCoverVal : '';
+        if (safeRawCover) covers.set(s.id, safeRawCover);
+
+        let shortCode = String(s.short_code || '').trim();
+        if (!shortCode) {
+          shortCode = generateUniqueShortCode(usedShortCodes, s.id);
+          missingShortCodeUpdates.push({ id: doc.id, short_code: shortCode });
+        }
+
         const {
           customCover: _omit,
           episodeCount: _omitEpCount,
@@ -906,6 +1083,8 @@ async function getCatalogSnapshot() {
           epCount: _omitEpCnt,
           ...light
         } = s;
+        light.short_code = shortCode;
+        light.coverVersion = cleanStr(s.coverVersion || '', 40);
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
         light.publisherName = normalizePublisherName(s.publisherName);
@@ -913,12 +1092,24 @@ async function getCatalogSnapshot() {
         light.publisherUsername = normalizePublisherChannel(s.publisherUsername);
         light.earlyAccessUntil = s.earlyAccessUntil || '';
         light.reactions = normalizeReactions(s.reactions);
-        if (rawCover.startsWith('http://') || rawCover.startsWith('https://') || rawCover.startsWith('/')) {
-          light.coverUrl = rawCover;
-        } else if (rawCover.startsWith('data:')) {
+
+        const coverVer = light.coverVersion || s.updatedAt || '1';
+        if (safeRawCover.startsWith('http://') || safeRawCover.startsWith('https://') || safeRawCover.startsWith('/')) {
+          light.coverUrl = (light.coverVersion && !/([?&])t=/.test(safeRawCover) && safeRawCover.startsWith('/'))
+            ? appendTimestampParam(safeRawCover, light.coverVersion)
+            : safeRawCover;
+        } else if (safeRawCover.startsWith('data:')) {
           light.hasServerCover = true;
+          light.coverUrl = `/api/covers/${encodeURIComponent(s.id)}?t=${encodeURIComponent(coverVer)}`;
         }
         seriesList.push(light);
+        seriesByShortCode.set(shortCode.toLowerCase(), light);
+      }
+
+      if (missingShortCodeUpdates.length) {
+        Promise.all(
+          missingShortCodeUpdates.map(u => fsUpdateFields('series', u.id, { short_code: u.short_code }).catch(() => {}))
+        ).catch(() => {});
       }
 
       seriesList.sort((a, b) => {
@@ -996,7 +1187,7 @@ async function getCatalogSnapshot() {
         arr.sort((a, b) => String(b.id).localeCompare(String(a.id)));
       }
 
-      const data = { settings, seriesList, covers, epsBySeries, epMetaById, commentsBySeries };
+      const data = { settings, seriesList, seriesByShortCode, covers, epsBySeries, epMetaById, commentsBySeries };
       catalogCache.data = data;
       catalogCache.expiresAt = Date.now() + CATALOG_TTL_MS;
       return data;
@@ -1327,11 +1518,55 @@ async function handleTelegramWebhookUpdate(update) {
     if (msg.text && msg.text.startsWith('/start')) {
       const cfg = await getTelegramBotConfig();
       if (cfg.token) {
-        await sendTelegramBotMessage({
-          chatId,
-          title: 'خوش آمدید به استودیو قهریار',
-          message: 'حساب شما برای دریافت اعلان قسمت‌های جدید و اطلاعیه‌های مینی‌اپ قهریار ثبت شد ✅',
-        }).catch(() => {});
+        const startMatch = String(msg.text || '').trim().match(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+([^\s]+))?/i);
+        const startPayload = startMatch && startMatch[1] ? String(startMatch[1]).trim() : '';
+        const rawCode = startPayload.startsWith('w_') ? startPayload.slice(2).trim() : startPayload;
+        const webAppBase = String(cfg.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/').trim();
+        let targetSeries = null;
+        if (rawCode) {
+          const cat = await getCatalogSnapshot().catch(() => null);
+          if (cat) {
+            targetSeries = (cat.seriesByShortCode && cat.seriesByShortCode.get(rawCode.toLowerCase()))
+              || cat.seriesList.find(s => s.id === rawCode)
+              || null;
+          }
+        }
+        if (targetSeries && targetSeries.approvalStatus !== 'rejected' && targetSeries.visibility !== 'none') {
+          const code = targetSeries.short_code || targetSeries.id;
+          const workAppUrl = /^https:\/\//i.test(webAppBase)
+            ? `${webAppBase}${webAppBase.includes('?') ? '&' : '?'}work=${encodeURIComponent(code)}&startapp=${encodeURIComponent(code)}`
+            : '';
+          await sendTelegramBotMessage({
+            chatId,
+            title: targetSeries.titleFa || 'مشاهده اثر در قهریار',
+            message: `${targetSeries.type || 'اثر'} • ${targetSeries.status || 'در حال انتشار'}\nبرای باز کردن مستقیم صفحه این اثر در مینی‌اپ روی دکمه زیر کلیک کنید:`,
+            seriesId: targetSeries.id,
+            shortCode: code,
+            replyMarkup: workAppUrl
+              ? { inline_keyboard: [[{ text: `📖 مشاهده «${cleanStr(targetSeries.titleFa || 'اثر', 38)}»`, web_app: { url: workAppUrl } }]] }
+              : undefined,
+          }).catch(() => {});
+        } else if (startPayload.startsWith('w_')) {
+          const fallbackBtn = /^https:\/\//i.test(webAppBase)
+            ? { inline_keyboard: [[{ text: '📖 ورود به مینی‌اپ قهریار', web_app: { url: webAppBase } }]] }
+            : undefined;
+          await sendTelegramBotMessage({
+            chatId,
+            title: 'استودیو قهریار',
+            message: 'اثر مورد نظر یافت نشد یا در دسترس نیست. می‌توانید از دکمه زیر وارد صفحه اصلی مینی‌اپ شوید:',
+            replyMarkup: fallbackBtn,
+          }).catch(() => {});
+        } else {
+          const homeBtn = /^https:\/\//i.test(webAppBase)
+            ? { inline_keyboard: [[{ text: '📖 ورود به مینی‌اپ قهریار', web_app: { url: webAppBase } }]] }
+            : undefined;
+          await sendTelegramBotMessage({
+            chatId,
+            title: 'خوش آمدید به استودیو قهریار',
+            message: 'حساب شما برای دریافت اعلان قسمت‌های جدید و اطلاعیه‌های مینی‌اپ قهریار ثبت شد ✅',
+            replyMarkup: homeBtn,
+          }).catch(() => {});
+        }
       }
     }
     return { handled: true, type: 'subscriber', chatId };
@@ -1391,12 +1626,12 @@ async function createNotificationDoc({
   return doc;
 }
 
-async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' }) {
+async function sendTelegramBotMessage({ chatId, title, message, seriesId = '', shortCode = '', replyMarkup = null }) {
   const cfg = await getTelegramBotConfig();
   if (!cfg.token || !chatId) {
     return { ok: false, skipped: true, error: 'توکن یا آیدی مقصد مشخص نشده است.' };
   }
-  const apiBase = `https://api.telegram.org/bot${cfg.token}`;
+  const apiBase = `${TELEGRAM_API_ORIGIN}/bot${cfg.token}`;
   const text = `🔔 <b>${escapeTelegramHtml(title)}</b>\n\n${escapeTelegramHtml(message)}`;
   const payload = {
     chat_id: chatId,
@@ -1404,13 +1639,15 @@ async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' })
     parse_mode: 'HTML',
     disable_web_page_preview: false,
   };
-  if (seriesId || cfg.botUsername) {
-    const miniAppUrl = cfg.botUsername
-      ? `https://t.me/${cfg.botUsername}${seriesId ? '?startapp=' + encodeURIComponent(seriesId) : ''}`
-      : `https://qahryar-miniapp-11056337461.us-east1.run.app/${seriesId ? '#series-' + encodeURIComponent(seriesId) : ''}`;
-    payload.reply_markup = {
-      inline_keyboard: [[{ text: '📖 مشاهده در مینی‌اپ قهریار', url: miniAppUrl }]],
-    };
+  if (replyMarkup) {
+    payload.reply_markup = replyMarkup;
+  } else {
+    const deepLink = buildSeriesDeepLink(cfg, (seriesId || shortCode) ? { id: seriesId, short_code: shortCode } : null);
+    if (deepLink) {
+      payload.reply_markup = {
+        inline_keyboard: [[{ text: '📖 مشاهده در مینی‌اپ قهریار', url: deepLink }]],
+      };
+    }
   }
   try {
     const resp = await fetchWithTimeout(`${apiBase}/sendMessage`, {
@@ -1454,6 +1691,8 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
     ? `\n🏷 ژانرها: ${escapeTelegramHtml(s.genres.slice(0, 4).join(' • '))}`
     : '';
   const noteLine = customNote ? `\n\n📌 ${escapeTelegramHtml(customNote)}` : '';
+  const deepLink = buildSeriesDeepLink(cfg, { ...s, id: seriesId });
+  const linkLine = deepLink ? `\n\n🔗 لینک کوتاه اثر: ${escapeTelegramHtml(deepLink)}` : '';
   const caption =
     `🔥 <b>${titleFa}</b>\n` +
     `🎭 نوع: <b>${typeLabel}</b> | 📌 وضعیت: <b>${statusLabel}</b> | ⭐ <b>${s.rating || '4.8'}</b>` +
@@ -1462,20 +1701,29 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
     `\n✍️ انتشاردهنده: <b>${publisherName}</b>` +
     (shortSyn ? `\n\n📝 ${shortSyn}` : '') +
     noteLine +
+    linkLine +
     `\n\n👇 برای مطالعه یا دانلود از دکمه‌های شیشه‌ای زیر استفاده کنید:`;
 
-  const miniAppUrl = cfg.botUsername
-    ? `https://t.me/${cfg.botUsername}?startapp=${encodeURIComponent(seriesId)}`
-    : `https://qahryar-miniapp-11056337461.us-east1.run.app/#series-${encodeURIComponent(seriesId)}`;
+  const miniAppUrl = deepLink
+    || `https://qahryar-miniapp-11056337461.us-east1.run.app/#work-${encodeURIComponent(s.short_code || seriesId)}`;
   const downloadUrl = (latestEpisode && latestEpisode.botDownloadUrl) || s.uploadBotUrl || '';
   const row1 = [{ text: '📖 مشاهده و مطالعه در مینی‌اپ', url: miniAppUrl }];
   if (/^https?:\/\//i.test(downloadUrl)) {
     row1.push({ text: '📥 دانلود از ربات', url: downloadUrl });
   }
   const inlineKeyboard = [row1];
-  const coverUrl = String(s.customCover || '');
+  const rawCoverStr = normalizeCoverRef(s.customCover || '');
+  const publicBackendBase = String(process.env.PUBLIC_BASE_URL || 'https://qahryar-miniapp-11056337461.us-east1.run.app').replace(/\/+$/, '');
+  let coverUrl = '';
+  if (/^https?:\/\//i.test(rawCoverStr)) {
+    coverUrl = rawCoverStr;
+  } else if (rawCoverStr.startsWith('/')) {
+    coverUrl = `${publicBackendBase}${rawCoverStr}`;
+  } else if (rawCoverStr.startsWith('data:')) {
+    coverUrl = `${publicBackendBase}/api/covers/${encodeURIComponent(seriesId)}?t=${encodeURIComponent(s.coverVersion || Date.now())}`;
+  }
   const hasHttpsCover = /^https?:\/\//i.test(coverUrl);
-  const apiBase = `https://api.telegram.org/bot${cfg.token}`;
+  const apiBase = `${TELEGRAM_API_ORIGIN}/bot${cfg.token}`;
 
   const postJson = async (method, payload) => {
     try {
@@ -1594,11 +1842,22 @@ async function handleRequest(req, res) {
     if (req.method === 'GET' && coverMatch) {
       const sid = cleanId(decodeURIComponent(coverMatch[1]), 's');
       const cat = await getCatalogSnapshot();
-      const rawCover = cat.covers.get(sid) || '';
-      if (!rawCover) {
+      let rawCover = normalizeCoverRef(cat.covers.get(sid) || '');
+      if (!rawCover || isSelfCoverRoute(rawCover, sid)) {
         res.writeHead(404);
         res.end();
         return;
+      }
+      const otherCover = String(rawCover.split('?')[0] || '').match(/^\/api\/covers\/([^/]+)$/);
+      if (otherCover) {
+        const otherSid = cleanId(decodeURIComponent(otherCover[1]), 's');
+        const resolved = normalizeCoverRef(cat.covers.get(otherSid) || '');
+        if (!resolved || isSelfCoverRoute(resolved, otherSid) || isSelfCoverRoute(resolved, sid)) {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+        rawCover = resolved;
       }
       if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
         res.writeHead(302, { Location: rawCover, 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
@@ -1606,7 +1865,8 @@ async function handleRequest(req, res) {
         return;
       }
       if (rawCover.startsWith('/api/page-asset/')) {
-        const aid = cleanId(decodeURIComponent(rawCover.replace(/^\/api\/page-asset\//, '')), 'PA');
+        const rawAid = String(rawCover.split('?')[0] || '').replace(/^\/api\/page-asset\//, '');
+        const aid = cleanId(decodeURIComponent(rawAid), 'PA');
         const assetDoc = await fsGetDoc('pageAssets', aid).catch(() => null);
         const assetDataUrl = assetDoc && assetDoc.data && assetDoc.data.dataUrl ? String(assetDoc.data.dataUrl) : '';
         const assetMatch = assetDataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -1622,7 +1882,7 @@ async function handleRequest(req, res) {
           return;
         }
       }
-      if (rawCover.startsWith('/') && rawCover !== pathname) {
+      if (rawCover.startsWith('/') && String(rawCover.split('?')[0]) !== pathname) {
         res.writeHead(302, { Location: rawCover, 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
         res.end();
         return;
@@ -1633,7 +1893,7 @@ async function handleRequest(req, res) {
         res.writeHead(200, {
           'Content-Type': dataMatch[1],
           'Content-Length': buf.length,
-          'Cache-Control': 'public, max-age=86400',
+          'Cache-Control': 'public, max-age=3600',
           'Access-Control-Allow-Origin': '*',
         });
         res.end(buf);
@@ -1756,7 +2016,13 @@ async function handleRequest(req, res) {
         role,
         allowedTypes,
         channelProfile: (profile && profile.channelProfile) || null,
-        settings: { ...(cat.settings || {}), channelUrl: (cat.settings && cat.settings.channelUrl) || 'http://t.me/Qahryar', botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '' },
+        settings: {
+          ...(cat.settings || {}),
+          channelUrl: (cat.settings && cat.settings.channelUrl) || 'http://t.me/Qahryar',
+          botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '',
+          miniAppShortName: botCfg.miniAppShortName || (cat.settings && cat.settings.miniAppShortName) || '',
+          miniAppUrl: botCfg.miniAppUrl || (cat.settings && cat.settings.miniAppUrl) || 'https://imherooone-max.github.io/qahryar-miniapp/',
+        },
         vipStatus,
         epCountsSyncedV2: true,
         series: visible,
@@ -2443,26 +2709,36 @@ async function handleRequest(req, res) {
       }
 
       if (req.method === 'GET' && pathname === '/api/channel-admin/overview') {
-        const [seriesDocs, epDocs, commDocs] = await Promise.all([
+        const [seriesDocs, epDocs, commDocs, botCfg] = await Promise.all([
           fsListCollection('series', { fresh: true }),
           fsListCollection('episodes', { fresh: true }),
           fsListCollection('comments', { fresh: true }),
+          getTelegramBotConfig(),
         ]);
+        const usedSc = new Set(seriesDocs.map(d => String((d.data && d.data.short_code) || '').trim().toLowerCase()).filter(Boolean));
         const ownSeries = seriesDocs
           .filter(d => isOwner || String(d.data.publisherId || '') === caller.tgId)
           .map(d => {
             const { customCover, ...rest } = d.data;
+            const safeRaw = normalizeCoverRef(customCover || '');
+            const validRaw = (safeRaw && !isSelfCoverRoute(safeRaw, d.id)) ? safeRaw : '';
+            const cVer = d.data.coverVersion || d.data.updatedAt || '1';
+            const sc = d.data.short_code || generateUniqueShortCode(usedSc, d.id);
+            if (!d.data.short_code) fsUpdateFields('series', d.id, { short_code: sc }).catch(() => {});
             return {
               ...rest,
               id: d.id,
+              short_code: sc,
+              coverVersion: d.data.coverVersion || '',
               approvalStatus: d.data.approvalStatus || 'approved',
               publisherName: normalizePublisherName(d.data.publisherName),
               publisherChannel: normalizePublisherChannel(d.data.publisherChannel),
               publisherUsername: normalizePublisherChannel(d.data.publisherUsername),
               reactions: normalizeReactions(d.data.reactions),
-              coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://') || customCover.startsWith('/'))
-                ? customCover
-                : (customCover ? `/api/covers/${d.id}` : ''),
+              hasCustomCover: Boolean(validRaw),
+              coverUrl: validRaw.startsWith('http://') || validRaw.startsWith('https://') || validRaw.startsWith('/')
+                ? ((d.data.coverVersion && validRaw.startsWith('/') && !/([?&])t=/.test(validRaw)) ? appendTimestampParam(validRaw, d.data.coverVersion) : validRaw)
+                : (validRaw ? `/api/covers/${encodeURIComponent(d.id)}?t=${encodeURIComponent(cVer)}` : ''),
             };
           });
         const ownIds = new Set(ownSeries.map(s => s.id));
@@ -2512,6 +2788,12 @@ async function handleRequest(req, res) {
             channelHandle: caller.username || '',
             bio: '',
           },
+          botConfigSummary: {
+            hasBotToken: Boolean(botCfg.token),
+            botUsername: botCfg.botUsername || '',
+            miniAppShortName: botCfg.miniAppShortName || '',
+            miniAppUrl: botCfg.miniAppUrl || '',
+          },
           series: ownSeries,
           episodesBySeries,
           comments,
@@ -2560,14 +2842,19 @@ async function handleRequest(req, res) {
         }
         const oldData = oldDoc ? oldDoc.data : {};
         const chProf = (profile && profile.channelProfile) || {};
-        const customCover = b.customCover !== undefined
-          ? cleanStr(b.customCover, 500000)
-          : (oldData.customCover || '');
+        const { customCover, coverVersion } = await resolveSeriesCoverUpdate(b, oldData, id);
+        let shortCode = String(oldData.short_code || '').trim();
+        if (!shortCode) {
+          const allSeriesDocs = await fsListCollection('series');
+          const used = new Set(allSeriesDocs.map(d => String((d.data && d.data.short_code) || '').trim().toLowerCase()).filter(Boolean));
+          shortCode = generateUniqueShortCode(used, id);
+        }
         const rating = Number.isFinite(Number(b.rating)) ? Math.round(Math.max(0, Math.min(5, Number(b.rating))) * 10) / 10 : (Number(oldData.rating) || 4.8);
         const views = Number.isFinite(Number(oldData.views)) ? Math.floor(Number(oldData.views)) : 350;
         const nowIso = new Date().toISOString();
         const data = {
           id,
+          short_code: shortCode,
           titleFa,
           titleEn: cleanStr(b.titleEn, 160),
           type: reqType,
@@ -2584,6 +2871,7 @@ async function handleRequest(req, res) {
           views,
           paletteIndex: Number.isFinite(Number(oldData.paletteIndex)) ? Number(oldData.paletteIndex) : Math.floor(Math.random() * 5),
           customCover,
+          coverVersion,
           genres: Array.isArray(b.genres) ? b.genres.map(x => cleanStr(x, 40)).filter(Boolean) : [],
           hashtags: Array.isArray(b.hashtags) ? b.hashtags.map(x => cleanStr(x, 40)).filter(Boolean) : [],
           reactions: normalizeReactions(oldData.reactions),
@@ -2847,21 +3135,29 @@ async function handleRequest(req, res) {
           fsListCollection('botChannels', { fresh: true }).catch(() => []),
           fsListCollection('botSubscribers', { fresh: true }).catch(() => []),
         ]);
+        const usedSc = new Set(seriesDocs.map(d => String((d.data && d.data.short_code) || '').trim().toLowerCase()).filter(Boolean));
         const series = seriesDocs.map(d => {
           const { customCover, ...rest } = d.data;
+          const safeRaw = normalizeCoverRef(customCover || '');
+          const validRaw = (safeRaw && !isSelfCoverRoute(safeRaw, d.id)) ? safeRaw : '';
+          const cVer = d.data.coverVersion || d.data.updatedAt || '1';
+          const sc = d.data.short_code || generateUniqueShortCode(usedSc, d.id);
+          if (!d.data.short_code) fsUpdateFields('series', d.id, { short_code: sc }).catch(() => {});
           return {
             ...rest,
             id: d.id,
+            short_code: sc,
+            coverVersion: d.data.coverVersion || '',
             approvalStatus: d.data.approvalStatus || 'approved',
             publisherId: d.data.publisherId || OWNER_TELEGRAM_ID,
             publisherName: normalizePublisherName(d.data.publisherName),
             publisherChannel: normalizePublisherChannel(d.data.publisherChannel),
             publisherUsername: normalizePublisherChannel(d.data.publisherUsername),
             reactions: normalizeReactions(d.data.reactions),
-            hasCustomCover: Boolean(customCover),
-            coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://') || customCover.startsWith('/'))
-              ? customCover
-              : (customCover ? `/api/covers/${d.id}` : ''),
+            hasCustomCover: Boolean(validRaw),
+            coverUrl: validRaw.startsWith('http://') || validRaw.startsWith('https://') || validRaw.startsWith('/')
+              ? ((d.data.coverVersion && validRaw.startsWith('/') && !/([?&])t=/.test(validRaw)) ? appendTimestampParam(validRaw, d.data.coverVersion) : validRaw)
+              : (validRaw ? `/api/covers/${encodeURIComponent(d.id)}?t=${encodeURIComponent(cVer)}` : ''),
           };
         });
         const episodesBySeries = {};
@@ -2940,6 +3236,8 @@ async function handleRequest(req, res) {
           botConfigSummary: {
             hasBotToken: Boolean(botCfg.token),
             botUsername: botCfg.botUsername || '',
+            miniAppShortName: botCfg.miniAppShortName || '',
+            miniAppUrl: botCfg.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/',
             channelChatId: botCfg.channelChatId || '',
           },
         });
@@ -2960,12 +3258,17 @@ async function handleRequest(req, res) {
         let views = Number(b.views);
         if (!Number.isFinite(views) || views < 0) views = Number(oldData.views) || 350;
 
-        const customCover = b.customCover !== undefined
-          ? cleanStr(b.customCover, 500000)
-          : (oldData.customCover || '');
+        const { customCover, coverVersion } = await resolveSeriesCoverUpdate(b, oldData, id);
+        let shortCode = String(oldData.short_code || '').trim();
+        if (!shortCode) {
+          const allSeriesDocs = await fsListCollection('series');
+          const used = new Set(allSeriesDocs.map(d => String((d.data && d.data.short_code) || '').trim().toLowerCase()).filter(Boolean));
+          shortCode = generateUniqueShortCode(used, id);
+        }
 
         const data = {
           id,
+          short_code: shortCode,
           titleFa,
           titleEn: cleanStr(b.titleEn, 160),
           type: ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول'].includes(b.type) ? b.type : 'مانهوا',
@@ -2982,6 +3285,7 @@ async function handleRequest(req, res) {
           views: Math.floor(views),
           paletteIndex: Number.isFinite(Number(oldData.paletteIndex)) ? Number(oldData.paletteIndex) : Math.floor(Math.random() * 5),
           customCover,
+          coverVersion,
           genres: Array.isArray(b.genres) ? b.genres.map(x => cleanStr(x, 40)).filter(Boolean) : [],
           hashtags: Array.isArray(b.hashtags) ? b.hashtags.map(x => cleanStr(x, 40)).filter(Boolean) : [],
           reactions: normalizeReactions(oldData.reactions),
@@ -3650,6 +3954,7 @@ async function handleRequest(req, res) {
         let telegramDelivery = null;
         if (b.sendTelegram) {
           const cfg = await getTelegramBotConfig();
+          const seriesShortCode = seriesId ? ((await fsGetDoc('series', seriesId).catch(() => null))?.data?.short_code || seriesId) : '';
           if (!cfg.token) {
             telegramDelivery = { ok: false, error: 'توکن ربات تنظیم نشده است.' };
           } else if (targetType === 'user' || targetType === 'channel') {
@@ -3657,7 +3962,7 @@ async function handleRequest(req, res) {
             if (!chatId) {
               telegramDelivery = { ok: false, error: 'آیدی مقصد مشخص نیست.' };
             } else {
-              telegramDelivery = await sendTelegramBotMessage({ chatId, title, message, seriesId });
+              telegramDelivery = await sendTelegramBotMessage({ chatId, title, message, seriesId, shortCode: seriesShortCode });
             }
           } else {
             const [subDocs, profDocs] = await Promise.all([
@@ -3687,7 +3992,7 @@ async function handleRequest(req, res) {
             let lastErr = '';
             for (let i = 0; i < targets.length; i++) {
               const cid = targets[i];
-              const r = await sendTelegramBotMessage({ chatId: cid, title, message, seriesId });
+              const r = await sendTelegramBotMessage({ chatId: cid, title, message, seriesId, shortCode: seriesShortCode });
               if (r.ok) sent++;
               else {
                 failed++;
@@ -3746,15 +4051,15 @@ async function handleRequest(req, res) {
         if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
         const chatTarget = rawTarget.startsWith('@') || /^-?\d+$/.test(rawTarget) ? rawTarget : `@${rawTarget}`;
         try {
-          const chatRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`, {}, 20000);
+          const chatRes = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`, {}, 20000);
           const chatData = await chatRes.json();
           if (!chatData.ok) return sendJson(req, res, 400, { error: chatData.description || 'کانال یافت نشد.' });
-          const meRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getMe`, {}, 20000);
+          const meRes = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${cfg.token}/getMe`, {}, 20000);
           const meData = await meRes.json();
           const botId = meData.ok && meData.result ? meData.result.id : null;
           let isAdmin = false;
           if (botId) {
-            const memRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`, {}, 20000);
+            const memRes = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`, {}, 20000);
             const memData = await memRes.json();
             isAdmin = memData.ok && memData.result && ['administrator', 'creator'].includes(memData.result.status);
           }
@@ -3778,7 +4083,7 @@ async function handleRequest(req, res) {
         const cfg = await getTelegramBotConfig();
         if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
         try {
-          const updRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'my_chat_member']))}`, {}, 20000);
+          const updRes = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${cfg.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'my_chat_member']))}`, {}, 20000);
           const updData = await updRes.json();
           let imported = 0;
           if (updData.ok && Array.isArray(updData.result)) {
@@ -3814,22 +4119,37 @@ async function handleRequest(req, res) {
         const oldPriv = await fsGetDoc('privateConfig', 'telegram').catch(() => null);
         const prev = (oldPriv && oldPriv.data) || {};
         const nextToken = b.botToken && String(b.botToken).trim() ? cleanStr(b.botToken, 200) : (prev.botToken || '');
-        const botUsername = cleanStr(b.botUsername ?? prev.botUsername ?? '', 64).replace(/^@/, '');
+        const effectiveToken = nextToken || process.env.TELEGRAM_BOT_TOKEN || '';
+        let botUsername = cleanStr(b.botUsername !== undefined ? b.botUsername : (prev.botUsername || ''), 64).replace(/^@/, '').trim();
+        if (!botUsername && effectiveToken) {
+          botUsername = await fetchTelegramBotUsername(effectiveToken);
+        }
+        const miniAppShortName = cleanStr(
+          b.miniAppShortName !== undefined ? b.miniAppShortName : (prev.miniAppShortName || prev.short_name || ''),
+          64
+        ).replace(/^\/+|\/+$/g, '').trim();
+        const miniAppUrl = cleanStr(
+          b.miniAppUrl !== undefined ? b.miniAppUrl : (prev.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/'),
+          500
+        );
         const channelChatId = cleanStr(b.channelChatId ?? prev.channelChatId ?? '', 80);
         const nowIso = new Date().toISOString();
         await fsSetDoc('privateConfig', 'telegram', {
           botToken: nextToken,
           botUsername,
+          miniAppShortName,
+          miniAppUrl,
           channelChatId,
           updatedAt: nowIso,
         });
         invalidateBotConfigCache();
+        invalidateCatalogCache();
         let webhookStatus = null;
         const publicBase = process.env.PUBLIC_BASE_URL || (req.headers['x-forwarded-proto'] === 'https' && req.headers.host ? `https://${req.headers.host}` : '');
-        if (nextToken && /^https:\/\//i.test(publicBase) && !publicBase.includes('127.0.0.1') && !publicBase.includes('localhost')) {
+        if (effectiveToken && /^https:\/\//i.test(publicBase) && !publicBase.includes('127.0.0.1') && !publicBase.includes('localhost')) {
           try {
             const whUrl = `${publicBase.replace(/\/$/, '')}/api/telegram/webhook`;
-            const whRes = await fetchWithTimeout(`https://api.telegram.org/bot${nextToken}/setWebhook`, {
+            const whRes = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${effectiveToken}/setWebhook`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ url: whUrl, allowed_updates: ['message', 'my_chat_member', 'edited_message'] }),
@@ -3846,8 +4166,10 @@ async function handleRequest(req, res) {
           webhookStatus,
           botChannels: chDocs.map(d => d.data),
           botConfigSummary: {
-            hasBotToken: Boolean(nextToken || process.env.TELEGRAM_BOT_TOKEN),
+            hasBotToken: Boolean(effectiveToken),
             botUsername,
+            miniAppShortName,
+            miniAppUrl,
             channelChatId,
           },
         });
@@ -4003,7 +4325,7 @@ async function handleRequest(req, res) {
           vipNotice: b.vipNotice !== undefined ? cleanStr(b.vipNotice, 1000) : (prev.vipNotice || ''),
           heroBanners: Array.isArray(b.heroBanners) ? b.heroBanners : (prev.heroBanners || []),
           quickGenres: Array.isArray(b.quickGenres) ? b.quickGenres : (prev.quickGenres || null),
-          sectionTitleWeight: b.sectionTitleWeight !== undefined ? cleanStr(b.sectionTitleWeight, 10) : (prev.sectionTitleWeight || '900'),
+          sectionTitleWeight: b.sectionTitleWeight !== undefined ? cleanStr(b.sectionTitleWeight, 10) : (prev.sectionTitleWeight || '950'),
           vipBanner: b.vipBanner && typeof b.vipBanner === 'object' ? b.vipBanner : (prev.vipBanner || null),
           homeButtons: b.homeButtons && typeof b.homeButtons === 'object' ? b.homeButtons : (prev.homeButtons || null),
           reactionsResetV2: true,
