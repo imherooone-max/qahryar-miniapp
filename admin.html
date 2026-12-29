@@ -2,6 +2,9 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>قهریار | پنل مدیریت و ویرایش پایگاه داده</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -884,17 +887,36 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    async function api(path, options = {}) {
+    async function api(path, options = {}, timeoutMs = 25000) {
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (!options.method || String(options.method).toUpperCase() === 'GET') {
+        headers['Cache-Control'] = 'no-cache';
+      }
       if (currentUser) {
         headers['Authorization'] = 'Bearer ' + await currentUser.getIdToken();
       }
-      const res = await fetch(path, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `خطای سرور (${res.status})`);
+      const ctrl = new AbortController();
+      let timedOut = false;
+      const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 25000);
+      const tid = setTimeout(() => {
+        timedOut = true;
+        try { ctrl.abort(); } catch {}
+      }, effectiveTimeout);
+      try {
+        const res = await fetch(path, { cache: 'no-store', ...options, headers, signal: ctrl.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `خطای سرور (${res.status})`);
+        }
+        return data;
+      } catch (err) {
+        if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+          throw new Error('زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید');
+        }
+        throw err;
+      } finally {
+        clearTimeout(tid);
       }
-      return data;
     }
 
     async function initAuth() {

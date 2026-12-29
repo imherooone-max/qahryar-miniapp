@@ -2,6 +2,9 @@
 <html lang="fa" dir="rtl" data-theme="midnight">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>قهریار | مرجع دانلود و خواندن آنلاین مانهوا، مانها، مانگا و وب‌ناول فارسی</title>
   <meta name="description" content="قهریار؛ مرجع تخصصی خواندن آنلاین و دانلود مانهوا، مانها، مانگا و وب‌ناول فارسی با ترجمه اختصاصی، پنل حرفه‌ای تایپوگرافی و دسترسی سریع در ربات تلگرام." />
@@ -1593,7 +1596,7 @@
     }
 
     const PREFS_KEY = 'qahryar_device_prefs_v1';
-    const HOME_CACHE_KEY = 'qahryar_home_swr_v3';
+    try { localStorage.removeItem('qahryar_home_swr_v3'); } catch {}
     const PRIMARY_CLOUD_RUN = 'https://qahryar-miniapp-11056337461.us-east1.run.app';
     const ALT_CLOUD_RUN = 'https://qahryar-miniapp-vr4xo77d3a-ue.a.run.app';
     const API_BASES = (() => {
@@ -1608,28 +1611,40 @@
     })();
     let API_BASE = API_BASES[0] || '';
 
-    async function fetchApi(path, options = {}, timeoutMs = 11000) {
+    async function fetchApi(path, options = {}, timeoutMs = 20000) {
       const orderedBases = [API_BASE, ...API_BASES.filter(b => b !== API_BASE)];
+      const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 20000);
       let lastErr = null;
+      let lastRes = null;
       for (const base of orderedBases) {
         const cleanBase = base === window.location.origin && !window.location.hostname.includes('github.io') && window.location.protocol !== 'file:' ? '' : base;
         const url = `${cleanBase}${path}`;
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(new Error('زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید')), timeoutMs);
+        let timedOut = false;
+        const tid = setTimeout(() => {
+          timedOut = true;
+          try { ctrl.abort(); } catch {}
+        }, effectiveTimeout);
         try {
-          const res = await fetch(url, { ...options, signal: ctrl.signal });
-          clearTimeout(tid);
+          const res = await fetch(url, { cache: 'no-store', ...options, signal: ctrl.signal });
           if (res.status >= 502) {
-            lastErr = new Error('HTTP ' + res.status);
+            lastRes = res;
+            lastErr = new Error('خطای سرور (' + res.status + ')');
             continue;
           }
           API_BASE = base;
           return res;
         } catch (err) {
+          if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+            lastErr = new Error('زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید');
+          } else {
+            lastErr = err;
+          }
+        } finally {
           clearTimeout(tid);
-          lastErr = err;
         }
       }
+      if (lastRes) return lastRes;
       throw lastErr || new Error('خطا در اتصال به سرور');
     }
 
@@ -1696,6 +1711,7 @@
       return {
         dbLoaded: false,
         dbError: false,
+        syncError: '',
         isAdmin: false,
         role: 'user',
         channelProfile: null,
@@ -1796,55 +1812,6 @@
       });
     }
 
-    function writeHomeSwrCache() {
-      try {
-        const uid = String(getCurrentTgUser().id || '');
-        if (!uid || !state.dbLoaded || state.banned) return;
-        const snapshot = {
-          uid,
-          savedAt: Date.now(),
-          isAdmin: state.isAdmin,
-          role: state.role,
-          channelProfile: state.channelProfile,
-          settings: state.botSettings,
-          vipStatus: state.serverVip,
-          series: (state.series || []).slice(0, 80).map(s => {
-            const { chapters, comments, ...light } = s;
-            return light;
-          }),
-          notifications: (state.notifications || []).slice(0, 20),
-          profileSummary: {
-            bookmarks: state.bookmarks || {},
-            readChapters: state.readChapters || {},
-            history: (state.history || []).slice(0, 40),
-            userReactions: state.userReactions || {},
-            userRatings: state.userRatings || {},
-            likedComments: state.likedComments || {},
-            likedChapters: state.likedChapters || {},
-            totalDonationToman: state.profileMeta?.totalDonationToman || 0,
-            level: state.profileMeta?.level || 0,
-            progressPct: state.profileMeta?.progressPct || 0,
-            remainingToNext: state.profileMeta?.remainingToNext ?? 1000000,
-          },
-        };
-        localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(snapshot));
-      } catch (e) {}
-    }
-
-    function readHomeSwrCache() {
-      try {
-        const uid = String(getCurrentTgUser().id || '');
-        const raw = localStorage.getItem(HOME_CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.uid !== uid || !Array.isArray(parsed.series) || !parsed.series.length) return null;
-        if (Date.now() - (parsed.savedAt || 0) > 7 * 86400000) return null;
-        return parsed;
-      } catch (e) {
-        return null;
-      }
-    }
-
     function applyHomePayload(data) {
       if (!data) return;
       state.banned = false;
@@ -1914,7 +1881,6 @@
 
     function syncProfileToServer() {
       if (!state.dbLoaded || state.banned) return;
-      writeHomeSwrCache();
       const payload = buildProfileSyncPayload();
       const digest = profileDigest(payload);
       if (digest === lastSyncedProfileJson) return;
@@ -1925,7 +1891,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
-        }).catch(() => {});
+        }, 20000).catch(() => {});
       }, 350);
     }
 
@@ -1941,17 +1907,10 @@
     }
 
     async function bootstrapFromDatabase(silent = false) {
-      if (!silent) {
-        const cached = readHomeSwrCache();
-        if (cached && !state.dbLoaded) {
-          applyHomePayload(cached);
-          applyTheme();
-          render();
-          silent = true;
-        } else {
-          state.dbError = false;
-          render();
-        }
+      if (!silent && !state.dbLoaded) {
+        state.dbError = false;
+        state.syncError = '';
+        render();
       }
       try {
         const u = getCurrentTgUser();
@@ -1960,16 +1919,19 @@
         let lastErr = null;
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            res = await fetchApi(`/api/home?${qs}`, {}, attempt === 0 ? 9500 : 12000);
-            if (!res.ok) throw new Error('Bootstrap HTTP ' + res.status);
+            res = await fetchApi(`/api/home?${qs}`, {}, attempt === 0 ? 20000 : 22000);
+            if (!res.ok) {
+              const errJson = await res.json().catch(() => ({}));
+              throw new Error(errJson.error || ('خطای سرور (' + res.status + ')'));
+            }
             break;
           } catch (e) {
             lastErr = e;
             res = null;
-            if (attempt === 0) await new Promise(r => setTimeout(r, 250));
+            if (attempt === 0) await new Promise(r => setTimeout(r, 400));
           }
         }
-        if (!res) throw (lastErr || new Error('Bootstrap failed'));
+        if (!res) throw (lastErr || new Error('خطا در دریافت اطلاعات از پایگاه داده'));
         const data = await res.json();
 
         if (data.banned) {
@@ -1977,30 +1939,35 @@
           state.banReason = data.banReason || 'دسترسی حساب شما مسدود شده است.';
           state.isAdmin = false;
           state.dbLoaded = true;
+          state.syncError = '';
           applyTheme();
           render();
           return;
         }
 
+        state.syncError = '';
         applyHomePayload(data);
-        writeHomeSwrCache();
         applyTheme();
         render();
       } catch (err) {
+        const errMsg = (err && err.message) ? err.message : 'خطا در برقراری ارتباط با پایگاه داده';
         if (!state.dbLoaded) {
           state.dbError = true;
+          state.syncError = errMsg;
           render();
-        } else if (!silent) {
-          showToast('همگام‌سازی زنده موقتاً با تاخیر مواجه شد', 'warn');
+        } else {
+          state.syncError = errMsg;
+          if (!silent) showToast(errMsg, 'warn');
+          render();
         }
       }
     }
 
     // Runtime UI State
     let currentRoute = 'home';
-    let currentSeriesId = 'rise-of-myriad-magic-emperor';
+    let currentSeriesId = '';
     let novelSubTab = 'list'; // 'list' | 'read' | 'typo'
-    let novelReaderSeriesId = 'rise-of-myriad-magic-emperor';
+    let novelReaderSeriesId = '';
     let novelReaderChIdx = 0;
     let heroIndex = 0;
     let heroTimer = null;
@@ -2120,20 +2087,22 @@
       try {
         const u = getCurrentTgUser();
         const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
-        const res = await fetchApi(`/api/novels?${qs}`, {}, 10000);
-        if (res.ok) {
-          const data = await res.json();
-          const map = new Map((data.novels || []).map(n => [n.id, n]));
-          state.series = state.series.map(s => {
-            const full = map.get(s.id);
-            if (!full) return s;
-            const prevCh = new Map((s.chapters || []).map(c => [c.id, c]));
-            const mergedChapters = (full.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
-            return { ...s, ...full, chapters: mergedChapters };
-          });
-          loadedNovelsMeta = true;
-        }
+        const res = await fetchApi(`/api/novels?${qs}`, {}, 20000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('خطای سرور (' + res.status + ')'));
+        const map = new Map((data.novels || []).map(n => [n.id, n]));
+        state.series = state.series.map(s => {
+          const full = map.get(s.id);
+          if (!full) return s;
+          const prevCh = new Map((s.chapters || []).map(c => [c.id, c]));
+          const mergedChapters = (full.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
+          return { ...s, ...full, chapters: mergedChapters };
+        });
+        state.syncError = '';
+        loadedNovelsMeta = true;
       } catch (e) {
+        state.syncError = (e && e.message) ? e.message : 'خطا در دریافت لیست وب‌ناول‌ها';
+        showToast(state.syncError, 'warn');
       } finally {
         inlineSyncing = false;
         if (currentRoute === 'novels') render();
@@ -2146,23 +2115,30 @@
       try {
         const u = getCurrentTgUser();
         const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
-        const res = await fetchApi(`/api/series/${encodeURIComponent(seriesId)}?${qs}`, {}, 10000);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.series) {
-            const idx = state.series.findIndex(x => x.id === seriesId);
-            if (idx >= 0) {
-              const prev = state.series[idx];
-              const prevCh = new Map((prev.chapters || []).map(c => [c.id, c]));
-              const mergedChapters = (data.series.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
-              state.series[idx] = { ...prev, ...data.series, chapters: mergedChapters };
-            } else {
-              state.series.push(data.series);
-            }
-            loadedSeriesDetails.add(seriesId);
+        const res = await fetchApi(`/api/series/${encodeURIComponent(seriesId)}?${qs}`, {}, 20000);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.error || ('خطای سرور (' + res.status + ')'));
+          err.status = res.status;
+          throw err;
+        }
+        if (data.series) {
+          const idx = state.series.findIndex(x => x.id === seriesId);
+          if (idx >= 0) {
+            const prev = state.series[idx];
+            const prevCh = new Map((prev.chapters || []).map(c => [c.id, c]));
+            const mergedChapters = (data.series.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
+            state.series[idx] = { ...prev, ...data.series, chapters: mergedChapters };
+          } else {
+            state.series.push(data.series);
           }
+          state.syncError = '';
+          loadedSeriesDetails.add(seriesId);
         }
       } catch (e) {
+        const msg = (e && e.message) ? e.message : 'خطا در دریافت جزئیات اثر';
+        if (!e || !e.status || e.status >= 500) state.syncError = msg;
+        showToast(msg, 'warn');
       } finally {
         inlineSyncing = false;
         if (currentRoute === 'series' && currentSeriesId === seriesId) render();
@@ -2175,26 +2151,28 @@
       try {
         const u = getCurrentTgUser();
         const qs = new URLSearchParams({ tgId: u.id || '', tgUsername: u.username || '', initData: tryGetTgInitData() }).toString();
-        const res = await fetchApi(`/api/profile/details?${qs}`, {}, 10000);
-        if (res.ok) {
-          const d = await res.json();
-          state.tickets = d.tickets || [];
-          if (d.role) state.role = d.role;
-          if (d.channelProfile) state.channelProfile = d.channelProfile;
-          if (Array.isArray(d.notifications)) state.notifications = d.notifications;
-          state.profileMeta = state.profileMeta || {};
-          state.profileMeta.donations = d.donations || [];
-          state.profileMeta.myComments = d.comments || [];
-          state.profileMeta.channelComments = d.channelComments || [];
-          state.profileMeta.notifications = d.notifications || [];
-          state.profileMeta.collabRequest = d.collabRequest || null;
-          state.profileMeta.totalDonationToman = Number(d.totalDonationToman || 0);
-          state.profileMeta.level = Number(d.level || 0);
-          state.profileMeta.progressPct = Number(d.progressPct || 0);
-          state.profileMeta.remainingToNext = Number(d.remainingToNext ?? 1000000);
-          loadedProfileDetails = true;
-        }
+        const res = await fetchApi(`/api/profile/details?${qs}`, {}, 20000);
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || ('خطای سرور (' + res.status + ')'));
+        state.tickets = d.tickets || [];
+        if (d.role) state.role = d.role;
+        if (d.channelProfile) state.channelProfile = d.channelProfile;
+        if (Array.isArray(d.notifications)) state.notifications = d.notifications;
+        state.profileMeta = state.profileMeta || {};
+        state.profileMeta.donations = d.donations || [];
+        state.profileMeta.myComments = d.comments || [];
+        state.profileMeta.channelComments = d.channelComments || [];
+        state.profileMeta.notifications = d.notifications || [];
+        state.profileMeta.collabRequest = d.collabRequest || null;
+        state.profileMeta.totalDonationToman = Number(d.totalDonationToman || 0);
+        state.profileMeta.level = Number(d.level || 0);
+        state.profileMeta.progressPct = Number(d.progressPct || 0);
+        state.profileMeta.remainingToNext = Number(d.remainingToNext ?? 1000000);
+        state.syncError = '';
+        loadedProfileDetails = true;
       } catch (e) {
+        state.syncError = (e && e.message) ? e.message : 'خطا در دریافت اطلاعات پروفایل';
+        showToast(state.syncError, 'warn');
       } finally {
         inlineSyncing = false;
         if (['profile', 'support', 'donations', 'my-comments', 'notifications', 'collab', 'channel-panel'].includes(currentRoute)) {
@@ -2308,7 +2286,7 @@
           root.innerHTML = `
             <div class="surface rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 my-10">
               <div class="text-base font-bold text-rose-300">خطا در دریافت اطلاعات از پایگاه داده</div>
-              <p class="text-xs text-muted leading-6">اتصال برقرار نشد. لطفاً فیلترشکن خود را روشن کنید و دوباره تلاش کنید.</p>
+              <p class="text-xs text-muted leading-6">${escapeHtml(state.syncError || 'اتصال به پایگاه داده برقرار نشد. لطفاً دوباره تلاش کنید.')}</p>
               <button onclick="bootstrapFromDatabase()" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
             </div>`;
         } else {
@@ -2336,26 +2314,32 @@
         return;
       }
       try {
-        if (currentRoute === 'home') root.innerHTML = renderHome();
-        else if (currentRoute === 'novels') { root.innerHTML = renderNovelsPage(); applyNovelTypography(); }
-        else if (currentRoute === 'archive') root.innerHTML = renderArchive();
-        else if (currentRoute === 'latest') root.innerHTML = renderLatestPage();
-        else if (currentRoute === 'series') root.innerHTML = renderSeriesDetail(currentSeriesId);
-        else if (currentRoute === 'bookmarks') root.innerHTML = renderBookmarks();
-        else if (currentRoute === 'support') root.innerHTML = renderSupport();
-        else if (currentRoute === 'donations') root.innerHTML = renderDonations();
-        else if (currentRoute === 'my-reads') root.innerHTML = renderMyReads();
-        else if (currentRoute === 'my-comments') root.innerHTML = renderMyComments();
-        else if (currentRoute === 'notifications') root.innerHTML = renderNotifications();
-        else if (currentRoute === 'collab') root.innerHTML = renderCollabRequestPage();
-        else if (currentRoute === 'channel-panel') root.innerHTML = renderChannelAdminPanel();
-        else if (currentRoute === 'owner-section') root.innerHTML = renderOwnerSectionPage();
-        else if (currentRoute === 'profile') root.innerHTML = renderProfile();
-        else root.innerHTML = renderHome();
+        let html = '';
+        if (currentRoute === 'home') html = renderHome();
+        else if (currentRoute === 'novels') html = renderNovelsPage();
+        else if (currentRoute === 'archive') html = renderArchive();
+        else if (currentRoute === 'latest') html = renderLatestPage();
+        else if (currentRoute === 'series') html = renderSeriesDetail(currentSeriesId);
+        else if (currentRoute === 'bookmarks') html = renderBookmarks();
+        else if (currentRoute === 'support') html = renderSupport();
+        else if (currentRoute === 'donations') html = renderDonations();
+        else if (currentRoute === 'my-reads') html = renderMyReads();
+        else if (currentRoute === 'my-comments') html = renderMyComments();
+        else if (currentRoute === 'notifications') html = renderNotifications();
+        else if (currentRoute === 'collab') html = renderCollabRequestPage();
+        else if (currentRoute === 'channel-panel') html = renderChannelAdminPanel();
+        else if (currentRoute === 'owner-section') html = renderOwnerSectionPage();
+        else if (currentRoute === 'profile') html = renderProfile();
+        else html = renderHome();
 
-        if (!root.innerHTML || !root.innerHTML.trim()) {
-          root.innerHTML = renderHome();
-        }
+        if (!html || !html.trim()) html = renderHome();
+        const syncErrBanner = state.syncError ? `
+          <div class="mb-4 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-rose-200 font-bold">${escapeHtml(state.syncError)}</span>
+            <button onclick="bootstrapFromDatabase()" class="px-3.5 py-1.5 rounded-xl btn-accent text-xs font-extrabold shrink-0">تلاش مجدد</button>
+          </div>` : '';
+        root.innerHTML = syncErrBanner + html;
+        if (currentRoute === 'novels') applyNovelTypography();
         if (currentRoute === 'home') startHeroSlider();
       } catch (err) {
         console.error('Render route error:', err);
@@ -3284,7 +3268,6 @@
         if (d.userReaction) state.userReactions[seriesId] = d.userReaction;
         else delete state.userReactions[seriesId];
         lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
-        writeHomeSwrCache();
         const liveBar = document.getElementById('series-reactions-bar');
         if (liveBar) liveBar.innerHTML = buildReactionsBarHtml(s);
       } catch (e) {
@@ -4933,7 +4916,7 @@
             'Content-Type': 'application/json',
             'X-Telegram-Init-Data': tryGetTgInitData(),
           },
-        }, 15000);
+        }, 20000);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'خطا در دریافت فایل‌های گالری');
         galleryPickerState.items = data.items || [];
@@ -5309,7 +5292,6 @@
         ownerBannerDrafts = null;
         state.botSettings.heroBanners = saved;
         if (ownerAdminData.settings) ownerAdminData.settings.heroBanners = saved;
-        writeHomeSwrCache();
         await refreshAllAfterAdminMutation('بنرهای صفحه اصلی ذخیره و اعمال شدند ✓');
         showSuccessPopup('بنر ذخیره شد ✓', 'تغییرات متن و فونت بنر بلافاصله در صفحه اصلی اعمال شد.');
       } catch (err) { showToast(err.message, 'warn'); }
@@ -5410,7 +5392,6 @@
         setActionLoading(true, 'در حال ذخیره تنظیمات صفحه اصلی...');
         const res = await ownerAdminApi('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
         state.botSettings = Object.assign({}, state.botSettings, res.settings || payload);
-        writeHomeSwrCache();
         await refreshAllAfterAdminMutation('تنظیمات صفحه اصلی ذخیره شد ✓');
         showSuccessPopup('تنظیمات ذخیره شد ✓', 'تغییرات صفحه اصلی با موفقیت اعمال شد.');
       } catch (err) { showToast(err.message, 'warn'); }
@@ -6853,7 +6834,7 @@
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tryGetTgInitData() },
           body: JSON.stringify({ text }),
-        }, 15000);
+        }, 20000);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'خطا در ویرایش دیدگاه');
         ownerEditCommentId = '';

@@ -20,7 +20,7 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const ALLOWED_EMOJIS = ['❤️', '🔥', '👍', '👎'];
 const ZERO_REACTIONS = { '❤️': 0, '🔥': 0, '👍': 0, '👎': 0 };
 
-// ---------- Memory fallback & Quota-Resilient Multi-Layer Cache ----------
+// ---------- Firestore Live Client & Short-Lived Single-Instance Cache ----------
 const USE_LOCAL_STORE = !process.env.K_SERVICE && process.env.LOCAL_TEST_STORE === '1';
 const ALL_COLS = [
   'appSettings', 'privateConfig', 'series', 'episodes', 'episodePages', 'pageAssets',
@@ -29,206 +29,60 @@ const ALL_COLS = [
 ];
 const localStore = Object.fromEntries(ALL_COLS.map(c => [c, new Map()]));
 
-const FS_COL_TTL_LONG = 10 * 60 * 1000;
-const FS_COL_TTL_MED = 5 * 60 * 1000;
-const LONG_TTL_COLS = new Set(['appSettings', 'privateConfig', 'series', 'episodes', 'comments', 'vipUsers', 'notifications', 'galleryFiles', 'botSubscribers', 'botChannels']);
-const MIRROR_PATH = process.env.FS_MIRROR_PATH || '/tmp/qahryar-fs-mirror.json';
-const FS_QUOTA_COOLDOWN_MS = 5 * 60 * 1000;
-
-const fsColCache = new Map(); // col -> { map: Map<id, data>, expiresAt: number, fromSeed?: boolean }
+const FS_COL_TTL_MS = 15 * 1000;
+const fsColCache = new Map(); // col -> { map: Map<id, data>, expiresAt: number }
 const fsDocCache = new Map(); // "col:id" -> { data: object|null, updateTime: string, expiresAt: number }
 const fsInflightCol = new Map();
 const fsInflightDoc = new Map();
-const fsDeletedIds = new Set(); // "col:id" deleted during quota fallback
-let fsQuotaBlockedUntil = 0;
-let seedCacheMap = null;
-let mirrorLoaded = false;
-let mirrorSaveTimer = null;
 
-function isFsQuotaError(status, msg = '') {
-  if (Number(status) === 429) return true;
-  const s = String(msg || '');
-  return s.includes('RESOURCE_EXHAUSTED') || s.includes('Quota limit exceeded') || s.includes('429');
-}
-
-function tripFsQuotaCooldown(reason = '') {
-  const already = Date.now() < fsQuotaBlockedUntil;
-  fsQuotaBlockedUntil = Date.now() + FS_QUOTA_COOLDOWN_MS;
-  if (!already) {
-    console.warn('[Firestore Quota Shield] Activated fallback cache mode for 5m:', String(reason || '').slice(0, 180));
-  }
-}
-
-function isInFsQuotaCooldown() {
-  return Date.now() < fsQuotaBlockedUntil;
-}
-
-function getColTtlMs(col) {
-  return LONG_TTL_COLS.has(col) ? FS_COL_TTL_LONG : FS_COL_TTL_MED;
-}
-
-function getSeedCollectionMap(col) {
-  if (!seedCacheMap) {
-    seedCacheMap = new Map(ALL_COLS.map(c => [c, new Map()]));
-    try {
-      const seedPath = path.join(__dirname, 'seed-data.json');
-      const seed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : {};
-      if (seed.settings) {
-        seedCacheMap.get('appSettings').set('main', { ...seed.settings, channelUrl: seed.settings.channelUrl || 'http://t.me/Qahryar', reactionsResetV2: true, viewsNormalizedV3: true });
-      }
-      const defaultVals = [485, 420, 390, 460, 345, 315];
-      (seed.series || []).forEach((s, idx) => {
-        const v = Number(s.views);
-        const clampedViews = (Number.isFinite(v) && v >= 300 && v <= 500) ? Math.floor(v) : defaultVals[idx % defaultVals.length];
-        seedCacheMap.get('series').set(s.id, {
-          ...s,
-          views: clampedViews,
-          approvalStatus: s.approvalStatus || 'approved',
-          publisherId: s.publisherId || OWNER_TELEGRAM_ID,
-          publisherName: s.publisherName || 'Qahryar | قَهریار',
-          publisherChannel: s.publisherChannel || 'Qahryar',
-          publisherUsername: s.publisherUsername || 'Qahryar',
-          reactions: { ...ZERO_REACTIONS },
-        });
-      });
-      for (const ep of seed.episodes || []) seedCacheMap.get('episodes').set(ep.id, { ...ep });
-      for (const pg of seed.episodePages || []) seedCacheMap.get('episodePages').set(pg.episodeId, { ...pg });
-      for (const c of seed.comments || []) seedCacheMap.get('comments').set(c.id, { ...c });
-      for (const t of seed.tickets || []) seedCacheMap.get('tickets').set(t.id, { ...t });
-    } catch (e) {
-      console.warn('Seed fallback load error:', e.message);
-    }
-  }
-  return seedCacheMap.get(col) || new Map();
-}
-
-function loadMirrorIntoCacheOnce() {
-  if (mirrorLoaded || USE_LOCAL_STORE) return;
-  mirrorLoaded = true;
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 20000);
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const tid = setTimeout(() => {
+    timedOut = true;
+    try { ctrl.abort(); } catch {}
+  }, effectiveTimeout);
   try {
-    if (!fs.existsSync(MIRROR_PATH)) return;
-    const raw = JSON.parse(fs.readFileSync(MIRROR_PATH, 'utf8'));
-    const cols = (raw && raw.collections) || {};
-    const now = Date.now();
-    for (const col of ALL_COLS) {
-      const entries = cols[col];
-      if (!Array.isArray(entries) || !entries.length) continue;
-      const map = new Map();
-      for (const [id, data] of entries) {
-        if (!id || !data) continue;
-        map.set(id, data);
-        if (col !== 'pageAssets') {
-          fsDocCache.set(`${col}:${id}`, { data, updateTime: 'cached', expiresAt: now + getColTtlMs(col) });
-        }
-      }
-      fsColCache.set(col, { map, expiresAt: now + getColTtlMs(col), fromMirror: true });
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } catch (err) {
+    if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+      const e = new Error('زمان انتظار ارتباط با سرویس به پایان رسید.');
+      e.name = 'TimeoutError';
+      e.status = 504;
+      throw e;
     }
-  } catch (e) {
-    console.warn('Mirror cache load skipped:', e.message);
+    throw err;
+  } finally {
+    clearTimeout(tid);
   }
 }
 
-function scheduleSaveMirror() {
-  if (USE_LOCAL_STORE || mirrorSaveTimer) return;
-  mirrorSaveTimer = setTimeout(() => {
-    mirrorSaveTimer = null;
-    try {
-      const out = { savedAt: Date.now(), collections: {} };
-      for (const [col, entry] of fsColCache.entries()) {
-        if (col === 'pageAssets' || !entry || !entry.map) continue;
-        const arr = [];
-        let bytesApprox = 0;
-        for (const [id, data] of entry.map.entries()) {
-          if (col === 'episodePages' && Array.isArray(data?.pages) && data.pages.some(p => String(p).length > 50000)) {
-            continue;
-          }
-          const jsonStr = JSON.stringify(data || {});
-          bytesApprox += jsonStr.length;
-          if (bytesApprox > 2 * 1024 * 1024) break;
-          arr.push([id, data]);
-        }
-        if (arr.length) out.collections[col] = arr;
-      }
-      fs.writeFile(MIRROR_PATH, JSON.stringify(out), () => {});
-    } catch {}
-  }, 1500);
-}
-
-function cachePutDoc(col, docId, data, updateTime = 'cached') {
+function cachePutDoc(col, docId, data, updateTime = 'live') {
   const key = `${col}:${docId}`;
-  fsDeletedIds.delete(key);
   const now = Date.now();
   const cloned = structuredClone(data);
   if (col !== 'pageAssets' || JSON.stringify(cloned).length < 400000) {
-    fsDocCache.set(key, { data: cloned, updateTime, expiresAt: now + getColTtlMs(col) });
+    fsDocCache.set(key, { data: cloned, updateTime, expiresAt: now + FS_COL_TTL_MS });
   }
   const colEntry = fsColCache.get(col);
   if (colEntry && colEntry.map) {
     colEntry.map.set(docId, cloned);
-    colEntry.expiresAt = Math.max(colEntry.expiresAt, now + getColTtlMs(col));
+    colEntry.expiresAt = Math.max(colEntry.expiresAt, now + FS_COL_TTL_MS);
   }
-  scheduleSaveMirror();
 }
 
 function cacheDeleteDoc(col, docId) {
   const key = `${col}:${docId}`;
-  fsDeletedIds.add(key);
-  fsDocCache.set(key, { data: null, updateTime: 'deleted', expiresAt: Date.now() + getColTtlMs(col) });
+  fsDocCache.set(key, { data: null, updateTime: 'deleted', expiresAt: Date.now() + FS_COL_TTL_MS });
   const colEntry = fsColCache.get(col);
   if (colEntry && colEntry.map) {
     colEntry.map.delete(docId);
   }
-  scheduleSaveMirror();
 }
 
-function getFallbackDoc(col, docId) {
-  const key = `${col}:${docId}`;
-  if (fsDeletedIds.has(key)) return null;
-  const dc = fsDocCache.get(key);
-  if (dc) {
-    return dc.data ? { id: docId, data: structuredClone(dc.data), updateTime: dc.updateTime || 'cached' } : null;
-  }
-  const cc = fsColCache.get(col);
-  if (cc && cc.map && cc.map.has(docId)) {
-    return { id: docId, data: structuredClone(cc.map.get(docId)), updateTime: 'cached' };
-  }
-  const seedMap = getSeedCollectionMap(col);
-  if (seedMap.has(docId)) {
-    const d = structuredClone(seedMap.get(docId));
-    cachePutDoc(col, docId, d, 'seed');
-    return { id: docId, data: d, updateTime: 'seed' };
-  }
-  return null;
-}
-
-function getFallbackCollection(col) {
-  const cc = fsColCache.get(col);
-  if (cc && cc.map && cc.map.size > 0) {
-    return Array.from(cc.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
-  }
-  const map = new Map();
-  if (USE_LOCAL_STORE) {
-    const seedMap = getSeedCollectionMap(col);
-    for (const [id, data] of seedMap.entries()) {
-      if (!fsDeletedIds.has(`${col}:${id}`)) {
-        map.set(id, structuredClone(data));
-      }
-    }
-  }
-  // Overlay any cached docs created during cooldown
-  const prefix = `${col}:`;
-  for (const [k, entry] of fsDocCache.entries()) {
-    if (!k.startsWith(prefix)) continue;
-    const id = k.slice(prefix.length);
-    if (entry.data === null || fsDeletedIds.has(k)) map.delete(id);
-    else map.set(id, structuredClone(entry.data));
-  }
-  fsColCache.set(col, { map, expiresAt: Date.now() + 60000, fromSeed: USE_LOCAL_STORE });
-  return Array.from(map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
-}
-
-// ---------- In-Memory Catalog Cache (Eliminates Repeated Firestore Latency) ----------
-const CATALOG_TTL_MS = 120000;
+// ---------- Short-Lived Catalog Cache ----------
+const CATALOG_TTL_MS = 15000;
 let catalogCache = { data: null, expiresAt: 0, inflight: null };
 let vipCache = { docs: null, expiresAt: 0, inflight: null };
 let botTokenCache = { token: '', botUsername: '', channelChatId: '', expiresAt: 0 };
@@ -253,7 +107,6 @@ function invalidateNotificationsCache() {
   notificationsCache.expiresAt = 0;
 }
 
-loadMirrorIntoCacheOnce();
 
 // ---------- GCP Service Account Access Token (Cloud Run Metadata Server) ----------
 let cachedSaToken = { token: '', expiresAt: 0 };
@@ -330,91 +183,106 @@ function extractDocId(docName) {
 }
 
 async function fsRequest(url, options = {}) {
-  const token = await getGcpAccessToken();
-  return fetch(url, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-  });
+  const isGet = !options.method || String(options.method).toUpperCase() === 'GET';
+  const maxAttempts = isGet ? 2 : 1;
+  let lastErr = null;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const token = await getGcpAccessToken();
+      const res = await fetchWithTimeout(url, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        },
+      }, 20000);
+      if (isGet && attempt === 0 && (res.status === 429 || res.status >= 502)) {
+        await new Promise(r => setTimeout(r, 350));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (isGet && attempt === 0) {
+        await new Promise(r => setTimeout(r, 350));
+        continue;
+      }
+      if (!err.status) err.status = 503;
+      throw err;
+    }
+  }
+  const failErr = lastErr || new Error('خطا در ارتباط با پایگاه داده');
+  if (!failErr.status) failErr.status = 503;
+  throw failErr;
 }
 
-async function fsGetDoc(col, docId) {
+async function fsGetDoc(col, docId, opts = {}) {
   if (USE_LOCAL_STORE) {
     const item = localStore[col]?.get(docId);
     return item ? { id: docId, data: structuredClone(item), updateTime: 'local' } : null;
   }
   const key = `${col}:${docId}`;
-  if (fsDeletedIds.has(key)) return null;
-  const now = Date.now();
-  const cachedDoc = fsDocCache.get(key);
-  if (cachedDoc && cachedDoc.expiresAt > now) {
-    return cachedDoc.data ? { id: docId, data: structuredClone(cachedDoc.data), updateTime: cachedDoc.updateTime } : null;
-  }
-  const colCache = fsColCache.get(col);
-  if (colCache && colCache.expiresAt > now && !colCache.fromSeed && colCache.map) {
-    if (colCache.map.has(docId)) {
-      return { id: docId, data: structuredClone(colCache.map.get(docId)), updateTime: 'cached' };
+  const fresh = Boolean(opts && opts.fresh);
+  if (!fresh) {
+    const now = Date.now();
+    const cachedDoc = fsDocCache.get(key);
+    if (cachedDoc && cachedDoc.expiresAt > now) {
+      return cachedDoc.data ? { id: docId, data: structuredClone(cachedDoc.data), updateTime: cachedDoc.updateTime } : null;
     }
-    return null;
+    const colCache = fsColCache.get(col);
+    if (colCache && colCache.expiresAt > now && colCache.map) {
+      if (colCache.map.has(docId)) {
+        return { id: docId, data: structuredClone(colCache.map.get(docId)), updateTime: 'live' };
+      }
+      return null;
+    }
+    if (fsInflightDoc.has(key)) return fsInflightDoc.get(key);
   }
-  if (isInFsQuotaCooldown()) {
-    return getFallbackDoc(col, docId);
-  }
-  if (fsInflightDoc.has(key)) return fsInflightDoc.get(key);
   const p = (async () => {
     try {
       const res = await fsRequest(`${FS_DOC_BASE}/${encodeURIComponent(col)}/${encodeURIComponent(docId)}`);
       if (res.status === 404) {
-        fsDocCache.set(key, { data: null, updateTime: '404', expiresAt: Date.now() + getColTtlMs(col) });
+        fsDocCache.set(key, { data: null, updateTime: '404', expiresAt: Date.now() + FS_COL_TTL_MS });
         return null;
       }
       if (!res.ok) {
         const errText = await res.text();
-        if (isFsQuotaError(res.status, errText)) {
-          tripFsQuotaCooldown(errText);
-          return getFallbackDoc(col, docId);
-        }
-        throw new Error(`Firestore GET ${col}/${docId} failed (${res.status}): ${errText}`);
+        const err = new Error(`Firestore GET ${col}/${docId} failed (${res.status}): ${errText}`);
+        err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
+        throw err;
       }
       const doc = await res.json();
       const data = fromFsFields(doc.fields);
-      cachePutDoc(col, docId, data, doc.updateTime || 'cached');
+      cachePutDoc(col, docId, data, doc.updateTime || 'live');
       return { id: extractDocId(doc.name), data, updateTime: doc.updateTime };
     } catch (err) {
-      if (isFsQuotaError(err?.status, err?.message)) {
-        tripFsQuotaCooldown(err.message);
-        return getFallbackDoc(col, docId);
-      }
-      const fb = getFallbackDoc(col, docId);
-      if (fb) return fb;
+      if (!err.status) err.status = 503;
       throw err;
     } finally {
-      fsInflightDoc.delete(key);
+      if (!fresh) fsInflightDoc.delete(key);
     }
   })();
-  fsInflightDoc.set(key, p);
+  if (!fresh) fsInflightDoc.set(key, p);
   return p;
 }
 
-async function fsListCollection(col) {
+async function fsListCollection(col, opts = {}) {
   if (USE_LOCAL_STORE) {
     return Array.from(localStore[col]?.entries() || []).map(([id, data]) => ({
       id,
       data: structuredClone(data),
     }));
   }
-  const now = Date.now();
-  const cached = fsColCache.get(col);
-  if (cached && cached.expiresAt > now && (!cached.fromSeed || isInFsQuotaCooldown())) {
-    return Array.from(cached.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+  const fresh = Boolean(opts && opts.fresh);
+  if (!fresh) {
+    const now = Date.now();
+    const cached = fsColCache.get(col);
+    if (cached && cached.expiresAt > now) {
+      return Array.from(cached.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
+    }
+    if (fsInflightCol.has(col)) return fsInflightCol.get(col);
   }
-  if (isInFsQuotaCooldown()) {
-    return getFallbackCollection(col);
-  }
-  if (fsInflightCol.has(col)) return fsInflightCol.get(col);
   const p = (async () => {
     try {
       const items = [];
@@ -425,11 +293,9 @@ async function fsListCollection(col) {
         const res = await fsRequest(url);
         if (!res.ok) {
           const errText = await res.text();
-          if (isFsQuotaError(res.status, errText)) {
-            tripFsQuotaCooldown(errText);
-            return getFallbackCollection(col);
-          }
-          throw new Error(`Firestore LIST ${col} failed (${res.status}): ${errText}`);
+          const err = new Error(`Firestore LIST ${col} failed (${res.status}): ${errText}`);
+          err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
+          throw err;
         }
         const body = await res.json();
         for (const doc of body.documents || []) {
@@ -438,40 +304,31 @@ async function fsListCollection(col) {
           items.push({ id, data });
           map.set(id, data);
           if (col !== 'pageAssets') {
-            fsDocCache.set(`${col}:${id}`, { data, updateTime: doc.updateTime || 'cached', expiresAt: Date.now() + getColTtlMs(col) });
+            fsDocCache.set(`${col}:${id}`, { data, updateTime: doc.updateTime || 'live', expiresAt: Date.now() + FS_COL_TTL_MS });
           }
         }
         pageToken = body.nextPageToken || '';
       } while (pageToken);
-      fsColCache.set(col, { map, expiresAt: Date.now() + getColTtlMs(col), fromSeed: false });
-      scheduleSaveMirror();
+      fsColCache.set(col, { map, expiresAt: Date.now() + FS_COL_TTL_MS });
       return items.map(x => ({ id: x.id, data: structuredClone(x.data) }));
     } catch (err) {
-      if (isFsQuotaError(err?.status, err?.message)) {
-        tripFsQuotaCooldown(err.message);
-        return getFallbackCollection(col);
-      }
-      const cc = fsColCache.get(col);
-      if (cc && cc.map) {
-        return Array.from(cc.map.entries()).map(([id, data]) => ({ id, data: structuredClone(data) }));
-      }
+      if (!err.status) err.status = 503;
       throw err;
     } finally {
-      fsInflightCol.delete(col);
+      if (!fresh) fsInflightCol.delete(col);
     }
   })();
-  fsInflightCol.set(col, p);
+  if (!fresh) fsInflightCol.set(col, p);
   return p;
 }
 
-async function fsQueryEqual(col, field, value) {
+async function fsQueryEqual(col, field, value, opts = {}) {
   if (USE_LOCAL_STORE) {
     return Array.from(localStore[col]?.entries() || [])
       .filter(([, d]) => d && d[field] === value)
       .map(([id, data]) => ({ id, data: structuredClone(data) }));
   }
-  // Serve from cached collection when available to eliminate redundant Firestore read queries
-  const docs = await fsListCollection(col);
+  const docs = await fsListCollection(col, opts);
   return docs.filter(d => d && d.data && d.data[field] === value);
 }
 
@@ -480,8 +337,6 @@ async function fsSetDoc(col, docId, data, updateTimePrecondition = null) {
     localStore[col].set(docId, structuredClone(data));
     return;
   }
-  cachePutDoc(col, docId, data, 'cached');
-  if (isInFsQuotaCooldown()) return;
   const isRealTs = updateTimePrecondition && /^\d{4}-\d{2}-\d{2}T/.test(String(updateTimePrecondition));
   const qs = isRealTs
     ? `?currentDocument.updateTime=${encodeURIComponent(updateTimePrecondition)}`
@@ -495,18 +350,16 @@ async function fsSetDoc(col, docId, data, updateTimePrecondition = null) {
   );
   if (!res.ok) {
     const errText = await res.text();
-    if (isFsQuotaError(res.status, errText)) {
-      tripFsQuotaCooldown(errText);
-      return;
-    }
     const err = new Error(`Firestore PATCH ${col}/${docId} failed (${res.status}): ${errText}`);
-    err.status = res.status;
+    err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
     throw err;
   }
+  let updateTime = 'live';
   try {
     const saved = await res.json();
-    if (saved && saved.updateTime) cachePutDoc(col, docId, data, saved.updateTime);
+    if (saved && saved.updateTime) updateTime = saved.updateTime;
   } catch {}
+  cachePutDoc(col, docId, data, updateTime);
 }
 
 async function fsUpdateFields(col, docId, partialData) {
@@ -515,10 +368,6 @@ async function fsUpdateFields(col, docId, partialData) {
     localStore[col].set(docId, { ...old, ...structuredClone(partialData) });
     return;
   }
-  const existing = getFallbackDoc(col, docId);
-  const merged = { ...((existing && existing.data) || {}), ...structuredClone(partialData) };
-  cachePutDoc(col, docId, merged, 'cached');
-  if (isInFsQuotaCooldown()) return;
   const keys = Object.keys(partialData).filter(k => partialData[k] !== undefined);
   const mask = keys.map(k => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
   const res = await fsRequest(
@@ -530,11 +379,21 @@ async function fsUpdateFields(col, docId, partialData) {
   );
   if (!res.ok) {
     const errText = await res.text();
-    if (isFsQuotaError(res.status, errText)) {
-      tripFsQuotaCooldown(errText);
-      return;
+    const err = new Error(`Firestore UPDATE ${col}/${docId} failed (${res.status}): ${errText}`);
+    err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
+    throw err;
+  }
+  try {
+    const saved = await res.json();
+    if (saved && saved.fields) {
+      cachePutDoc(col, docId, fromFsFields(saved.fields), saved.updateTime || 'live');
+    } else {
+      fsDocCache.delete(`${col}:${docId}`);
+      fsColCache.delete(col);
     }
-    throw new Error(`Firestore UPDATE ${col}/${docId} failed (${res.status}): ${errText}`);
+  } catch {
+    fsDocCache.delete(`${col}:${docId}`);
+    fsColCache.delete(col);
   }
 }
 
@@ -543,20 +402,17 @@ async function fsDeleteDoc(col, docId) {
     localStore[col].delete(docId);
     return;
   }
-  cacheDeleteDoc(col, docId);
-  if (isInFsQuotaCooldown()) return;
   const res = await fsRequest(
     `${FS_DOC_BASE}/${encodeURIComponent(col)}/${encodeURIComponent(docId)}`,
     { method: 'DELETE' }
   );
   if (!res.ok && res.status !== 404) {
     const errText = await res.text();
-    if (isFsQuotaError(res.status, errText)) {
-      tripFsQuotaCooldown(errText);
-      return;
-    }
-    throw new Error(`Firestore DELETE ${col}/${docId} failed (${res.status}): ${errText}`);
+    const err = new Error(`Firestore DELETE ${col}/${docId} failed (${res.status}): ${errText}`);
+    err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
+    throw err;
   }
+  cacheDeleteDoc(col, docId);
 }
 
 async function fsBatchWrite(writes) {
@@ -568,11 +424,6 @@ async function fsBatchWrite(writes) {
     }
     return;
   }
-  for (const w of writes) {
-    if (w.type === 'set') cachePutDoc(w.col, w.id, w.data, 'cached');
-    else if (w.type === 'delete') cacheDeleteDoc(w.col, w.id);
-  }
-  if (isInFsQuotaCooldown()) return;
   for (let i = 0; i < writes.length; i += 350) {
     const chunk = writes.slice(i, i + 350).map(w => {
       const name = `${FS_DOC_NAME_PREFIX}/${w.col}/${w.id}`;
@@ -585,12 +436,14 @@ async function fsBatchWrite(writes) {
     });
     if (!res.ok) {
       const errText = await res.text();
-      if (isFsQuotaError(res.status, errText)) {
-        tripFsQuotaCooldown(errText);
-        return;
-      }
-      throw new Error(`Firestore COMMIT failed (${res.status}): ${errText}`);
+      const err = new Error(`Firestore COMMIT failed (${res.status}): ${errText}`);
+      err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
+      throw err;
     }
+  }
+  for (const w of writes) {
+    if (w.type === 'set') cachePutDoc(w.col, w.id, w.data, 'live');
+    else if (w.type === 'delete') cacheDeleteDoc(w.col, w.id);
   }
 }
 
@@ -882,98 +735,7 @@ function isCallerOwner(caller) {
   return Boolean(caller.hasInitDataUser || caller.verified);
 }
 
-// ---------- Seeding & One-Time Reaction Reset / Views Normalization Migrations ----------
-let seedPromise = null;
-async function ensureSeeded() {
-  if (seedPromise) return seedPromise;
-  seedPromise = (async () => {
-    try {
-      const existingSeries = await fsListCollection('series');
-      const stSnap = await fsGetDoc('appSettings', 'main');
-      const seedPath = path.join(__dirname, 'seed-data.json');
-      const seed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : {};
-
-      const writes = [];
-      if (existingSeries.length === 0) {
-        if (seed.settings) {
-          writes.push({ type: 'set', col: 'appSettings', id: 'main', data: { ...seed.settings, reactionsResetV2: true, viewsNormalizedV3: true } });
-        }
-        const defaultVals = [485, 420, 390, 460, 345, 315];
-        (seed.series || []).forEach((s, idx) => {
-          const v = Number(s.views);
-          const clampedViews = (Number.isFinite(v) && v >= 300 && v <= 500) ? Math.floor(v) : defaultVals[idx % defaultVals.length];
-          writes.push({
-            type: 'set',
-            col: 'series',
-            id: s.id,
-            data: {
-              ...s,
-              views: clampedViews,
-              approvalStatus: s.approvalStatus || 'approved',
-              publisherId: s.publisherId || OWNER_TELEGRAM_ID,
-              publisherName: s.publisherName || 'Qahryar | قَهریار',
-              publisherChannel: s.publisherChannel || 'کانال رسمی استودیو قهریار',
-              publisherUsername: s.publisherUsername || 'Qahryar',
-              reactions: { ...ZERO_REACTIONS },
-            },
-          });
-        });
-        for (const ep of seed.episodes || []) writes.push({ type: 'set', col: 'episodes', id: ep.id, data: ep });
-        for (const pg of seed.episodePages || []) writes.push({ type: 'set', col: 'episodePages', id: pg.episodeId, data: pg });
-        for (const c of seed.comments || []) writes.push({ type: 'set', col: 'comments', id: c.id, data: c });
-        for (const t of seed.tickets || []) writes.push({ type: 'set', col: 'tickets', id: t.id, data: t });
-        await fsBatchWrite(writes);
-      } else {
-        const needReactReset = !stSnap || stSnap.data.reactionsResetV2 !== true;
-        const needViewsNorm = !stSnap || stSnap.data.viewsNormalizedV3 !== true;
-        if (!stSnap && seed.settings) {
-          writes.push({ type: 'set', col: 'appSettings', id: 'main', data: { ...seed.settings, reactionsResetV2: true, viewsNormalizedV3: true } });
-        }
-        if (needReactReset || needViewsNorm) {
-          const fallbackViews = [485, 420, 390, 460, 345, 315];
-          existingSeries.forEach((doc, idx) => {
-            const next = { ...doc.data };
-            if (needReactReset) next.reactions = { ...ZERO_REACTIONS };
-            if (needViewsNorm) {
-              const curV = Number(next.views);
-              next.views = (Number.isFinite(curV) && curV >= 300 && curV <= 500)
-                ? Math.floor(curV)
-                : fallbackViews[idx % fallbackViews.length];
-            }
-            if (!next.publisherId) next.publisherId = OWNER_TELEGRAM_ID;
-            if (!next.publisherName) next.publisherName = 'Qahryar | قَهریار';
-            if (!next.approvalStatus) next.approvalStatus = 'approved';
-            writes.push({ type: 'set', col: 'series', id: doc.id, data: next });
-          });
-          if (needReactReset) {
-            const profDocs = await fsListCollection('userProfiles');
-            for (const p of profDocs) {
-              if (p.data && p.data.userReactions && Object.keys(p.data.userReactions).length) {
-                writes.push({ type: 'set', col: 'userProfiles', id: p.id, data: { ...p.data, userReactions: {} } });
-              }
-            }
-          }
-          if (stSnap) {
-            writes.push({
-              type: 'set',
-              col: 'appSettings',
-              id: 'main',
-              data: { ...stSnap.data, reactionsResetV2: true, viewsNormalizedV3: true },
-            });
-          }
-          await fsBatchWrite(writes);
-        }
-      }
-      invalidateCatalogCache();
-    } catch (err) {
-      seedPromise = null;
-      throw err;
-    }
-  })();
-  return seedPromise;
-}
-
-// ---------- Fast Cached Catalog Loader ----------
+// ---------- Short-Lived Live Catalog Loader ----------
 async function getCatalogSnapshot() {
   const now = Date.now();
   if (catalogCache.data && catalogCache.expiresAt > now) {
@@ -982,7 +744,6 @@ async function getCatalogSnapshot() {
   if (catalogCache.inflight) return catalogCache.inflight;
   catalogCache.inflight = (async () => {
     try {
-      await ensureSeeded();
       const [settingsDoc, seriesDocs, episodeDocs, commentDocs] = await Promise.all([
         fsGetDoc('appSettings', 'main'),
         fsListCollection('series'),
@@ -1246,7 +1007,7 @@ function maybeCompressAndSend(req, res, status, contentType, buf, extraHeaders =
     'Content-Type': contentType,
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Telegram-Init-Data',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Telegram-Init-Data, Cache-Control, Pragma',
     'Vary': 'Accept-Encoding',
     ...extraHeaders,
   };
@@ -1269,7 +1030,11 @@ function maybeCompressAndSend(req, res, status, contentType, buf, extraHeaders =
 }
 
 function sendJson(req, res, status, data) {
-  maybeCompressAndSend(req, res, status, 'application/json; charset=utf-8', Buffer.from(JSON.stringify(data)));
+  maybeCompressAndSend(req, res, status, 'application/json; charset=utf-8', Buffer.from(JSON.stringify(data)), {
+    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'Pragma': 'no-cache',
+    'Expires': '0',
+  });
 }
 
 function sendFile(req, res, filePath, contentType) {
@@ -1343,7 +1108,7 @@ async function getNotificationsSnapshot() {
     .sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id)))
     .slice(0, 120);
   notificationsCache.items = items;
-  notificationsCache.expiresAt = now + 120000;
+  notificationsCache.expiresAt = now + 15000;
   return items;
 }
 
@@ -1507,12 +1272,11 @@ async function sendTelegramBotMessage({ chatId, title, message, seriesId = '' })
     };
   }
   try {
-    const resp = await fetch(`${apiBase}/sendMessage`, {
+    const resp = await fetchWithTimeout(`${apiBase}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(12000),
-    });
+    }, 20000);
     const out = await resp.json().catch(() => ({}));
     return { ok: Boolean(out.ok), errorCode: out.error_code || 0, error: out.description || '' };
   } catch (err) {
@@ -1574,12 +1338,11 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
 
   const postJson = async (method, payload) => {
     try {
-      const resp = await fetch(`${apiBase}/${method}`, {
+      const resp = await fetchWithTimeout(`${apiBase}/${method}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15000),
-      });
+      }, 20000);
       const out = await resp.json().catch(() => ({}));
       return out;
     } catch (err) {
@@ -2405,10 +2168,10 @@ async function handleRequest(req, res) {
 
     async function collectGalleryItems() {
       const [galDocs, seriesDocs, _epDocs, setDoc] = await Promise.all([
-        fsListCollection('galleryFiles'),
-        fsListCollection('series'),
-        fsListCollection('episodes'),
-        fsGetDoc('appSettings', 'main').catch(() => null),
+        fsListCollection('galleryFiles', { fresh: true }),
+        fsListCollection('series', { fresh: true }),
+        fsListCollection('episodes', { fresh: true }),
+        fsGetDoc('appSettings', 'main', { fresh: true }),
       ]);
       const itemsMap = new Map();
       for (const d of galDocs) {
@@ -2503,7 +2266,6 @@ async function handleRequest(req, res) {
     // ---------- Channel Admin API (Publisher Workflow Requiring Owner Approval) ----------
     if (pathname.startsWith('/api/channel-admin/')) {
       const { caller, isOwner, profile } = await verifyChannelAdminOrOwnerAuth(req);
-      await ensureSeeded();
 
       if (req.method === 'GET' && pathname === '/api/channel-admin/gallery') {
         const items = await collectGalleryItems();
@@ -2512,9 +2274,9 @@ async function handleRequest(req, res) {
 
       if (req.method === 'GET' && pathname === '/api/channel-admin/overview') {
         const [seriesDocs, epDocs, commDocs] = await Promise.all([
-          fsListCollection('series'),
-          fsListCollection('episodes'),
-          fsListCollection('comments'),
+          fsListCollection('series', { fresh: true }),
+          fsListCollection('episodes', { fresh: true }),
+          fsListCollection('comments', { fresh: true }),
         ]);
         const ownSeries = seriesDocs
           .filter(d => isOwner || String(d.data.publisherId || '') === caller.tgId)
@@ -2855,23 +2617,22 @@ async function handleRequest(req, res) {
     // ---------- Admin API (Google Auth Bearer Token OR Owner Telegram InitData 5414578437) ----------
     if (pathname.startsWith('/api/admin/')) {
       await verifyAdminAuth(req);
-      await ensureSeeded();
 
       if (req.method === 'GET' && pathname === '/api/admin/overview') {
         const [seriesDocs, epDocs, vipDocs, ticketDocs, donDocs, commDocs, profileDocs, setDoc, collabDocs, notifDocs, botCfg, botChannelDocs, botSubDocs] = await Promise.all([
-          fsListCollection('series'),
-          fsListCollection('episodes'),
-          fsListCollection('vipUsers'),
-          fsListCollection('tickets'),
-          fsListCollection('donations'),
-          fsListCollection('comments'),
-          fsListCollection('userProfiles'),
-          fsGetDoc('appSettings', 'main'),
-          fsListCollection('collabRequests'),
-          fsListCollection('notifications'),
+          fsListCollection('series', { fresh: true }),
+          fsListCollection('episodes', { fresh: true }),
+          fsListCollection('vipUsers', { fresh: true }),
+          fsListCollection('tickets', { fresh: true }),
+          fsListCollection('donations', { fresh: true }),
+          fsListCollection('comments', { fresh: true }),
+          fsListCollection('userProfiles', { fresh: true }),
+          fsGetDoc('appSettings', 'main', { fresh: true }),
+          fsListCollection('collabRequests', { fresh: true }),
+          fsListCollection('notifications', { fresh: true }),
           getTelegramBotConfig(),
-          fsListCollection('botChannels').catch(() => []),
-          fsListCollection('botSubscribers').catch(() => []),
+          fsListCollection('botChannels', { fresh: true }).catch(() => []),
+          fsListCollection('botSubscribers', { fresh: true }).catch(() => []),
         ]);
         const series = seriesDocs.map(d => {
           const { customCover, ...rest } = d.data;
@@ -3748,15 +3509,15 @@ async function handleRequest(req, res) {
         if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
         const chatTarget = rawTarget.startsWith('@') || /^-?\d+$/.test(rawTarget) ? rawTarget : `@${rawTarget}`;
         try {
-          const chatRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`, { signal: AbortSignal.timeout(12000) });
+          const chatRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getChat?chat_id=${encodeURIComponent(chatTarget)}`, {}, 20000);
           const chatData = await chatRes.json();
           if (!chatData.ok) return sendJson(req, res, 400, { error: chatData.description || 'کانال یافت نشد.' });
-          const meRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getMe`, { signal: AbortSignal.timeout(12000) });
+          const meRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getMe`, {}, 20000);
           const meData = await meRes.json();
           const botId = meData.ok && meData.result ? meData.result.id : null;
           let isAdmin = false;
           if (botId) {
-            const memRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`, { signal: AbortSignal.timeout(12000) });
+            const memRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getChatMember?chat_id=${encodeURIComponent(chatData.result.id)}&user_id=${botId}`, {}, 20000);
             const memData = await memRes.json();
             isAdmin = memData.ok && memData.result && ['administrator', 'creator'].includes(memData.result.status);
           }
@@ -3780,9 +3541,7 @@ async function handleRequest(req, res) {
         const cfg = await getTelegramBotConfig();
         if (!cfg.token) return sendJson(req, res, 400, { error: 'توکن ربات تنظیم نشده است.' });
         try {
-          const updRes = await fetch(`https://api.telegram.org/bot${cfg.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'my_chat_member']))}`, {
-            signal: AbortSignal.timeout(12000),
-          });
+          const updRes = await fetchWithTimeout(`https://api.telegram.org/bot${cfg.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'my_chat_member']))}`, {}, 20000);
           const updData = await updRes.json();
           let imported = 0;
           if (updData.ok && Array.isArray(updData.result)) {
@@ -3833,12 +3592,11 @@ async function handleRequest(req, res) {
         if (nextToken && /^https:\/\//i.test(publicBase) && !publicBase.includes('127.0.0.1') && !publicBase.includes('localhost')) {
           try {
             const whUrl = `${publicBase.replace(/\/$/, '')}/api/telegram/webhook`;
-            const whRes = await fetch(`https://api.telegram.org/bot${nextToken}/setWebhook`, {
+            const whRes = await fetchWithTimeout(`https://api.telegram.org/bot${nextToken}/setWebhook`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ url: whUrl, allowed_updates: ['message', 'my_chat_member', 'edited_message'] }),
-              signal: AbortSignal.timeout(10000),
-            });
+            }, 20000);
             const whJson = await whRes.json().catch(() => ({}));
             webhookStatus = { ok: Boolean(whJson.ok), url: whUrl, description: whJson.description || '' };
           } catch (e) {
@@ -3901,7 +3659,7 @@ async function handleRequest(req, res) {
           buttonWeight: cleanStr(item.buttonWeight || '900', 10),
           imageUrl: cleanStr(item.imageUrl, 500000),
         })).filter(x => x.title || x.seriesId);
-        const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
+        const prevDoc = await fsGetDoc('appSettings', 'main', { fresh: true });
         const prev = (prevDoc && prevDoc.data) || {};
         const doc = { ...prev, heroBanners, updatedAt: new Date().toISOString() };
         await fsSetDoc('appSettings', 'main', doc);
@@ -3997,7 +3755,7 @@ async function handleRequest(req, res) {
 
       if (req.method === 'PUT' && pathname === '/api/admin/settings') {
         const b = await readJsonBody(req);
-        const prevDoc = await fsGetDoc('appSettings', 'main').catch(() => null);
+        const prevDoc = await fsGetDoc('appSettings', 'main', { fresh: true });
         const prev = (prevDoc && prevDoc.data) || {};
         const doc = {
           ...prev,
