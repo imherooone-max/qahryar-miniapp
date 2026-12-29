@@ -559,8 +559,8 @@
                 <input id="ef-date" value="۱۴۰۳/۱۰/۰۷" />
               </div>
               <div class="field full">
-                <label>عنوان قسمت *</label>
-                <input id="ef-title" required placeholder="شروع مسیر جاودانگی" />
+                <label>نام / عنوان قسمت (اختیاری)</label>
+                <input id="ef-title" placeholder="اختیاری — در صورت خالی بودن فقط شماره قسمت نمایش داده می‌شود" />
               </div>
               <div class="field full">
                 <label>لینک دانلود مستقیم از ربات (برای همه کاربران)</label>
@@ -1258,6 +1258,22 @@
     }
     document.getElementById('btn-ep-reset').addEventListener('click', resetEpisodeForm);
 
+    function formatAdminEpTitle(ep) {
+      if (!ep) return '';
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const numVal = ep.num ?? ep.range_start ?? 1;
+      const numEn = toEn(numVal).trim();
+      let raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      const leg = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹٠-٩.]+)\s*[:：\-]\s*(.+)$/);
+      if (leg) {
+        const rhs = leg[2].trim();
+        if (toEn(leg[1]).trim() === numEn && (toEn(rhs).trim() === numEn || /^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(rhs))) raw = rhs;
+      }
+      if (!raw || toEn(raw).trim() === numEn) return `قسمت ${numVal}`;
+      if (/^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(raw)) return raw;
+      return `قسمت ${numVal}: ${raw}`;
+    }
+
     function renderEpisodesList() {
       const sid = epSeriesSelect.value;
       const eps = [...(state.episodesBySeries[sid] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
@@ -1270,7 +1286,7 @@
       box.innerHTML = eps.map(ep => `
         <div class="list-item">
           <div class="item-main">
-            <div class="item-title">قسمت ${esc(ep.num)}: ${esc(ep.title)}</div>
+            <div class="item-title">${esc(formatAdminEpTitle(ep))}</div>
             <div class="item-sub">
               ${esc(ep.date || '')}
               ${ep.botDownloadUrl ? ' • لینک دانلود ربات دارد' : ' • بدون لینک اختصاصی ربات'}

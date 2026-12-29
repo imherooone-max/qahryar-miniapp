@@ -688,6 +688,58 @@ function verifyTelegramInitData(initData, botToken = TELEGRAM_BOT_TOKEN, maxAgeS
   }
 }
 
+function toEnDigitsServer(val) {
+  return String(val ?? '')
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
+function normalizePublisherName(raw, fallback = 'Qahryar | قَهریار') {
+  const s = cleanStr(raw || '', 120);
+  if (!s) return fallback;
+  if (s === 'تیم ترجمه قهریار' || s === 'استودیو قهریار' || s === 'تیم قهریار' || s === 'قهریار') {
+    return 'Qahryar | قَهریار';
+  }
+  return s;
+}
+
+function normalizePublisherChannel(raw, fallback = 'Qahryar') {
+  const s = cleanStr(raw || '', 120).replace(/^@+|@+$/g, '').trim();
+  if (!s) return fallback;
+  if (s === 'کانال رسمی استودیو قهریار' || s === 'استودیو قهریار' || s === 'تیم ترجمه قهریار' || s.toLowerCase() === 'qahryar') {
+    return 'Qahryar';
+  }
+  return s;
+}
+
+function formatServerEpisodeTitle(ep) {
+  if (!ep) return 'قسمت ۱';
+  const numStr = (ep.num !== undefined && ep.num !== null && ep.num !== '') ? String(ep.num).trim() : '1';
+  const numEn = toEnDigitsServer(numStr);
+  const raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+  if (!raw) return `قسمت ${numStr}`;
+  const isRange = Boolean(ep.isBatch || ep.entry_type === 'range');
+  if (isRange) {
+    const legacyRange = raw.match(/^(?:قسمت|فصل)\s*[0-9۰-۹.]+\s*[:：]\s*((?:از\s+)?قسمت(?:\s|$).*)$/);
+    if (legacyRange) return legacyRange[1].trim();
+    return raw;
+  }
+  const colonMatch = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹]+(?:\.[0-9۰-۹]+)?)\s*[:：]\s*(.*)$/);
+  if (colonMatch) {
+    const prefEn = toEnDigitsServer(colonMatch[1]);
+    const rest = colonMatch[2].trim();
+    if (!rest || toEnDigitsServer(rest) === prefEn || toEnDigitsServer(rest) === numEn) {
+      return `قسمت ${colonMatch[1]}`;
+    }
+    if (/^(?:از\s+)?قسمت(?:\s|$)/.test(rest)) return rest;
+    return `قسمت ${colonMatch[1]}: ${rest}`;
+  }
+  if (toEnDigitsServer(raw) === numEn) return `قسمت ${numStr}`;
+  if (/^(?:از\s*)?قسمت\s+[0-9۰-۹]+(?:\.[0-9۰-۹]+)?$/.test(raw)) return raw;
+  if (/^(?:از\s+)?قسمت(?:\s|$)/.test(raw)) return raw;
+  return `قسمت ${numStr}: ${raw}`;
+}
+
 function resolveTelegramIdentity(query, body, headers, botToken = TELEGRAM_BOT_TOKEN) {
   const initData = (headers && headers['x-telegram-init-data']) || (body && body.initData) || (query && query.initData) || '';
   if (initData) {
@@ -751,7 +803,12 @@ async function getCatalogSnapshot() {
         fsListCollection('comments'),
       ]);
 
-      const settings = settingsDoc ? { ...settingsDoc.data, channelUrl: settingsDoc.data?.channelUrl || 'http://t.me/Qahryar' } : { channelUrl: 'http://t.me/Qahryar' };
+      const hasBundledPublisherLogo = fs.existsSync(path.join(__dirname, 'assets', '40094.jpg'));
+      const settings = {
+        ...(settingsDoc && settingsDoc.data ? settingsDoc.data : {}),
+        channelUrl: (settingsDoc && settingsDoc.data && settingsDoc.data.channelUrl) || 'http://t.me/Qahryar',
+        defaultPublisherLogoUrl: hasBundledPublisherLogo ? '/assets/40094.jpg' : '',
+      };
       const covers = new Map();
       const seriesList = [];
 
@@ -762,12 +819,12 @@ async function getCatalogSnapshot() {
         const { customCover: _omit, ...light } = s;
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
-        light.publisherName = s.publisherName || 'Qahryar | قَهریار';
-        light.publisherChannel = (s.publisherChannel && s.publisherChannel !== 'کانال رسمی استودیو قهریار') ? s.publisherChannel : 'Qahryar';
-        light.publisherUsername = s.publisherUsername || 'Qahryar';
+        light.publisherName = normalizePublisherName(s.publisherName);
+        light.publisherChannel = normalizePublisherChannel(s.publisherChannel);
+        light.publisherUsername = normalizePublisherChannel(s.publisherUsername);
         light.earlyAccessUntil = s.earlyAccessUntil || '';
         light.reactions = normalizeReactions(s.reactions);
-        if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
+        if (rawCover.startsWith('http://') || rawCover.startsWith('https://') || rawCover.startsWith('/')) {
           light.coverUrl = rawCover;
         } else if (rawCover.startsWith('data:')) {
           light.hasServerCover = true;
@@ -791,7 +848,7 @@ async function getCatalogSnapshot() {
         const chCount = Number.isFinite(Number(ep.chapter_count)) && Number(ep.chapter_count) > 0
           ? Math.floor(Number(ep.chapter_count))
           : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
-        const dTitle = ep.display_title || ep.batchLabel || ep.title || '';
+        const dTitle = ep.display_title ?? ep.batchLabel ?? ep.title ?? '';
         const meta = {
           id: ep.id,
           seriesId: ep.seriesId,
@@ -1429,6 +1486,12 @@ async function handleRequest(req, res) {
       const mimeMap = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.css': 'text/css; charset=utf-8' };
       return sendFile(req, res, path.join(__dirname, safeRel), mimeMap[ext] || 'application/octet-stream');
     }
+    if (req.method === 'GET' && pathname.startsWith('/assets/')) {
+      const safeRel = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+      const ext = path.extname(safeRel).toLowerCase();
+      const mimeMap = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
+      return sendFile(req, res, path.join(__dirname, safeRel), mimeMap[ext] || 'application/octet-stream');
+    }
     if (req.method === 'GET' && pathname === '/firebase-applet-config.json') {
       return sendFile(req, res, path.join(__dirname, 'firebase-applet-config.json'), 'application/json; charset=utf-8');
     }
@@ -1454,7 +1517,29 @@ async function handleRequest(req, res) {
         return;
       }
       if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
-        res.writeHead(302, { Location: rawCover, 'Cache-Control': 'public, max-age=3600' });
+        res.writeHead(302, { Location: rawCover, 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
+        res.end();
+        return;
+      }
+      if (rawCover.startsWith('/api/page-asset/')) {
+        const aid = cleanId(decodeURIComponent(rawCover.replace(/^\/api\/page-asset\//, '')), 'PA');
+        const assetDoc = await fsGetDoc('pageAssets', aid).catch(() => null);
+        const assetDataUrl = assetDoc && assetDoc.data && assetDoc.data.dataUrl ? String(assetDoc.data.dataUrl) : '';
+        const assetMatch = assetDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if (assetMatch) {
+          const buf = Buffer.from(assetMatch[2], 'base64');
+          res.writeHead(200, {
+            'Content-Type': assetMatch[1],
+            'Content-Length': buf.length,
+            'Cache-Control': 'public, max-age=86400',
+            'Access-Control-Allow-Origin': '*',
+          });
+          res.end(buf);
+          return;
+        }
+      }
+      if (rawCover.startsWith('/') && rawCover !== pathname) {
+        res.writeHead(302, { Location: rawCover, 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
         res.end();
         return;
       }
@@ -2189,7 +2274,7 @@ async function handleRequest(req, res) {
           folderName,
           seriesTitle: it.seriesTitle || '',
           episodeNum: it.episodeNum || '',
-          uploaderName: it.uploaderName || 'مدیر کل',
+          uploaderName: normalizePublisherName(it.uploaderName || 'مدیر کل'),
           createdAt: it.createdAt || '',
           source: 'gallery',
         });
@@ -2197,7 +2282,7 @@ async function handleRequest(req, res) {
       for (const s of seriesDocs) {
         const sd = s.data || {};
         if (!sd.customCover) continue;
-        const url = (sd.customCover.startsWith('http://') || sd.customCover.startsWith('https://'))
+        const url = (sd.customCover.startsWith('http://') || sd.customCover.startsWith('https://') || sd.customCover.startsWith('/'))
           ? sd.customCover
           : `/api/covers/${s.id}`;
         const gid = `cover-${s.id}`;
@@ -2213,7 +2298,7 @@ async function handleRequest(req, res) {
             folderName: `${sd.titleFa || s.id} / کاور اثر`,
             seriesTitle: sd.titleFa || s.id,
             episodeNum: '',
-            uploaderName: sd.publisherName || 'مدیر کل',
+            uploaderName: normalizePublisherName(sd.publisherName || 'مدیر کل'),
             createdAt: sd.updatedAt || sd.publishedAt || '',
             source: 'cover',
           });
@@ -2283,11 +2368,14 @@ async function handleRequest(req, res) {
           .map(d => {
             const { customCover, ...rest } = d.data;
             return {
+              ...rest,
               id: d.id,
               approvalStatus: d.data.approvalStatus || 'approved',
-              ...rest,
+              publisherName: normalizePublisherName(d.data.publisherName),
+              publisherChannel: normalizePublisherChannel(d.data.publisherChannel),
+              publisherUsername: normalizePublisherChannel(d.data.publisherUsername),
               reactions: normalizeReactions(d.data.reactions),
-              coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://'))
+              coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://') || customCover.startsWith('/'))
                 ? customCover
                 : (customCover ? `/api/covers/${d.id}` : ''),
             };
@@ -2525,7 +2613,8 @@ async function handleRequest(req, res) {
         if (overlap) {
           return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
         }
-        const displayTitle = cleanStr(b.display_title || b.title || `قسمت ${num}`, 160);
+        const rawDisplayTitle = b.display_title !== undefined ? b.display_title : (b.title !== undefined ? b.title : '');
+        const displayTitle = cleanStr(rawDisplayTitle, 160);
         const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
         const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
         const isFreeNovel = sDoc.data.type === 'وب‌ناول' || Boolean(b.isFreeNovel);
@@ -2561,9 +2650,10 @@ async function handleRequest(req, res) {
         await fsUpdateFields('series', seriesId, { updatedAt: nowIso, publishedAt });
         invalidateCatalogCache();
         if (isOwner && b.sendNotification) {
+          const notifEpLabel = formatServerEpisodeTitle({ num, display_title: displayTitle, title: displayTitle, entry_type: entryType });
           await createNotificationDoc({
-            title: `قسمت ${num} منتشر شد — ${sDoc.data.titleFa || seriesId}`,
-            message: `${epDoc.title} از اثر «${sDoc.data.titleFa || seriesId}» منتشر شد.`,
+            title: `${notifEpLabel} منتشر شد — ${sDoc.data.titleFa || seriesId}`,
+            message: `${notifEpLabel} از اثر «${sDoc.data.titleFa || seriesId}» منتشر شد.`,
             seriesId,
             seriesTitle: sDoc.data.titleFa || '',
             episodeNum: num,
@@ -2637,16 +2727,16 @@ async function handleRequest(req, res) {
         const series = seriesDocs.map(d => {
           const { customCover, ...rest } = d.data;
           return {
+            ...rest,
             id: d.id,
             approvalStatus: d.data.approvalStatus || 'approved',
             publisherId: d.data.publisherId || OWNER_TELEGRAM_ID,
-            publisherName: d.data.publisherName || 'Qahryar | قَهریار',
-            publisherChannel: (d.data.publisherChannel && d.data.publisherChannel !== 'کانال رسمی استودیو قهریار') ? d.data.publisherChannel : 'Qahryar',
-            publisherUsername: d.data.publisherUsername || 'Qahryar',
-            ...rest,
+            publisherName: normalizePublisherName(d.data.publisherName),
+            publisherChannel: normalizePublisherChannel(d.data.publisherChannel),
+            publisherUsername: normalizePublisherChannel(d.data.publisherUsername),
             reactions: normalizeReactions(d.data.reactions),
             hasCustomCover: Boolean(customCover),
-            coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://'))
+            coverUrl: customCover && (customCover.startsWith('http://') || customCover.startsWith('https://') || customCover.startsWith('/'))
               ? customCover
               : (customCover ? `/api/covers/${d.id}` : ''),
           };
@@ -2657,7 +2747,7 @@ async function handleRequest(req, res) {
           const rStart = Number.isFinite(Number(raw.range_start ?? raw.batchFrom)) ? Number(raw.range_start ?? raw.batchFrom) : (Number(raw.num) || 1);
           const rEnd = Number.isFinite(Number(raw.range_end ?? raw.batchTo)) ? Number(raw.range_end ?? raw.batchTo) : rStart;
           const chCount = Number.isFinite(Number(raw.chapter_count)) && Number(raw.chapter_count) > 0 ? Math.floor(Number(raw.chapter_count)) : (rEnd >= rStart ? (rEnd - rStart + 1) : 1);
-          const dTitle = raw.display_title || raw.batchLabel || raw.title || '';
+          const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
           const ep = {
             id: doc.id,
             approvalStatus: raw.approvalStatus || 'approved',
@@ -2771,9 +2861,9 @@ async function handleRequest(req, res) {
           reactions: normalizeReactions(oldData.reactions),
           synopsis: cleanStr(b.synopsis, 3000),
           publisherId: cleanStr(b.publisherId || oldData.publisherId || OWNER_TELEGRAM_ID, 80),
-          publisherName: cleanStr(b.publisherName || oldData.publisherName || 'Qahryar | قَهریار', 100),
-          publisherChannel: cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'Qahryar', 120),
-          publisherUsername: cleanStr(b.publisherUsername ?? oldData.publisherUsername ?? 'Qahryar', 64).replace(/^@/, ''),
+          publisherName: normalizePublisherName(cleanStr(b.publisherName || oldData.publisherName || 'Qahryar | قَهریار', 100)),
+          publisherChannel: normalizePublisherChannel(cleanStr(b.publisherChannel ?? oldData.publisherChannel ?? 'Qahryar', 120)),
+          publisherUsername: normalizePublisherChannel(cleanStr(b.publisherUsername ?? oldData.publisherUsername ?? 'Qahryar', 64)),
           publishedAt: cleanStr(b.publishedAt || oldData.publishedAt || new Date().toISOString(), 40),
           earlyAccessUntil: b.earlyAccess === true
             ? new Date(Date.now() + 4 * 3600 * 1000).toISOString()
@@ -2982,7 +3072,7 @@ async function handleRequest(req, res) {
         if (overlap) {
           return sendJson(req, res, 409, { error: `این قسمت یا بازه با «${overlap.display_title || overlap.title}» هم‌پوشانی دارد و قبلاً ثبت شده است.` });
         }
-        const displayTitle = cleanStr(b.display_title || b.title || `قسمت ${num}`, 160);
+        const displayTitle = cleanStr(b.display_title ?? b.title ?? '', 160);
         const entryType = b.entry_type === 'range' || rangeEnd > rangeStart ? 'range' : 'single';
         const chapterCount = Number.isFinite(Number(b.chapter_count)) && Number(b.chapter_count) > 0 ? Math.floor(Number(b.chapter_count)) : (rangeEnd - rangeStart + 1);
         const isFreeNovel = Boolean(b.isFreeNovel);
@@ -3020,9 +3110,10 @@ async function handleRequest(req, res) {
         if (b.sendNotification) {
           const sDoc = await fsGetDoc('series', seriesId).catch(() => null);
           const sTitle = (sDoc && sDoc.data && sDoc.data.titleFa) || seriesId;
+          const notifEpTitle = formatServerEpisodeTitle({ num, display_title: displayTitle, title: displayTitle, entry_type: entryType });
           await createNotificationDoc({
-            title: `قسمت ${num} منتشر شد — ${sTitle}`,
-            message: `${epDoc.title} از اثر «${sTitle}» در دسترس قرار گرفت.`,
+            title: `${notifEpTitle} منتشر شد — ${sTitle}`,
+            message: `${notifEpTitle} از اثر «${sTitle}» در دسترس قرار گرفت.`,
             seriesId,
             seriesTitle: sTitle,
             episodeNum: num,
@@ -3766,6 +3857,7 @@ async function handleRequest(req, res) {
           vipNotice: b.vipNotice !== undefined ? cleanStr(b.vipNotice, 1000) : (prev.vipNotice || ''),
           heroBanners: Array.isArray(b.heroBanners) ? b.heroBanners : (prev.heroBanners || []),
           quickGenres: Array.isArray(b.quickGenres) ? b.quickGenres : (prev.quickGenres || null),
+          sectionTitleWeight: b.sectionTitleWeight !== undefined ? cleanStr(b.sectionTitleWeight, 10) : (prev.sectionTitleWeight || '900'),
           vipBanner: b.vipBanner && typeof b.vipBanner === 'object' ? b.vipBanner : (prev.vipBanner || null),
           homeButtons: b.homeButtons && typeof b.homeButtons === 'object' ? b.homeButtons : (prev.homeButtons || null),
           reactionsResetV2: true,
