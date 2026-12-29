@@ -786,6 +786,41 @@ function getServerEpisodeChapterCount(ep) {
   return 1;
 }
 
+function getServerEpisodeSortBounds(ep) {
+  const rawTitle = String((ep && (ep.display_title ?? ep.batchLabel ?? ep.title)) ?? '').trim();
+  const enTitle = toEnDigitsServer(rawTitle);
+  const titleSingleMatch = enTitle.match(/^(?:قسمت|چپتر|فصل)\s*(\d+(?:\.\d+)?)(?:\s*[:：\-]|$)/i) || enTitle.match(/^(\d+(?:\.\d+)?)$/);
+  const titleSingleNum = titleSingleMatch ? Number(titleSingleMatch[1]) : NaN;
+  const bounds = getEffectiveEpisodeBounds(ep);
+  const rawRS = ep && (ep.range_start ?? ep.batchFrom);
+  const rawRE = ep && (ep.range_end ?? ep.batchTo);
+  const rs = (rawRS !== undefined && rawRS !== null && String(rawRS).trim() !== '') ? Number(toEnDigitsServer(rawRS)) : NaN;
+  const re = (rawRE !== undefined && rawRE !== null && String(rawRE).trim() !== '') ? Number(toEnDigitsServer(rawRE)) : NaN;
+  const hasExplicitSpan = Number.isFinite(rs) && Number.isFinite(re) && re > rs;
+  const rawNum = Number(toEnDigitsServer(ep && ep.num));
+  const hasRaw = ep && ep.num !== undefined && ep.num !== null && String(ep.num).trim() !== '' && Number.isFinite(rawNum);
+  const start = hasExplicitSpan
+    ? rs
+    : (bounds.inferred ? bounds.inferred.start : (Number.isFinite(titleSingleNum) && titleSingleNum >= 0 ? titleSingleNum : (Number.isFinite(bounds.rangeStart) ? bounds.rangeStart : (hasRaw ? rawNum : 0))));
+  const end = hasExplicitSpan ? re : (bounds.inferred ? bounds.inferred.end : start);
+  return { start, end };
+}
+
+function compareEpisodesNumericAsc(a, b) {
+  const ba = getServerEpisodeSortBounds(a);
+  const bb = getServerEpisodeSortBounds(b);
+  if (ba.start !== bb.start) return ba.start - bb.start;
+  if (ba.end !== bb.end) return ba.end - bb.end;
+  const ta = Date.parse((a && (a.publishedAt || a.updatedAt)) || '') || 0;
+  const tb = Date.parse((b && (b.publishedAt || b.updatedAt)) || '') || 0;
+  if (ta !== tb) return ta - tb;
+  return String((a && a.id) || '').localeCompare(String((b && b.id) || ''));
+}
+
+function compareEpisodesNumericDesc(a, b) {
+  return compareEpisodesNumericAsc(b, a);
+}
+
 function resolveTelegramIdentity(query, body, headers, botToken = TELEGRAM_BOT_TOKEN) {
   const initData = (headers && headers['x-telegram-init-data']) || (body && body.initData) || (query && query.initData) || '';
   if (initData) {
@@ -862,7 +897,15 @@ async function getCatalogSnapshot() {
         const s = { id: doc.id, ...doc.data };
         const rawCover = s.customCover || '';
         if (rawCover) covers.set(s.id, rawCover);
-        const { customCover: _omit, ...light } = s;
+        const {
+          customCover: _omit,
+          episodeCount: _omitEpCount,
+          totalChapters: _omitTotalCh,
+          chaptersCount: _omitChCount,
+          chapters_count: _omitChCountSnake,
+          epCount: _omitEpCnt,
+          ...light
+        } = s;
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
         light.publisherName = normalizePublisherName(s.publisherName);
@@ -892,10 +935,13 @@ async function getCatalogSnapshot() {
         const dTitle = ep.display_title ?? ep.batchLabel ?? ep.title ?? '';
         const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...ep, display_title: dTitle });
         const chCount = getServerEpisodeChapterCount({ ...ep, display_title: dTitle, range_start: rStart, range_end: rEnd });
+        const rawEpNum = Number(toEnDigitsServer(ep.num));
+        const hasRawNum = ep.num !== undefined && ep.num !== null && String(ep.num).trim() !== '' && Number.isFinite(rawEpNum) && rawEpNum >= 0;
+        const normNum = (rEnd > rStart || chCount > 1) ? rStart : (hasRawNum ? rawEpNum : rStart);
         const meta = {
           id: ep.id,
           seriesId: ep.seriesId,
-          num: Number(ep.num) || rStart || 1,
+          num: normNum,
           display_title: dTitle,
           entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (ep.entry_type || 'single'),
           range_start: rStart,
@@ -911,8 +957,8 @@ async function getCatalogSnapshot() {
           botDownloadUrl: ep.botDownloadUrl || '',
           isBatch: Boolean(ep.isBatch || ep.entry_type === 'range' || rEnd > rStart || chCount > 1),
           batchGroupId: ep.batchGroupId || '',
-          batchFrom: ep.batchFrom || rStart || null,
-          batchTo: ep.batchTo || rEnd || null,
+          batchFrom: ep.batchFrom ?? (rStart ?? null),
+          batchTo: ep.batchTo ?? (rEnd ?? null),
           batchLabel: ep.batchLabel || (ep.isBatch ? dTitle : ''),
           isFreeNovel: Boolean(ep.isFreeNovel),
           approvalStatus: ep.approvalStatus || 'approved',
@@ -923,7 +969,7 @@ async function getCatalogSnapshot() {
         epsBySeries.get(ep.seriesId).push(meta);
       }
       for (const arr of epsBySeries.values()) {
-        arr.sort((a, b) => a.num - b.num);
+        arr.sort(compareEpisodesNumericAsc);
       }
 
       const commentsBySeries = new Map();
@@ -1144,8 +1190,8 @@ function sendFile(req, res, filePath, contentType) {
       sendJson(req, res, 404, { error: 'Not found' });
       return;
     }
-    const isHtml = String(contentType || '').includes('text/html');
-    const cacheHeaders = isHtml
+    const isHtmlOrCss = String(contentType || '').includes('text/html') || String(contentType || '').includes('text/css');
+    const cacheHeaders = isHtmlOrCss
       ? { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' }
       : { 'Cache-Control': 'public, max-age=86400' };
     maybeCompressAndSend(req, res, 200, contentType, buf, cacheHeaders);
@@ -2427,10 +2473,14 @@ async function handleRequest(req, res) {
           const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
           const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...raw, display_title: dTitle });
           const chCount = getServerEpisodeChapterCount({ ...raw, display_title: dTitle, range_start: rStart, range_end: rEnd });
+          const rawEpNum = Number(toEnDigitsServer(raw.num));
+          const hasRawNum = raw.num !== undefined && raw.num !== null && String(raw.num).trim() !== '' && Number.isFinite(rawEpNum) && rawEpNum >= 0;
+          const normNum = (rEnd > rStart || chCount > 1) ? rStart : (hasRawNum ? rawEpNum : rStart);
           const ep = {
             id: doc.id,
             approvalStatus: raw.approvalStatus || 'approved',
             ...raw,
+            num: normNum,
             display_title: dTitle,
             title: dTitle,
             entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (raw.entry_type || 'single'),
@@ -2443,7 +2493,7 @@ async function handleRequest(req, res) {
           episodesBySeries[ep.seriesId].push(ep);
         }
         for (const arr of Object.values(episodesBySeries)) {
-          arr.sort((a, b) => (Number(a.num) || 0) - (Number(b.num) || 0));
+          arr.sort(compareEpisodesNumericAsc);
         }
         const seriesMap = new Map(ownSeries.map(s => [s.id, s]));
         const comments = commDocs
@@ -2820,10 +2870,14 @@ async function handleRequest(req, res) {
           const dTitle = raw.display_title ?? raw.batchLabel ?? raw.title ?? '';
           const { rangeStart: rStart, rangeEnd: rEnd } = getEffectiveEpisodeBounds({ ...raw, display_title: dTitle });
           const chCount = getServerEpisodeChapterCount({ ...raw, display_title: dTitle, range_start: rStart, range_end: rEnd });
+          const rawEpNum = Number(toEnDigitsServer(raw.num));
+          const hasRawNum = raw.num !== undefined && raw.num !== null && String(raw.num).trim() !== '' && Number.isFinite(rawEpNum) && rawEpNum >= 0;
+          const normNum = (rEnd > rStart || chCount > 1) ? rStart : (hasRawNum ? rawEpNum : rStart);
           const ep = {
             id: doc.id,
             approvalStatus: raw.approvalStatus || 'approved',
             ...raw,
+            num: normNum,
             display_title: dTitle,
             title: dTitle,
             entry_type: (rEnd > rStart || chCount > 1) ? 'range' : (raw.entry_type || 'single'),
@@ -2836,7 +2890,7 @@ async function handleRequest(req, res) {
           episodesBySeries[ep.seriesId].push(ep);
         }
         for (const arr of Object.values(episodesBySeries)) {
-          arr.sort((a, b) => (Number(a.num) || 0) - (Number(b.num) || 0));
+          arr.sort(compareEpisodesNumericAsc);
         }
         const vipMap = new Map(vipDocs.map(d => [String(d.data.telegramId || d.id), d.data]));
         const now = Date.now();
@@ -2995,11 +3049,12 @@ async function handleRequest(req, res) {
         let channelResult = null;
         if (approved && b.sendToChannel) {
           const epDocs = await fsQueryEqual('episodes', 'seriesId', id);
+          const epMetas = epDocs.map(d => d.data).sort(compareEpisodesNumericDesc);
           channelResult = await sendTelegramChannelPost({
             seriesId: id,
             seriesData: { ...sDoc.data, visibility: nextVis },
-            episodesCount: epDocs.length,
-            latestEpisode: epDocs.sort((a, x) => (Number(x.data.num) || 0) - (Number(a.data.num) || 0))[0]?.data,
+            episodesCount: sumChapterCount(epMetas),
+            latestEpisode: epMetas[0] || null,
             customNote: reviewNote,
           });
         }
@@ -3804,12 +3859,12 @@ async function handleRequest(req, res) {
         const sDoc = await fsGetDoc('series', seriesId);
         if (!sDoc) return sendJson(req, res, 404, { error: 'اثر یافت نشد.' });
         const epDocs = await fsQueryEqual('episodes', 'seriesId', seriesId);
-        epDocs.sort((a, x) => (Number(x.data.num) || 0) - (Number(a.data.num) || 0));
+        const epMetas = epDocs.map(d => d.data).sort(compareEpisodesNumericDesc);
         const resPost = await sendTelegramChannelPost({
           seriesId,
           seriesData: sDoc.data,
-          episodesCount: sumChapterCount(epDocs.map(d => d.data)),
-          latestEpisode: epDocs[0]?.data || null,
+          episodesCount: sumChapterCount(epMetas),
+          latestEpisode: epMetas[0] || null,
           customNote: cleanStr(b.customNote || '', 600),
         });
         if (!resPost.ok) {

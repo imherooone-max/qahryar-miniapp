@@ -1297,9 +1297,30 @@
       return 1;
     }
 
+    function compareAdminEpsDesc(a, b) {
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const bounds = ep => {
+        const rawTitle = toEn((ep && (ep.display_title ?? ep.batchLabel ?? ep.title)) ?? '').trim();
+        const m = rawTitle.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i)
+          || rawTitle.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+        const sMatch = rawTitle.match(/^(?:قسمت|چپتر|فصل)\s*(\d+(?:\.\d+)?)(?:\s*[:：\-]|$)/i) || rawTitle.match(/^(\d+(?:\.\d+)?)$/);
+        const sNum = sMatch ? Number(sMatch[1]) : NaN;
+        const rs = Number(toEn(ep && (ep.range_start ?? ep.batchFrom)));
+        const re = Number(toEn(ep && (ep.range_end ?? ep.batchTo)));
+        const n = Number(toEn(ep && ep.num));
+        const hasR = Number.isFinite(rs) && Number.isFinite(re) && re > rs;
+        const start = hasR ? rs : (m ? Number(m[1]) : (Number.isFinite(sNum) && sNum >= 0 ? sNum : (Number.isFinite(rs) ? rs : (Number.isFinite(n) ? n : 0))));
+        const end = hasR ? re : (m ? Number(m[2]) : start);
+        return { start, end };
+      };
+      const ba = bounds(a), bb = bounds(b);
+      if (bb.start !== ba.start) return bb.start - ba.start;
+      return bb.end - ba.end;
+    }
+
     function renderEpisodesList() {
       const sid = epSeriesSelect.value;
-      const eps = [...(state.episodesBySeries[sid] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+      const eps = [...(state.episodesBySeries[sid] || [])].sort(compareAdminEpsDesc);
       document.getElementById('ep-count').textContent = eps.reduce((sum, ep) => sum + getAdminEpChapterCount(ep), 0);
       const box = document.getElementById('ep-list');
       if (!eps.length) {

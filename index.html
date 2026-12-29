@@ -15,8 +15,9 @@
   <meta property="og:site_name" content="قهریار" />
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
+  <meta name="app-version" content="20261229-4" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -1434,16 +1435,55 @@
       if (Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
       return 1;
     }
+    function inferEpisodeSingleNumFromTitle(rawText) {
+      const en = toEnNumStr(String(rawText ?? '')).trim();
+      if (!en) return null;
+      const m = en.match(/^(?:قسمت|چپتر|فصل)\s*(\d+(?:\.\d+)?)(?:\s*[:：\-]|$)/i) || en.match(/^(\d+(?:\.\d+)?)$/);
+      if (!m) return null;
+      const n = Number(m[1]);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+    function getEpisodeSortBounds(ep) {
+      if (!ep) return { start: 0, end: 0 };
+      const rawTitle = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      const inferred = inferEpisodeRangeFromTitle(rawTitle);
+      const rawRS = ep.range_start ?? ep.batchFrom;
+      const rawRE = ep.range_end ?? ep.batchTo;
+      const rs = (rawRS !== undefined && rawRS !== null && String(rawRS).trim() !== '') ? Number(toEnNumStr(rawRS)) : NaN;
+      const re = (rawRE !== undefined && rawRE !== null && String(rawRE).trim() !== '') ? Number(toEnNumStr(rawRE)) : NaN;
+      const rawN = (ep.num !== undefined && ep.num !== null && String(ep.num).trim() !== '') ? Number(toEnNumStr(ep.num)) : NaN;
+      const hasRange = Number.isFinite(rs) && Number.isFinite(re) && re > rs;
+      const titleNum = inferEpisodeSingleNumFromTitle(rawTitle);
+      const start = hasRange ? rs : (inferred ? inferred.start : (titleNum !== null ? titleNum : (Number.isFinite(rs) ? rs : (Number.isFinite(rawN) ? rawN : 0))));
+      const end = hasRange ? re : (inferred ? inferred.end : start);
+      return { start, end };
+    }
+    function compareEpisodesAsc(a, b) {
+      const ba = getEpisodeSortBounds(a);
+      const bb = getEpisodeSortBounds(b);
+      if (ba.start !== bb.start) return ba.start - bb.start;
+      if (ba.end !== bb.end) return ba.end - bb.end;
+      const ta = Date.parse((a && (a.publishedAt || a.updatedAt)) || '') || 0;
+      const tb = Date.parse((b && (b.publishedAt || b.updatedAt)) || '') || 0;
+      if (ta !== tb) return ta - tb;
+      return String((a && a.id) || '').localeCompare(String((b && b.id) || ''));
+    }
+    function compareEpisodesDesc(a, b) {
+      return compareEpisodesAsc(b, a);
+    }
     function getSeriesEpisodeCount(s, epsList) {
       const list = Array.isArray(epsList) ? epsList : (s && Array.isArray(s.chapters) ? s.chapters : null);
-      if (list && list.length) {
+      if (list) {
         return list.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
       }
       const baseCount = Number(s && s.episodeCount) || 0;
-      if ((typeof state === 'undefined' || !state.epCountsSyncedV2) && s && Array.isArray(s.latestChapters) && s.latestChapters.length) {
+      if (s && Array.isArray(s.latestChapters) && s.latestChapters.length) {
         const latestSum = s.latestChapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
-        const minTotal = latestSum + Math.max(0, baseCount - s.latestChapters.length);
-        return Math.max(baseCount, minTotal);
+        if (s.latestChapters.length < 3) return latestSum;
+        if (typeof state === 'undefined' || !state.epCountsSyncedV2) {
+          const minTotal = latestSum + Math.max(0, baseCount - s.latestChapters.length);
+          return Math.max(baseCount, minTotal);
+        }
       }
       return baseCount;
     }
@@ -1958,8 +1998,8 @@
       if (state.epCountsSyncedV2) return;
       const targets = (state.series || []).filter(s =>
         s &&
-        (Number(s.episodeCount) || 0) > 0 &&
         (!Array.isArray(s.chapters) || !s.chapters.length) &&
+        ((Number(s.episodeCount) || 0) > 0 || (Array.isArray(s.latestChapters) && s.latestChapters.length > 0)) &&
         !legacyCountSyncedSeries.has(s.id) &&
         !legacyCountSyncInFlight.has(s.id)
       );
@@ -1989,17 +2029,22 @@
               const det = await res.json().catch(() => null);
               const full = det && det.series;
               if (full && Array.isArray(full.chapters)) {
-                const totalCh = full.chapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
+                const sortedChs = [...full.chapters].sort(compareEpisodesAsc);
+                const totalCh = sortedChs.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
                 const idx = state.series.findIndex(x => x.id === sid);
                 if (idx >= 0) {
                   const cur = state.series[idx];
                   const prevShown = getSeriesEpisodeCount(cur);
+                  const cleanFull = { ...full };
+                  delete cleanFull.totalChapters;
+                  delete cleanFull.chaptersCount;
+                  delete cleanFull.chapters_count;
                   state.series[idx] = {
                     ...cur,
-                    ...full,
-                    chapters: full.chapters,
+                    ...cleanFull,
+                    chapters: sortedChs,
                     comments: Array.isArray(full.comments) ? full.comments : cur.comments,
-                    episodeCount: Math.max(Number(full.episodeCount) || 0, totalCh),
+                    episodeCount: totalCh,
                   };
                   loadedSeriesDetails.add(sid);
                   if (getSeriesEpisodeCount(state.series[idx]) !== prevShown) anyChanged = true;
@@ -2033,10 +2078,14 @@
       if (Array.isArray(data.notifications)) state.notifications = data.notifications;
 
       const prevMap = new Map((state.series || []).map(x => [x.id, x]));
-      state.series = (Array.isArray(data.series) ? data.series : []).map(s => {
+      state.series = (Array.isArray(data.series) ? data.series : []).map(rawS => {
+        const s = { ...rawS };
+        delete s.totalChapters;
+        delete s.chaptersCount;
+        delete s.chapters_count;
         const prev = prevMap.get(s.id);
         if (prev && loadedSeriesDetails.has(s.id)) {
-          const prevEpsSum = Array.isArray(prev.chapters) && prev.chapters.length
+          const prevEpsSum = Array.isArray(prev.chapters)
             ? prev.chapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0)
             : (Number(prev.episodeCount) || 0);
           return {
@@ -2044,7 +2093,7 @@
             ...s,
             chapters: prev.chapters,
             comments: prev.comments,
-            episodeCount: state.epCountsSyncedV2 ? (Number(s.episodeCount) || prevEpsSum) : Math.max(Number(s.episodeCount) || 0, prevEpsSum),
+            episodeCount: state.epCountsSyncedV2 ? (Number(s.episodeCount) || 0) : prevEpsSum,
           };
         }
         return s;
@@ -2345,14 +2394,20 @@
           throw err;
         }
         if (data.series) {
+          const cleanDet = { ...data.series };
+          delete cleanDet.totalChapters;
+          delete cleanDet.chaptersCount;
+          delete cleanDet.chapters_count;
           const idx = state.series.findIndex(x => x.id === seriesId);
           if (idx >= 0) {
             const prev = state.series[idx];
             const prevCh = new Map((prev.chapters || []).map(c => [c.id, c]));
-            const mergedChapters = (data.series.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c }));
-            state.series[idx] = { ...prev, ...data.series, chapters: mergedChapters };
+            const mergedChapters = (cleanDet.chapters || []).map(c => ({ ...prevCh.get(c.id), ...c })).sort(compareEpisodesAsc);
+            const calcCount = getSeriesEpisodeCount(cleanDet, mergedChapters);
+            state.series[idx] = { ...prev, ...cleanDet, chapters: mergedChapters, episodeCount: calcCount };
           } else {
-            state.series.push(data.series);
+            const sortedChapters = (cleanDet.chapters || []).slice().sort(compareEpisodesAsc);
+            state.series.push({ ...cleanDet, chapters: sortedChapters, episodeCount: getSeriesEpisodeCount(cleanDet, sortedChapters) });
           }
           state.syncError = '';
           loadedSeriesDetails.add(seriesId);
@@ -3070,7 +3125,7 @@
       const novels = getVisibleSeries().filter(s => s.type === 'وب‌ناول');
       const activeNovel = novels.find(n => n.id === novelReaderSeriesId) || novels[0];
       if (!activeNovel) { render(); return; }
-      const chs = [...(activeNovel.chapters || [])].sort((a, b) => a.num - b.num);
+      const chs = [...(activeNovel.chapters || [])].sort(compareEpisodesAsc);
       const curCh = chs[idx] || chs[0];
       if (curCh && !curCh.content && !loadedEpisodeContents.has(curCh.id) && novelLoadingEpId !== curCh.id) {
         novelLoadingEpId = curCh.id;
@@ -3141,7 +3196,7 @@
           ` : ''}
 
           ${novelSubTab === 'read' && activeNovel ? (() => {
-            const chs = [...(activeNovel.chapters || [])].sort((a, b) => a.num - b.num);
+            const chs = [...(activeNovel.chapters || [])].sort(compareEpisodesAsc);
             const curCh = chs[novelReaderChIdx] || chs[0];
             const readSet = new Set(state.readChapters[activeNovel.id] || []);
             const isRead = curCh ? readSet.has(curCh.id) : false;
@@ -3311,7 +3366,7 @@
        ========================================================== */
     function buildSearchHorizontalCard(s) {
       const srcList = (s.chapters && s.chapters.length) ? s.chapters : (s.latestChapters || []);
-      const recent = [...srcList].sort((a, b) => (Number(b.num) || 0) - (Number(a.num) || 0)).slice(0, 2);
+      const recent = [...srcList].sort(compareEpisodesDesc).slice(0, 2);
       return `
         <article class="surface rounded-2xl p-3 flex gap-3 hover:border-violet-400/35 transition">
           <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
@@ -3411,7 +3466,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             ${list.map(s => {
               const srcList = (s.chapters && s.chapters.length) ? s.chapters : (s.latestChapters || []);
-              const recent = [...srcList].sort((a, b) => b.num - a.num).slice(0, 3);
+              const recent = [...srcList].sort(compareEpisodesDesc).slice(0, 3);
               return `
                 <article class="surface rounded-2xl p-3 flex gap-3">
                   <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
@@ -3528,7 +3583,7 @@
       const chaptersList = Array.isArray(s.chapters) ? s.chapters : [];
       const sortedChapters = [...chaptersList]
         .filter(ch => !chapterSearchQuery.trim() || `${ch.num} ${formatEpisodeDisplayTitle(ch)}`.includes(chapterSearchQuery.trim()))
-        .sort((a, b) => chapterSortOrder === 'desc' ? b.num - a.num : a.num - b.num);
+        .sort((a, b) => chapterSortOrder === 'desc' ? compareEpisodesDesc(a, b) : compareEpisodesAsc(a, b));
       const dlSvg = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>';
       const tgUser = getCurrentTgUser();
       const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'کاربر قهریار';
@@ -4753,7 +4808,7 @@
       const d = chAdminData;
       const curSeries = d.series.find(x => x.id === chEpSeriesId) || d.series[0];
       if (!chEpSeriesId && curSeries) chEpSeriesId = curSeries.id;
-      const curEps = [...(d.episodesBySeries[chEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+      const curEps = [...(d.episodesBySeries[chEpSeriesId] || [])].sort(compareEpisodesDesc);
       const isNovel = curSeries && curSeries.type === 'وب‌ناول';
 
       return `
@@ -6508,14 +6563,14 @@
       }
 
       const d = ownerAdminData;
-      const totalEps = Object.values(d.episodesBySeries).reduce((a, x) => a + x.length, 0);
+      const totalEps = Object.values(d.episodesBySeries).reduce((a, x) => a + getSeriesEpisodeCount({}, x), 0);
       const activeVips = d.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
       const pendingWorksCount = d.series.filter(s => s.approvalStatus === 'pending').length;
       const pendingCollabCount = (d.collabRequests || []).filter(r => r.status === 'در انتظار تایید').length;
       const curSeriesForEp = d.series.find(x => x.id === ownerEpSeriesId) || d.series[0];
       if (!ownerEpSeriesId && curSeriesForEp) ownerEpSeriesId = curSeriesForEp.id;
       const isNovelEp = curSeriesForEp && curSeriesForEp.type === 'وب‌ناول';
-      const curEps = [...(d.episodesBySeries[ownerEpSeriesId] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
+      const curEps = [...(d.episodesBySeries[ownerEpSeriesId] || [])].sort(compareEpisodesDesc);
 
       const tabs = [
         ['approve-works', pendingWorksCount ? `تایید آثار (${toFaNum(pendingWorksCount)})` : 'تایید آثار'],
@@ -7459,7 +7514,7 @@
       const isNovel = s.type === 'وب‌ناول';
 
       // Save read history
-      const sorted = [...s.chapters].sort((a, b) => a.num - b.num);
+      const sorted = [...s.chapters].sort(compareEpisodesAsc);
       const chIdx = Math.max(0, sorted.findIndex(c => c.id === chapterId));
       const ch = sorted[chIdx] || sorted[0];
 
@@ -7578,7 +7633,7 @@
       document.getElementById('reader-channel-link').href = state.botSettings.channelUrl || 'http://t.me/Qahryar';
 
       const select = document.getElementById('reader-chapter-select');
-      select.innerHTML = [...readerSeries.chapters].sort((a, b) => a.num - b.num).map(ch =>
+      select.innerHTML = [...readerSeries.chapters].sort(compareEpisodesAsc).map(ch =>
         `<option value="${ch.id}" ${ch.id === readerChapter.id ? 'selected' : ''}>${escapeHtml(toFaNum(formatEpisodeDisplayTitle(ch)))}</option>`
       ).join('');
 
@@ -7612,7 +7667,7 @@
         contentEl.innerHTML = `<div class="flex flex-col gap-2">${pageUrls.map(url => `<img src="${url}" loading="lazy" class="w-full rounded-lg shadow-xl" />`).join('')}</div>`;
       }
 
-      const sorted = [...readerSeries.chapters].sort((a, b) => a.num - b.num);
+      const sorted = [...readerSeries.chapters].sort(compareEpisodesAsc);
       const curIdx = sorted.findIndex(c => c.id === readerChapter.id);
       document.getElementById('reader-prev-btn').disabled = curIdx <= 0;
       document.getElementById('reader-next-btn').disabled = curIdx >= sorted.length - 1;
@@ -7624,7 +7679,7 @@
     function jumpReaderChapter(chId) { if (readerSeries) openReader(readerSeries.id, chId); }
     function stepReaderChapter(delta) {
       if (!readerSeries || !readerChapter) return;
-      const sorted = [...readerSeries.chapters].sort((a, b) => a.num - b.num);
+      const sorted = [...readerSeries.chapters].sort(compareEpisodesAsc);
       const idx = sorted.findIndex(c => c.id === readerChapter.id) + delta;
       if (idx >= 0 && idx < sorted.length) openReader(readerSeries.id, sorted[idx].id);
     }
