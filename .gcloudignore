@@ -14,3 +14,5 @@ coverage/
 *.d.ts
 *.tsbuildinfo
 *.log
+seed-data.json
+verify_*.py
