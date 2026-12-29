@@ -15,9 +15,9 @@
   <meta property="og:site_name" content="قهریار" />
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
-  <meta name="app-version" content="20261229-5" />
+  <meta name="app-version" content="20261229-6" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-5" />
+  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -212,6 +212,57 @@
 
     .spoiler-blur { filter: blur(6px); cursor: pointer; user-select: none; transition: filter 0.2s; }
     .spoiler-blur.revealed { filter: blur(0); cursor: text; user-select: auto; }
+
+    body.tg-profile-active { background-color: #000000 !important; }
+    body.tg-profile-active .starfield-bg { opacity: 0.14; }
+    body.tg-profile-active #main-footer { background: #08080c !important; border-top-color: rgba(255, 255, 255, 0.06) !important; }
+    .tg-prof-card {
+      background: #16161a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .tg-prof-quick-btn {
+      background: #16161a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+      transition: background-color 0.16s ease, transform 0.14s ease;
+    }
+    .tg-prof-quick-btn:hover { background: #1c1c1e; }
+    .tg-prof-divider > :not([hidden]) ~ :not([hidden]) {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .tg-prof-row {
+      width: 100%;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: right;
+      background: transparent;
+      color: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+    .tg-prof-row:hover { background: #1c1c1e; }
+    .tg-prof-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+    .tg-prof-chip {
+      background: #16161a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 9999px;
+      padding: 4px 11px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
 
     .reader-bg-navy { background: #0d0c18 !important; color: #eceaf9 !important; }
     .reader-bg-sepia { background: #f4ecd8 !important; color: #3b2f2f !important; }
@@ -2141,6 +2192,7 @@
         tgId: u.id || '',
         tgUsername: u.username || '',
         initData: tryGetTgInitData(),
+        noView: '1',
       }).toString();
       const batch = targets.slice(0, 24);
       let anyChanged = false;
@@ -2391,7 +2443,8 @@
     let heroIndex = 0;
     let heroTimer = null;
     let archiveFilters = { q: '', type: 'همه', status: 'همه', genres: [], sort: 'latest' };
-    let bookmarkTab = 'reading';
+    let bookmarkTab = 'all';
+    let ownerDonationsSubTab = 'manage';
     let chapterSortOrder = 'desc';
     let chapterSearchQuery = '';
     let comicAccessTab = 'bot'; // 'bot' | 'vip'
@@ -2706,6 +2759,7 @@
     function render() {
       const root = document.getElementById('app-root');
       if (!root) return;
+      document.body.classList.toggle('tg-profile-active', Boolean(state.dbLoaded && !state.banned && currentRoute === 'profile'));
       if (!state.dbLoaded) {
         if (state.dbError) {
           root.innerHTML = `
@@ -2920,12 +2974,15 @@
       `;
     }
 
-    function buildSeriesGridCard(s) {
+    function buildSeriesGridCard(s, opts = null) {
       const cover = makeCoverDataUrl(s);
       const chCount = getSeriesEpisodeCount(s, s.chapters);
       const isCompleted = s.status === 'تکمیل شده';
       const typeClass = getTypeBadgeClass(s.type);
       const totalReacts = Object.values(s.reactions || {}).reduce((a, b) => a + b, 0);
+      const bmBadge = (opts && typeof opts === 'object' && opts.bookmarkLabel)
+        ? `<div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-violet-600/90 text-white text-[10px] font-bold border border-white/15 shadow">${escapeHtml(opts.bookmarkLabel)}</div>`
+        : '';
       return `
         <article onclick="navigate('series', { seriesId: '${s.id}' })" class="surface rounded-2xl overflow-hidden cursor-pointer flex flex-col hover:border-violet-400/40 transition group">
           <div class="relative aspect-[3/4] overflow-hidden bg-[#121022]">
@@ -2933,6 +2990,7 @@
             <div class="absolute top-2 left-2 flex items-center gap-1">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shadow ${typeClass}">${escapeHtml(s.type)}</span>
             </div>
+            ${bmBadge}
             <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-bold text-slate-200 border border-white/10">
               ${toFaNum(chCount)} قسمت
             </div>
@@ -3021,7 +3079,7 @@
             ${cfgGenres.map(g => `
               <button onclick="navigate('archive', { genre: '${escapeHtml(g.name)}' })" class="flex flex-col items-center gap-2 shrink-0 group">
                 <div class="w-14 h-14 rounded-full bg-gradient-to-b from-[#251f47] to-[#131026] border border-violet-400/35 flex items-center justify-center shadow-lg transition group-hover:border-violet-400">
-                  <div class="w-10 h-10 rounded-full border border-violet-300/20 flex items-center justify-center ${g.name === 'حارم' ? 'text-white' : 'text-violet-300'}">
+                  <div class="w-10 h-10 rounded-full border border-violet-300/20 flex items-center justify-center text-violet-300">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${g.svg}</svg>
                   </div>
                 </div>
@@ -3744,6 +3802,10 @@
         .filter(ch => !chapterSearchQuery.trim() || `${ch.num} ${formatEpisodeDisplayTitle(ch)}`.includes(chapterSearchQuery.trim()))
         .sort((a, b) => chapterSortOrder === 'desc' ? compareEpisodesDesc(a, b) : compareEpisodesAsc(a, b));
       const dlSvg = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>';
+      const shareSvg = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>';
+      const hasMultipleEpisodes = chaptersList.length > 1;
+      const singleBotUrl = (chaptersList[0] && chaptersList[0].botDownloadUrl) || s.uploadBotUrl || '';
+      const isSub = (state.subscribedSeries || []).includes(s.id);
       const tgUser = getCurrentTgUser();
       const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'کاربر قهریار';
       const tgHandle = tgUser.username ? '@' + String(tgUser.username).replace(/^@/, '') : '';
@@ -3784,36 +3846,59 @@
                   ${buildReactionsBarHtml(s)}
                 </div>
 
-                <!-- Action Buttons -->
-                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  ${s.type === 'وب‌ناول' ? `
-                    ${s.onlineReaderEnabled === false ? `
-                      <button onclick="openUploadBot('${escapeHtml(s.uploadBotUrl || '')}')" class="px-5 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5">
-                        ${dlSvg}
-                        <span>دانلود از ربات</span>
-                      </button>
+                <!-- Action Buttons (2 balanced rows matching mobile & desktop widths) -->
+                <div class="w-full max-w-md mx-auto md:mx-0 space-y-2">
+                  <div class="grid grid-cols-2 gap-2">
+                    ${s.type === 'وب‌ناول' ? `
+                      ${s.onlineReaderEnabled === false ? `
+                        ${hasMultipleEpisodes ? `
+                          <button id="series-dl-action-btn" type="button" onclick="goToSeriesDownloads('${s.id}')" class="h-11 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            ${dlSvg}
+                            <span>رفتن به دانلود</span>
+                          </button>
+                        ` : `
+                          <button id="series-dl-action-btn" type="button" onclick="openUploadBot('${escapeHtml(singleBotUrl)}')" class="h-11 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            ${dlSvg}
+                            <span>دانلود از ربات</span>
+                          </button>
+                        `}
+                      ` : `
+                        <button type="button" onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="h-11 px-3 rounded-xl btn-accent text-xs font-bold flex items-center justify-center whitespace-nowrap">مطالعه آنلاین رایگان</button>
+                      `}
                     ` : `
-                      <button onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-bold">مطالعه آنلاین رایگان</button>
-                      ${lastHist ? `<button onclick="openReader('${s.id}', '${lastHist.chapterId}')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">ادامه (قسمت ${toFaNum(lastHist.chapterNum)})</button>` : ''}
+                      ${hasMultipleEpisodes ? `
+                        <button id="series-dl-action-btn" type="button" onclick="goToSeriesDownloads('${s.id}')" class="h-11 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                          ${dlSvg}
+                          <span>رفتن به دانلود</span>
+                        </button>
+                      ` : `
+                        <button id="series-dl-action-btn" type="button" onclick="openUploadBot('${escapeHtml(singleBotUrl)}')" class="h-11 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+                          ${dlSvg}
+                          <span>دانلود</span>
+                        </button>
+                      `}
                     `}
-                  ` : `
-                    <button onclick="openUploadBot('${escapeHtml(s.uploadBotUrl || '')}')" class="px-5 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5">
-                      ${dlSvg}
-                      <span>دانلود</span>
+                    <select onchange="setBookmarkStatus('${s.id}', this.value)" class="h-11 w-full input-box rounded-xl px-3 text-xs font-bold">
+                      <option value="" ${bm===''?'selected':''}>+ نشانک‌ها</option>
+                      <option value="reading" ${bm==='reading'?'selected':''}>در حال خواندن</option>
+                      <option value="saved" ${bm==='saved'?'selected':''}>ذخیره شده</option>
+                      <option value="completed" ${bm==='completed'?'selected':''}>خوانده شده</option>
+                      <option value="favorite" ${bm==='favorite'?'selected':''}>مورد علاقه</option>
+                    </select>
+                    ${s.type === 'وب‌ناول' && s.onlineReaderEnabled !== false && lastHist ? `
+                      <button type="button" onclick="openReader('${s.id}', '${lastHist.chapterId}')" class="col-span-2 h-11 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center justify-center">ادامه (قسمت ${toFaNum(lastHist.chapterNum)})</button>
+                    ` : ''}
+                    ${s.type !== 'وب‌ناول' && s.onlineReaderEnabled !== false ? `
+                      <button type="button" onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="col-span-2 h-11 px-4 rounded-xl btn-accent text-xs font-bold flex items-center justify-center">ریدر آنلاین (ویژه VIP)</button>
+                    ` : ''}
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="series-share-btn" type="button" onclick="shareSeries('${s.id}')" class="h-11 px-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition text-white">
+                      ${shareSvg}
+                      <span>اشتراک‌گذاری</span>
                     </button>
-                    ${s.onlineReaderEnabled !== false ? `<button onclick="openReader('${s.id}', '${(s.chapters && s.chapters[0]?.id) || ''}')" class="px-4 py-2.5 rounded-xl btn-accent text-xs font-bold">ریدر آنلاین (ویژه VIP)</button>` : ''}
-                  `}
-                  <select onchange="setBookmarkStatus('${s.id}', this.value)" class="input-box rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="" ${bm===''?'selected':''}>+ نشانک‌ها</option>
-                    <option value="reading" ${bm==='reading'?'selected':''}>در حال خواندن</option>
-                    <option value="saved" ${bm==='saved'?'selected':''}>ذخیره شده</option>
-                    <option value="completed" ${bm==='completed'?'selected':''}>خوانده شده</option>
-                    <option value="favorite" ${bm==='favorite'?'selected':''}>مورد علاقه</option>
-                  </select>
-                  ${(() => {
-                    const isSub = (state.subscribedSeries || []).includes(s.id);
-                    return `<button onclick="toggleSeriesSubscription('${s.id}')" class="px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${isSub ? 'bg-amber-500/20 border-amber-400/40 text-amber-200' : 'bg-white/5 border-white/15 text-muted hover:text-white'}">${isSub ? '🔔 اعلان فعال است' : '🔔 اطلاع‌رسانی این اثر'}</button>`;
-                  })()}
+                    <button id="series-notify-btn" type="button" onclick="toggleSeriesSubscription('${s.id}')" class="h-11 px-2.5 rounded-xl border text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition ${isSub ? 'bg-amber-500/20 border-amber-400/40 text-amber-200' : 'bg-white/5 border-white/15 text-muted hover:text-white'}">${isSub ? '🔔 اعلان فعال است' : '🔔 اطلاع‌رسانی این اثر'}</button>
+                  </div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-1.5">
@@ -3830,7 +3915,7 @@
             <button onclick="synopsisExpanded=!synopsisExpanded; render()" class="text-xs text-violet-300 font-bold">${synopsisExpanded ? 'بستن ↑' : 'نمایش کامل ↓'}</button>
           </section>
 
-          <section class="surface rounded-2xl p-4 sm:p-5 space-y-4">
+          <section id="series-episodes-section" class="surface rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="flex items-center gap-2">
                 <h2 class="font-bold text-sm sm:text-base">فهرست قسمت‌ها (${toFaNum(getSeriesEpisodeCount(s, chaptersList))})</h2>
@@ -4085,10 +4170,47 @@
       saveState();
       render();
     }
+    function goToSeriesDownloads(seriesId) {
+      const s = (state.series || []).find(x => x.id === seriesId);
+      if (s && s.type !== 'وب‌ناول' && s.onlineReaderEnabled !== false && comicAccessTab !== 'bot') {
+        comicAccessTab = 'bot';
+        render();
+      }
+      requestAnimationFrame(() => {
+        const el = document.getElementById('series-episodes-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    function shareSeries(seriesId) {
+      const s = (state.series || []).find(x => x.id === seriesId);
+      if (!s) return;
+      const shortLink = getSeriesShortLink(s);
+      if (!shortLink) {
+        return showToast('یوزرنیم ربات هنوز در تنظیمات ثبت نشده است', 'warn');
+      }
+      const shareText = `${s.titleFa || 'اثر قهریار'} — خواندن و دانلود در مینی‌اپ قهریار`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(shortLink)}&text=${encodeURIComponent(shareText)}`;
+      const liveTg = getLiveTg();
+      if (liveTg && typeof liveTg.openTelegramLink === 'function') {
+        try {
+          liveTg.openTelegramLink(shareUrl);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shortLink).catch(() => {});
+          }
+          return;
+        } catch {}
+      }
+      copyText(shortLink, 'لینک اثر کپی شد');
+      if (typeof window.open === 'function') {
+        try { window.open(shareUrl, '_blank', 'noopener,noreferrer'); } catch {}
+      }
+    }
     function setBookmarkStatus(seriesId, status) {
       if (!status) delete state.bookmarks[seriesId];
       else state.bookmarks[seriesId] = status;
-      saveState(); showToast('نشانک ذخیره شد', 'success');
+      saveState();
+      showToast('نشانک ذخیره شد', 'success');
+      if (currentRoute === 'bookmarks' || currentRoute === 'profile') render();
     }
     async function submitComment(e, seriesId) {
       e.preventDefault();
@@ -4142,16 +4264,32 @@
     }
 
     function renderBookmarks() {
+      const BM_LABELS = {
+        reading: 'در حال خواندن',
+        saved: 'ذخیره شده',
+        completed: 'خوانده شده',
+        favorite: 'مورد علاقه',
+      };
       const visible = getVisibleSeries();
-      const bmIds = Object.keys(state.bookmarks).filter(id => state.bookmarks[id] === bookmarkTab);
-      const list = visible.filter(s => bmIds.includes(s.id));
+      const visibleById = new Map(visible.map(s => [s.id, s]));
+      const dedupIds = [];
+      const seenBm = new Set();
+      for (const [id, st] of Object.entries(state.bookmarks || {})) {
+        if (!id || seenBm.has(id) || !st || !BM_LABELS[st] || !visibleById.has(id)) continue;
+        seenBm.add(id);
+        dedupIds.push(id);
+      }
+      const list = bookmarkTab === 'all'
+        ? dedupIds.map(id => visibleById.get(id)).filter(Boolean)
+        : dedupIds.filter(id => state.bookmarks[id] === bookmarkTab).map(id => visibleById.get(id)).filter(Boolean);
       const followed = Array.isArray(state.followedChannels) ? state.followedChannels : [];
       return `
         <div class="space-y-5 animate-in">
           <div class="surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h1 class="text-lg font-black">نشانک‌های من</h1>
+            <h1 class="text-lg font-black">نشانک‌های من <span class="text-xs text-violet-300 font-bold">(${toFaNum(dedupIds.length)})</span></h1>
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold">
               ${[
+                ['all', `همه نشانک‌ها (${toFaNum(dedupIds.length)})`],
                 ['reading', 'در حال خواندن'],
                 ['saved', 'ذخیره شده'],
                 ['completed', 'خوانده شده'],
@@ -4191,7 +4329,9 @@
             </div>
           ` : `
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              ${list.length ? list.map(buildSeriesGridCard).join('') : '<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">اثری در این بخش وجود ندارد.</div>'}
+              ${list.length
+                ? list.map(s => buildSeriesGridCard(s, bookmarkTab === 'all' ? { bookmarkLabel: BM_LABELS[state.bookmarks[s.id]] || '' } : null)).join('')
+                : `<div class="col-span-full surface rounded-2xl p-8 text-center text-xs text-muted">${bookmarkTab === 'all' ? 'هنوز هیچ اثری را به نشانک‌ها اضافه نکرده‌اید.' : 'اثری در این بخش وجود ندارد.'}</div>`}
             </div>
           `}
         </div>
@@ -4212,20 +4352,20 @@
         return toFaNum(v >= 1 || v === 0 ? Math.floor(v).toLocaleString('en-US') : v.toFixed(5));
       };
       return `
-        <div class="surface rounded-2xl p-4 space-y-2.5 border border-amber-400/25 bg-gradient-to-br from-amber-500/10 via-violet-500/5 to-transparent">
+        <div class="tg-prof-card p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">L${toFaNum(lvl)}</span>
+              <span class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">L${toFaNum(lvl)}</span>
               <div>
-                <div class="font-black text-sm flex items-center gap-1.5">
+                <div class="text-sm text-white flex items-center gap-1.5" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">
                   <span>سطح اکانت: سطح ${toFaNum(lvl)}</span>
                 </div>
-                <div class="text-[11px] text-muted">امتیاز کل: <strong class="text-amber-300">${formatPts(totalPoints)} امتیاز</strong></div>
+                <div class="text-[11px] font-normal text-[#8e8e93]">امتیاز کل: <strong class="text-amber-300">${formatPts(totalPoints)} امتیاز</strong></div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="openPointsInfoModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold">نحوه محاسبه؟</button>
-              ${!compact ? `<button onclick="navigate('donations')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-bold">دونیت</button>` : ''}
+              <button type="button" onclick="openPointsInfoModal()" class="px-2.5 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-slate-200 text-[11px] font-bold">نحوه محاسبه؟</button>
+              ${!compact ? `<button type="button" onclick="${isOwnerAdmin() ? "ownerDonationsSubTab='donate'; navigate('owner-section', { ownerTab: 'donations' })" : "navigate('donations')"}" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-bold">ارتقای سطح</button>` : ''}
             </div>
           </div>
           <div class="space-y-1.5">
@@ -4346,6 +4486,10 @@
     }
 
     function renderDonations() {
+      if (isOwnerAdmin()) {
+        ownerAdminTab = 'donations';
+        return renderOwnerSectionPage();
+      }
       const donations = state.profileMeta?.donations || [];
       return `
         <div class="space-y-4 animate-in max-w-2xl mx-auto">
@@ -5219,7 +5363,7 @@
     let ownerBannerOpenIdx = 0;
     let ownerEpMenuId = '';
     let ownerBotStatusNote = '';
-    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
+    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
     let ownerEpSeriesId = '';
     let ownerEpForm = { id: '', num: 1, display_title: '', title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true, earlyAccess: false };
     let ownerEpBatchForm = { id: '', buttonText: '', rangeStart: '', rangeEnd: '', chapterCount: '', publishedAt: '', botDownloadUrl: '', sendNotification: true, earlyAccess: false };
@@ -5523,7 +5667,7 @@
     }
 
     function ownerResetWorkForm() {
-      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
+      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
       render();
     }
 
@@ -6288,7 +6432,6 @@
         visibility: s.visibility || 'all',
         status: s.status || 'در حال انتشار',
         rating: Number(s.rating ?? 4.8),
-        views: Number(s.views ?? 350),
         year: s.year ?? '',
         publishedAt: s.publishedAt || s.updatedAt || new Date().toISOString(),
         author: s.author || '',
@@ -6327,7 +6470,6 @@
         visibility: document.getElementById('oa-w-visibility').value,
         status: document.getElementById('oa-w-status').value,
         rating: Number(document.getElementById('oa-w-rating').value),
-        views: Number(document.getElementById('oa-w-views').value),
         year: yearRaw ? (Number(yearRaw) || '') : '',
         publishedAt: pubEl && pubEl.value ? new Date(pubEl.value).toISOString() : new Date().toISOString(),
         author: document.getElementById('oa-w-author').value.trim(),
@@ -7024,7 +7166,6 @@
                   <div><label class="block text-dim mb-1">نوع اثر</label><select id="oa-w-type" class="w-full input-box rounded-xl px-3 py-2">${['مانهوا','مانها','مانگا','وب‌ناول'].map(t => `<option ${ownerWorkForm.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
                   <div><label class="block text-dim mb-1">وضعیت نمایش</label><select id="oa-w-visibility" class="w-full input-box rounded-xl px-3 py-2"><option value="all" ${ownerWorkForm.visibility==='all'?'selected':''}>همه کاربران</option><option value="vip" ${ownerWorkForm.visibility==='vip'?'selected':''}>فقط VIP</option><option value="admin" ${ownerWorkForm.visibility==='admin'?'selected':''}>فقط ادمین</option><option value="none" ${ownerWorkForm.visibility==='none'?'selected':''}>برای هیچکس (مخفی)</option></select></div>
                   <div><label class="block text-dim mb-1">امتیاز اثر (۰ تا ۵) ★</label><input id="oa-w-rating" type="number" step="0.1" min="0" max="5" dir="ltr" value="${escapeHtml(ownerWorkForm.rating)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">تعداد بازدید</label><input id="oa-w-views" type="number" min="0" dir="ltr" value="${escapeHtml(ownerWorkForm.views)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">وضعیت انتشار</label><select id="oa-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${ownerWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
                   <div><label class="block text-dim mb-1">سال (اختیاری)</label><input id="oa-w-year" type="number" dir="ltr" value="${escapeHtml(ownerWorkForm.year ?? '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">تاریخ و ساعت انتشار</label><input id="oa-w-publishedAt" type="datetime-local" dir="ltr" style="color-scheme: dark;" value="${escapeHtml(toDateTimeLocalValue(ownerWorkForm.publishedAt))}" class="w-full input-box rounded-xl px-3 py-2" /></div>
@@ -7256,39 +7397,77 @@
             </div>
           ` : ''}
 
-          ${ownerAdminTab === 'donations' ? `
+          ${ownerAdminTab === 'donations' ? (() => {
+            const myDons = state.profileMeta?.donations || [];
+            return `
             <div class="space-y-4 text-xs">
-              <form onsubmit="ownerRegisterDonation(event)" class="p-3.5 rounded-xl bg-black/20 border border-amber-400/25 space-y-2.5">
-                <div class="font-extrabold text-sm text-amber-300">ثبت دونیت جدید با آیدی عددی</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div><label class="block text-dim mb-1">آیدی عددی تلگرام *</label><input id="oa-d-id" required dir="ltr" placeholder="مثلاً 123456789" value="${escapeHtml(ownerDonForm.telegramId)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                  <div><label class="block text-dim mb-1">مبلغ دونیت (تومان) *</label><input id="oa-d-amount" type="number" min="1000" required dir="ltr" placeholder="1000000" value="${escapeHtml(ownerDonForm.amountToman)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
-                </div>
-                <div><label class="block text-dim mb-1">توضیحات</label><input id="oa-d-note" value="${escapeHtml(ownerDonForm.note)}" placeholder="حمایت مالی..." class="w-full input-box rounded-xl px-3 py-2" /></div>
-                <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دونیت و ارتقای سطح</button>
-              </form>
-              <div class="space-y-2">
-                ${d.donations.map(don => `
-                  <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                      <div><span class="font-extrabold text-amber-300">${escapeHtml(don.amountLabel || formatToman(don.amountToman))}</span> • <span dir="ltr">${escapeHtml(don.userId)}</span></div>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${don.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':(don.status==='رد شده'?'bg-rose-500/20 text-rose-300':'bg-amber-500/20 text-amber-300')}">${escapeHtml(don.status || '')}</span>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 items-center">
-                      <select id="oa-don-st-${don.id}" class="input-box rounded-lg px-2 py-1 text-[11px]">
-                        ${['تایید شده','در انتظار تایید','رد شده'].map(st => `<option ${don.status===st?'selected':''}>${st}</option>`).join('')}
-                      </select>
-                      <input id="oa-don-reply-${don.id}" value="${escapeHtml(don.adminReply || '')}" placeholder="پاسخ به کاربر..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
-                      <button type="button" onclick="ownerReplyDonation('${don.id}', 'تایید شده')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید</button>
-                      <button type="button" onclick="ownerReplyDonation('${don.id}', 'رد شده')" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-300 font-bold">✕ رد</button>
-                      <button type="button" onclick="ownerReplyDonation('${don.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ذخیره</button>
-                      <button type="button" onclick="ownerDeleteDonation('${don.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/30 border border-rose-400/40 text-rose-200 font-bold">حذف</button>
-                    </div>
-                  </div>
-                `).join('') || '<div class="text-center text-dim py-3">هنوز دونیتی ثبت نشده است.</div>'}
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-white/5 border border-white/10">
+                <button type="button" onclick="ownerDonationsSubTab='manage'; render()" class="py-2 px-3 rounded-lg font-extrabold transition ${ownerDonationsSubTab !== 'donate' ? 'btn-accent text-white shadow' : 'text-muted hover:text-white'}">تایید، رد و مدیریت حمایت‌های مالی</button>
+                <button type="button" onclick="ownerDonationsSubTab='donate'; render()" class="py-2 px-3 rounded-lg font-extrabold transition ${ownerDonationsSubTab === 'donate' ? 'btn-accent text-white shadow' : 'text-muted hover:text-white'}">حمایت از تیم ترجمه و ارتقای سطح</button>
               </div>
+              ${ownerDonationsSubTab === 'donate' ? `
+                <div class="space-y-4">
+                  ${renderAccountLevelCard(true)}
+                  <div class="surface rounded-2xl p-4 space-y-3 border border-white/10">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <h2 class="font-extrabold text-sm">حمایت مالی و ثبت رسید</h2>
+                      <button type="button" onclick="openAdminChat()" class="px-3.5 py-1.5 rounded-xl btn-accent text-xs font-bold">هماهنگی پرداخت با ادمین</button>
+                    </div>
+                    <p class="text-xs text-muted leading-6">پس از پرداخت، می‌توانید مبلغ را به مدیر اطلاع دهید یا رسید را ثبت کنید تا پس از تایید، سطح اکانت به‌طور خودکار ارتقا یابد.</p>
+                    <form onsubmit="submitDonationRequest(event)" class="space-y-2.5">
+                      <input id="don-amount" type="number" min="1000" required placeholder="مبلغ پرداختی به تومان (مثلاً 1000000)" dir="ltr" class="w-full input-box rounded-xl px-3 py-2 text-xs" />
+                      <textarea id="don-note" rows="2" placeholder="شماره پیگیری یا پیام شما..." class="w-full input-box rounded-xl p-3 text-xs"></textarea>
+                      <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-bold">ثبت اطلاع‌رسانی دونیت</button>
+                    </form>
+                  </div>
+                  <div class="surface rounded-2xl p-4 space-y-2.5 border border-white/10">
+                    <h2 class="font-extrabold text-sm">سوابق حمایت‌های حساب شما (${toFaNum(myDons.length)})</h2>
+                    ${myDons.length ? myDons.map(donItem => `
+                      <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-extrabold text-amber-300">${escapeHtml(donItem.amountLabel || formatToman(donItem.amountToman || 0))}</span>
+                          <span class="px-2 py-0.5 rounded-lg font-bold ${donItem.status === 'تایید شده' ? 'bg-emerald-500/20 text-emerald-300' : (donItem.status === 'رد شده' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300')}">${escapeHtml(donItem.status || 'تایید شده')}</span>
+                        </div>
+                        <div class="text-[11px] text-dim">${escapeHtml(donItem.date || '')} ${donItem.note ? '• ' + escapeHtml(donItem.note) : ''}</div>
+                      </div>
+                    `).join('') : '<div class="text-center text-muted py-3">هنوز دونیتی برای حساب شما ثبت نشده است.</div>'}
+                  </div>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  <form onsubmit="ownerRegisterDonation(event)" class="p-3.5 rounded-xl bg-black/20 border border-amber-400/25 space-y-2.5">
+                    <div class="font-extrabold text-sm text-amber-300">ثبت دستی حمایت مالی و ارتقای سطح</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div><label class="block text-dim mb-1">آیدی عددی تلگرام *</label><input id="oa-d-id" required dir="ltr" placeholder="مثلاً 123456789" value="${escapeHtml(ownerDonForm.telegramId)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                      <div><label class="block text-dim mb-1">مبلغ دونیت (تومان) *</label><input id="oa-d-amount" type="number" min="1000" required dir="ltr" placeholder="1000000" value="${escapeHtml(ownerDonForm.amountToman)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    </div>
+                    <div><label class="block text-dim mb-1">توضیحات</label><input id="oa-d-note" value="${escapeHtml(ownerDonForm.note)}" placeholder="حمایت مالی..." class="w-full input-box rounded-xl px-3 py-2" /></div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl btn-accent font-extrabold">ثبت دونیت و ارتقای سطح</button>
+                  </form>
+                  <div class="space-y-2">
+                    ${d.donations.map(don => `
+                      <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <div><span class="font-extrabold text-amber-300">${escapeHtml(don.amountLabel || formatToman(don.amountToman))}</span> • <span dir="ltr">${escapeHtml(don.userId)}</span></div>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${don.status==='تایید شده'?'bg-emerald-500/20 text-emerald-300':(don.status==='رد شده'?'bg-rose-500/20 text-rose-300':'bg-amber-500/20 text-amber-300')}">${escapeHtml(don.status || '')}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 items-center">
+                          <select id="oa-don-st-${don.id}" class="input-box rounded-lg px-2 py-1 text-[11px]">
+                            ${['تایید شده','در انتظار تایید','رد شده'].map(st => `<option ${don.status===st?'selected':''}>${st}</option>`).join('')}
+                          </select>
+                          <input id="oa-don-reply-${don.id}" value="${escapeHtml(don.adminReply || '')}" placeholder="پاسخ به کاربر..." class="flex-1 input-box rounded-lg px-2.5 py-1 text-[11px]" />
+                          <button type="button" onclick="ownerReplyDonation('${don.id}', 'تایید شده')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold">✓ تایید</button>
+                          <button type="button" onclick="ownerReplyDonation('${don.id}', 'رد شده')" class="px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-300 font-bold">✕ رد</button>
+                          <button type="button" onclick="ownerReplyDonation('${don.id}')" class="px-2.5 py-1 rounded-lg btn-accent font-bold">ذخیره</button>
+                          <button type="button" onclick="ownerDeleteDonation('${don.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/30 border border-rose-400/40 text-rose-200 font-bold">حذف</button>
+                        </div>
+                      </div>
+                    `).join('') || '<div class="text-center text-dim py-3">هنوز دونیتی ثبت نشده است.</div>'}
+                  </div>
+                </div>
+              `}
             </div>
-          ` : ''}
+          `;})() : ''}
 
           ${ownerAdminTab === 'collab' ? `
             <div class="space-y-4 text-xs">
@@ -7511,6 +7690,34 @@
       render();
     }
 
+    function openUserQuickPrefsModal() {
+      const modal = document.getElementById('vip-gate-modal');
+      if (!modal) return;
+      const isDark = state.theme === 'midnight';
+      modal.innerHTML = `
+        <div class="w-full max-w-md rounded-[20px] bg-[#16161a] text-white p-5 space-y-4 shadow-2xl border border-white/10 animate-in">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black">تنظیمات ظاهری و حساب</h3>
+            <button type="button" onclick="closeVipGateModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="divide-y divide-white/10 rounded-2xl bg-[#1c1c1e] border border-white/[0.06] overflow-hidden text-xs">
+            <button type="button" onclick="cycleTheme(); openUserQuickPrefsModal();" class="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <span class="font-extrabold">تغییر تم برنامه</span>
+              <span class="px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 font-bold">${isDark ? 'تم تیره' : 'تم روشن'}</span>
+            </button>
+            <button type="button" onclick="closeVipGateModal(); navigate('support')" class="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
+              <span class="font-extrabold">ارسال پیام به پشتیبانی</span>
+              <span class="text-slate-400">‹</span>
+            </button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
     function renderProfile() {
       const u = getCurrentTgUser();
       const vipRec = getVipRecord();
@@ -7526,229 +7733,205 @@
       const bmCount = Object.keys(state.bookmarks || {}).length;
       const ticketsCount = (state.tickets || []).length;
       const allowedTypesLabel = (state.allowedTypes || ['مانهوا', 'مانها', 'مانگا', 'وب‌ناول']).join('، ');
+      const fullName = `${u.first_name || 'کاربر'} ${u.last_name || ''}`.trim();
+
+      const chevronLeftSvg = `<svg class="w-4 h-4 text-[#8e8e93] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>`;
+      const renderTgRow = (onclickCode, circleColor, svgPath, title, sub, badgeText = '') => `
+        <button type="button" onclick="${onclickCode}" class="tg-prof-row">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="tg-prof-circle" style="background:${circleColor}">
+              <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.95" viewBox="0 0 24 24">${svgPath}</svg>
+            </span>
+            <div class="min-w-0 text-right">
+              <div class="text-[13px] text-white truncate" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">${title}</div>
+              ${sub ? `<div class="text-[11px] font-normal text-[#8e8e93] truncate mt-0.5">${sub}</div>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${badgeText ? `<span class="px-2 py-0.5 rounded-full bg-white/[0.07] text-[10px] font-bold text-slate-300">${badgeText}</span>` : ''}
+            ${chevronLeftSvg}
+          </div>
+        </button>
+      `;
+
+      const quickActions = owner ? [
+        {
+          label: 'افزودن اثر',
+          action: "ownerResetWorkForm(); navigate('owner-section', { ownerTab: 'works' })",
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>'
+        },
+        {
+          label: 'گالری',
+          action: "navigate('owner-section', { ownerTab: 'gallery' })",
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/>'
+        },
+        {
+          label: 'تنظیمات',
+          action: "navigate('owner-section', { ownerTab: 'settings' })",
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>'
+        }
+      ] : [
+        {
+          label: 'ویرایش',
+          action: 'openUserQuickPrefsModal()',
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>'
+        },
+        {
+          label: 'نشانک‌ها',
+          action: "navigate('bookmarks')",
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/>'
+        },
+        {
+          label: 'اشتراک ویژه',
+          action: "openVipGateModal('اشتراک ویژه قهریار')",
+          icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/>'
+        }
+      ];
+
+      let ownerLoadedSection = '';
+      if (owner) {
+        const pWorks = ownerAdminData.loaded ? ownerAdminData.series.filter(s => s.approvalStatus === 'pending').length : 0;
+        const pCollab = ownerAdminData.loaded ? (ownerAdminData.collabRequests || []).filter(c => c.status === 'در انتظار تایید').length : 0;
+        if (!ownerAdminData.loaded && !ownerAdminData.loading && !ownerAdminData.error) loadOwnerAdminOverview(false);
+        const contentRows = [
+          ['approve-works', 'تایید آثار ناشران', 'بررسی، تایید یا رد آثار ارسالی ادمین کانال‌ها', pWorks ? `${toFaNum(pWorks)} منتظر` : '', '#f59e0b', '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'],
+          ['works', 'مدیریت آثار', 'افزودن، ویرایش، وضعیت نمایش و پست کانال', `${toFaNum(state.series.length)} اثر`, '#8b5cf6', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>'],
+          ['episodes', 'قسمت‌ها و آپلود صفحات', 'آپلود تصاویر ریدر، لینک ربات و دسته‌ای', '', '#0ea5e9', '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>'],
+          ['gallery', 'گالری فایل‌ها', 'پوشه ادمین‌ها، مدیر کل و کاربران + لینک کوتاه', '', '#06b6d4', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/>'],
+          ['banner', 'بنر اسکرولی صفحه اصلی', 'ویرایش تیتر، فونت، وزن دکمه و اسلایدها', '', '#ec4899', '<path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>'],
+          ['home-settings', 'تنظیمات صفحه اصلی', 'دکمه‌ها، بنر VIP، تصویر و وزن کلیدهای آبی و رنگی', '', '#d946ef', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/>']
+        ];
+        const adminOpsRows = [
+          ['collab', 'دسترسی ادمین کانال‌ها', 'معرفی ادمین، تعیین نوع مجاز و درخواست‌ها', pCollab ? `${toFaNum(pCollab)} درخواست` : '', '#14b8a6', '<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>'],
+          ['vip', 'کاربران ویژه (VIP)', 'تعریف، تمدید و حذف اشتراک VIP', '', '#eab308', '<path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/>'],
+          ['members', 'اعضای ربات و نقش‌ها', 'تغییر نقش، ارتقای سطح و مسدودسازی', '', '#10b981', '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>'],
+          ['donations', 'دونیت‌ها و حمایت‌ها', 'تایید، رد و مدیریت حمایت‌های مالی و ارتقای سطح', `${toFaNum(donationsCount)}`, '#f43f5e', '<path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>'],
+          ['notifications', 'اعلانات و اطلاعیه‌ها', 'ارسال عمومی، پی‌وی، کانال، دنبال‌کنندگان و حذف همه', `${toFaNum(notifCount)}`, '#f97316', '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>'],
+          ['tickets', 'تیکت‌ها و پشتیبانی', 'پاسخ‌دهی به تیکت‌ها، پشتیبانی و مدیریت کامنت‌ها', `${toFaNum(ticketsCount)}`, '#6366f1', '<path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>'],
+          ['settings', 'تنظیمات ربات و مینی‌اپ', 'توکن ربات، کانال‌های ادمین، لینک‌ها و متن VIP', '', '#64748b', '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>']
+        ];
+        ownerLoadedSection = `
+          <section class="tg-prof-card">
+            <div class="px-4 pt-3 pb-1 text-[11px] text-violet-400" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">محتوا و بخش‌های سایت</div>
+            <div class="tg-prof-divider">
+              ${contentRows.map(([k, t, s, b, clr, svg]) => renderTgRow(`navigate('owner-section', { ownerTab: '${k}' })`, clr, svg, t, s, b)).join('')}
+            </div>
+          </section>
+          <section class="tg-prof-card">
+            <div class="px-4 pt-3 pb-1 text-[11px] text-sky-400" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">اعضا، حمایت‌ها و پیکربندی</div>
+            <div class="tg-prof-divider">
+              ${adminOpsRows.map(([k, t, s, b, clr, svg]) => renderTgRow(`navigate('owner-section', { ownerTab: '${k}' })`, clr, svg, t, s, b)).join('')}
+            </div>
+          </section>
+        `;
+      }
 
       return `
-        <div class="max-w-2xl mx-auto space-y-4">
+        <div class="max-w-2xl mx-auto space-y-3.5 pb-28">
           ${inlineSyncing ? `
-            <div class="surface rounded-xl px-3.5 py-2 border border-violet-400/25 flex items-center justify-center gap-2 text-[11px] text-violet-300 font-bold">
+            <div class="tg-prof-card px-3.5 py-2 flex items-center justify-center gap-2 text-[11px] text-violet-300 font-bold">
               <span class="w-3.5 h-3.5 rounded-full border-2 border-violet-400 border-t-transparent animate-spin"></span>
               <span>در حال همگام‌سازی جزئیات پروفایل...</span>
             </div>
           ` : ''}
 
-          <!-- Telegram-Style Profile Header -->
-          <section class="surface rounded-2xl p-6 text-center space-y-3 border border-violet-400/20">
-            <div class="w-20 h-20 rounded-full mx-auto overflow-hidden bg-gradient-to-t from-[#7c5cff] to-[#38bdf8] flex items-center justify-center text-2xl font-black text-white shadow-xl border border-white/20">
+          <!-- Centered Telegram Dark Avatar & Identity -->
+          <section class="pt-3 pb-1 text-center space-y-3">
+            <div class="w-24 h-24 rounded-full mx-auto overflow-hidden bg-gradient-to-t from-[#7c5cff] to-[#38bdf8] flex items-center justify-center text-3xl font-black text-white shadow-2xl border border-white/15">
               ${u.photo_url ? `<img src="${escapeHtml(u.photo_url)}" alt="${escapeHtml(u.first_name)}" class="w-full h-full object-cover" />` : escapeHtml(initial)}
             </div>
-            <div>
-              <h1 class="text-lg sm:text-xl font-black">${escapeHtml(u.first_name || 'کاربر')} ${escapeHtml(u.last_name || '')}</h1>
-              <p class="text-xs text-muted mt-0.5" dir="ltr">${u.username ? '@' + escapeHtml(u.username) + ' • ' : ''}ID: ${escapeHtml(u.id)}</p>
+            <div class="space-y-1.5">
+              <h1 class="text-xl text-white" style="font-family:'Yekan Bakh',sans-serif;font-weight:950">${escapeHtml(fullName)}</h1>
+              ${owner ? `
+                <div class="flex flex-col items-center justify-center gap-1.5">
+                  <button type="button" id="owner-crown-btn" onclick="toggleOwnerCrownTip()" title="مدیر کل" aria-label="مدیر کل" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-300 text-lg hover:bg-amber-500/30 transition">👑</button>
+                  ${ownerCrownTipOpen ? `<span id="owner-crown-tooltip" class="px-3 py-1 rounded-full bg-[#16161a] border border-amber-400/45 text-amber-200 text-xs font-extrabold animate-in">مدیر کل</span>` : ''}
+                </div>
+              ` : ''}
             </div>
-            <div class="flex flex-col items-center justify-center gap-1.5 relative">
-              ${owner
-                ? `<button type="button" id="owner-crown-btn" onclick="toggleOwnerCrownTip()" title="مدیر کل" aria-label="مدیر کل" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-300 text-lg shadow-sm hover:bg-amber-500/30 transition">👑</button>
-                   ${ownerCrownTipOpen ? `<span id="owner-crown-tooltip" class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/45 text-amber-200 text-xs font-extrabold animate-in">مدیر کل</span>` : ''}`
-                : `<span class="px-3 py-1 rounded-full text-xs font-extrabold ${chAdmin ? 'bg-sky-500/25 border border-sky-400/40 text-sky-200' : (vip ? 'bg-amber-500/20 border border-amber-400/35 text-amber-300' : 'bg-white/10 text-muted')}">${chAdmin ? 'ادمین کانال / ناشر همکار' : (vip ? 'حساب ویژه (VIP) فعال' : 'حساب کاربری عادی')}</span>`
-              }
+
+            <!-- 3 Equal Rectangular Quick Actions -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+              ${quickActions.map(q => `
+                <button type="button" onclick="${q.action}" class="tg-prof-quick-btn py-3 px-2 flex flex-col items-center justify-center gap-1.5 text-white">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.95" viewBox="0 0 24 24">${q.icon}</svg>
+                  <span class="text-[11px] font-bold text-slate-200">${q.label}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Compact Pill Chips (@username, numeric ID, optional VIP status) -->
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+              ${u.username ? `<button type="button" onclick="copyText('@${escapeHtml(u.username)}', 'نام کاربری کپی شد')" class="tg-prof-chip hover:bg-[#1c1c1e] transition" dir="ltr">@${escapeHtml(u.username)}</button>` : ''}
+              <button type="button" onclick="copyText('${escapeHtml(u.id)}', 'آیدی عددی کپی شد')" class="tg-prof-chip hover:bg-[#1c1c1e] transition" dir="ltr">ID: ${escapeHtml(u.id)}</button>
+              ${!owner && vip ? `<span class="tg-prof-chip text-amber-300 font-bold border-amber-400/30">اشتراک ویژه (VIP)</span>` : ''}
+              ${!owner && chAdmin ? `<span class="tg-prof-chip text-sky-300 font-bold border-sky-400/30">ادمین کانال</span>` : ''}
             </div>
           </section>
 
-          <!-- Telegram-Style Account Level & Points Card -->
+          <!-- Real Account Level & Points Card -->
           ${renderAccountLevelCard(false)}
 
-          <!-- Telegram-Style Info Group 1: Membership & Subscription -->
-          ${owner ? '' : `<section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
-            <div class="p-4 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
-                </span>
-                <div>
-                  <div class="font-extrabold">مدت عضویت</div>
-                  <div class="text-[11px] text-dim mt-0.5">سابقه فعالیت در قهریار</div>
-                </div>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-white/10 font-extrabold text-xs text-violet-300">${getMembershipDurationText()}</span>
-            </div>
-
-            <div class="p-4 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17h18M5 17l-2-9 5 4 4-6 4 6 5-4-2 9"/></svg>
-                </span>
-                <div>
-                  <div class="font-extrabold">تاریخ اتمام اشتراک ${vip ? '(VIP)' : ''}</div>
-                  <div class="text-[11px] text-dim mt-0.5">${vip ? escapeHtml(vipRec.note || 'اشتراک ویژه') : 'ویژه ریدر آنلاین مانهوا، مانها و مانگا'}</div>
-                </div>
-              </div>
-              ${vip ? `
-                <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-extrabold text-xs text-left">${escapeHtml(vipRec.expiresAt || 'فعال')}</span>
-              ` : `
-                <button onclick="openVipGateModal('خرید اشتراک ویژه قهریار')" class="px-3.5 py-1.5 rounded-full btn-accent text-xs font-extrabold shrink-0">خرید اشتراک</button>
-              `}
-            </div>
-          </section>`}
-
-          <!-- Telegram-Settings Style User Menu Group -->
-          <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm">
-            ${owner ? '' : `
-            <button onclick="navigate('notifications')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">اعلانات و اطلاع‌رسانی‌ها</div>
-                  <div class="text-[11px] text-dim mt-0.5">خبر انتشار قسمت‌های جدید، پاسخ‌ها و اطلاعیه‌ها</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(notifCount)} اعلان ←</span>
-            </button>
-            `}
-
-            <button onclick="navigate('my-reads')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">اثرهای خوانده شده</div>
-                  <div class="text-[11px] text-dim mt-0.5">مشاهده صفحه تاریخچه مطالعه</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(readWorksCount)} اثر ←</span>
-            </button>
-
-            <button onclick="navigate('my-comments')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">کامنت‌ها</div>
-                  <div class="text-[11px] text-dim mt-0.5">${(chAdmin || owner) ? 'مدیریت و پاسخ به دیدگاه‌های آثار شما' : 'مشاهده صفحه دیدگاه‌های شما'}</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(myCommentsCount)} نظر ←</span>
-            </button>
-
-            <button onclick="navigate('donations')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">دونیت‌ها و حمایت‌ها</div>
-                  <div class="text-[11px] text-dim mt-0.5">حمایت از تیم ترجمه و ارتقای سطح</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(donationsCount)} حمایت ←</span>
-            </button>
-
-            <button onclick="navigate('bookmarks')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">نشانک‌های من</div>
-                  <div class="text-[11px] text-dim mt-0.5">لیست آثار ذخیره‌شده و در حال خواندن</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(bmCount)} اثر ←</span>
-            </button>
-
-            ${owner ? '' : `
-            <button onclick="navigate('support')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </span>
-                <div>
-                  <div class="font-bold">تیکت‌ها و پشتیبانی</div>
-                  <div class="text-[11px] text-dim mt-0.5">ارسال تیکت و پیگیری پاسخ مدیریت</div>
-                </div>
-              </div>
-              <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${toFaNum(ticketsCount)} تیکت ←</span>
-            </button>
-            `}
-
-            ${(!chAdmin && !owner) ? `
-              <button onclick="navigate('collab')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                <div class="flex items-center gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-bold">درخواست همکاری (ادمین کانال‌ها)</div>
-                    <div class="text-[11px] text-dim mt-0.5">ارسال آثار کانال شما در قهریار</div>
+          <!-- Membership & Subscription Card (Hidden for Owner) -->
+          ${owner ? '' : `
+            <section class="tg-prof-card">
+              <div class="px-4 pt-3 pb-1 text-[11px] text-amber-400" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">عضویت و اشتراک</div>
+              <div class="tg-prof-divider">
+                <div class="tg-prof-row">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="tg-prof-circle" style="background:#8b5cf6">
+                      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.95" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-[13px] text-white" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">مدت عضویت</div>
+                      <div class="text-[11px] font-normal text-[#8e8e93] mt-0.5">سابقه فعالیت در قهریار</div>
+                    </div>
                   </div>
+                  <span class="px-2.5 py-1 rounded-full bg-white/[0.07] font-bold text-xs text-violet-300 shrink-0">${getMembershipDurationText()}</span>
                 </div>
-                <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${escapeHtml(state.profileMeta?.collabRequest?.status || 'ارسال درخواست')} ←</span>
-              </button>
-            ` : ''}
+                <button type="button" onclick="${vip ? '' : "openVipGateModal('خرید اشتراک ویژه قهریار')"}" class="tg-prof-row">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="tg-prof-circle" style="background:#f59e0b">
+                      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.95" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17h18M5 17l-2-9 5 4 4-6 4 6 5-4-2 9"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-[13px] text-white" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">تاریخ اتمام اشتراک ${vip ? '(VIP)' : ''}</div>
+                      <div class="text-[11px] font-normal text-[#8e8e93] mt-0.5">${vip ? escapeHtml(vipRec.note || 'اشتراک ویژه') : 'ویژه ریدر آنلاین مانهوا، مانها و مانگا'}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-2.5 py-1 rounded-full font-bold text-xs ${vip ? 'bg-emerald-500/20 text-emerald-300' : 'bg-violet-500/25 text-violet-200'}">${vip ? escapeHtml(vipRec.expiresAt || 'فعال') : 'خرید اشتراک'}</span>
+                    ${!vip ? chevronLeftSvg : ''}
+                  </div>
+                </button>
+              </div>
+            </section>
+          `}
+
+          <!-- User Activity Card -->
+          <section class="tg-prof-card">
+            <div class="px-4 pt-3 pb-1 text-[11px] text-emerald-400" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">فعالیت‌ها و تعامل</div>
+            <div class="tg-prof-divider">
+              ${owner ? '' : renderTgRow("navigate('notifications')", '#f59e0b', '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>', 'اعلانات و اطلاع‌رسانی‌ها', 'خبر انتشار قسمت‌های جدید و اطلاعیه‌ها', `${toFaNum(notifCount)} اعلان`)}
+              ${renderTgRow("navigate('my-reads')", '#10b981', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>', 'اثرهای خوانده شده', 'تاریخچه مطالعه شما', `${toFaNum(readWorksCount)} اثر`)}
+              ${renderTgRow("navigate('my-comments')", '#0ea5e9', '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>', 'کامنت‌ها', (chAdmin || owner) ? 'مدیریت و پاسخ به دیدگاه‌های آثار شما' : 'دیدگاه‌های ثبت‌شده شما', `${toFaNum(myCommentsCount)} نظر`)}
+              ${renderTgRow("navigate('bookmarks')", '#7c3aed', '<path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"/>', 'نشانک‌های من', 'آثار ذخیره‌شده و در حال خواندن', `${toFaNum(bmCount)} اثر`)}
+              ${owner ? '' : renderTgRow("navigate('donations')", '#f43f5e', '<path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>', 'دونیت‌ها و حمایت‌ها', 'حمایت از تیم ترجمه و ارتقای سطح', `${toFaNum(donationsCount)} حمایت`)}
+              ${owner ? '' : renderTgRow("navigate('support')", '#6366f1', '<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>', 'تیکت‌ها و پشتیبانی', 'ارسال تیکت و پیگیری پاسخ مدیریت', `${toFaNum(ticketsCount)} تیکت`)}
+              ${(!chAdmin && !owner) ? renderTgRow("navigate('collab')", '#14b8a6', '<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0z"/>', 'درخواست همکاری (ادمین کانال‌ها)', 'ارسال آثار کانال شما در قهریار', escapeHtml(state.profileMeta?.collabRequest?.status || 'ارسال درخواست')) : ''}
+            </div>
           </section>
 
           ${chAdmin ? `
-            <!-- Channel Admin Dedicated Group (Scoped to allowedTypes) -->
-            <section class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm border border-sky-400/25">
-              <button onclick="navigate('channel-panel')" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                <div class="flex items-center gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-bold text-sky-300">پنل ادمین کانال (ثبت و ویرایش آثار)</div>
-                    <div class="text-[11px] text-dim mt-0.5">دسترسی مجاز: ${escapeHtml(allowedTypesLabel)}</div>
-                  </div>
-                </div>
-                <span class="px-3 py-1.5 rounded-full bg-sky-500/20 text-sky-200 font-bold text-xs shrink-0">ورود به پنل ←</span>
-              </button>
+            <section class="tg-prof-card">
+              <div class="px-4 pt-3 pb-1 text-[11px] text-sky-400" style="font-family:'Yekan Bakh',sans-serif;font-weight:900">پنل ادمین کانال</div>
+              <div class="tg-prof-divider">
+                ${renderTgRow("navigate('channel-panel')", '#0284c7', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>', 'ثبت و ویرایش آثار کانال', `دسترسی مجاز: ${escapeHtml(allowedTypesLabel)}`, 'ورود')}
+              </div>
             </section>
           ` : ''}
 
-          ${owner ? (() => {
-            const pWorks = ownerAdminData.loaded ? ownerAdminData.series.filter(s => s.approvalStatus === 'pending').length : 0;
-            const pCollab = ownerAdminData.loaded ? (ownerAdminData.collabRequests || []).filter(c => c.status === 'در انتظار تایید').length : 0;
-            if (!ownerAdminData.loaded && !ownerAdminData.loading && !ownerAdminData.error) loadOwnerAdminOverview(false);
-            const ownerRows = [
-              ['approve-works', 'تایید آثار ناشران', 'بررسی، تایید یا رد آثار ارسالی ادمین کانال‌ها', pWorks ? `${toFaNum(pWorks)} منتظر ←` : 'بررسی ←', 'bg-amber-500/20 text-amber-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/>'],
-              ['works', 'مدیریت آثار', 'افزودن، ویرایش، وضعیت نمایش و پست کانال', `${toFaNum(state.series.length)} اثر ←`, 'bg-violet-500/20 text-violet-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>'],
-              ['episodes', 'قسمت‌ها و آپلود صفحات', 'آپلود تصاویر ریدر، لینک ربات و دسته‌ای', 'آپلود ←', 'bg-sky-500/20 text-sky-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>'],
-              ['gallery', 'گالری فایل‌ها', 'پوشه ادمین‌ها، مدیر کل و کاربران + لینک کوتاه', 'پوشه‌ها ←', 'bg-cyan-500/20 text-cyan-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>'],
-              ['home-settings', 'تنظیمات صفحه اصلی', 'دکمه‌ها، بنر VIP، تصویر و وزن کلیدهای آبی و رنگی', 'سفارشی‌سازی ←', 'bg-fuchsia-500/20 text-fuchsia-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>'],
-              ['banner', 'بنر اسکرولی صفحه اصلی', 'ویرایش تیتر، فونت، وزن دکمه و اسلایدها', 'اسلایدها ←', 'bg-pink-500/20 text-pink-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>'],
-              ['collab', 'دسترسی ادمین کانال‌ها', 'معرفی ادمین، تعیین نوع مجاز و درخواست‌ها', pCollab ? `${toFaNum(pCollab)} درخواست ←` : 'دسترسی‌ها ←', 'bg-teal-500/20 text-teal-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>'],
-              ['vip', 'کاربران ویژه (VIP)', 'تعریف، تمدید و حذف اشتراک VIP', 'اشتراک‌ها ←', 'bg-yellow-500/20 text-yellow-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/>'],
-              ['members', 'اعضای ربات و نقش‌ها', 'تغییر نقش، ارتقای سطح و مسدودسازی', 'کاربران ←', 'bg-emerald-500/20 text-emerald-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>'],
-              ['donations', 'دونیت‌ها و حمایت‌ها', 'تایید، رد و مدیریت حمایت‌های مالی', 'تراکنش‌ها ←', 'bg-rose-500/20 text-rose-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/>'],
-              ['notifications', 'اعلانات و اطلاعیه‌ها', 'ارسال عمومی، پی‌وی، کانال، دنبال‌کنندگان و حذف همه', `${toFaNum(notifCount)} اعلان ←`, 'bg-orange-500/20 text-orange-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>'],
-              ['tickets', 'تیکت‌ها، پشتیبانی و دیدگاه‌ها', 'پاسخ‌دهی به تیکت‌ها، پشتیبانی و مدیریت کامنت‌ها', `${toFaNum(ticketsCount)} تیکت ←`, 'bg-indigo-500/20 text-indigo-300', '<path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>'],
-              ['settings', 'تنظیمات ربات و مینی‌اپ', 'توکن ربات، کانال‌های ادمین، لینک‌ها و متن VIP', 'پیکربندی ←', 'bg-slate-500/25 text-slate-200', '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>'],
-            ];
-            return `
-              <section class="space-y-2">
-                <div class="px-1 text-xs font-bold text-violet-300">پنل مدیریت و تنظیمات مالک کل</div>
-                <div class="surface rounded-2xl divide-y divide-white/10 overflow-hidden text-xs sm:text-sm border border-violet-400/25">
-                  ${ownerRows.map(([tabKey, title, sub, pill, iconCls, svgPath]) => `
-                    <button onclick="navigate('owner-section', { ownerTab: '${tabKey}' })" class="w-full p-4 flex items-center justify-between gap-3 hover:bg-white/5 transition text-right">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-10 h-10 rounded-xl ${iconCls} flex items-center justify-center shrink-0">
-                          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">${svgPath}</svg>
-                        </span>
-                        <div class="min-w-0">
-                          <div class="font-bold truncate">${title}</div>
-                          <div class="text-[11px] text-dim mt-0.5 truncate">${sub}</div>
-                        </div>
-                      </div>
-                      <span class="px-3 py-1.5 rounded-full bg-white/10 font-bold text-xs shrink-0">${pill}</span>
-                    </button>
-                  `).join('')}
-                </div>
-              </section>
-            `;
-          })() : ''}
+          ${ownerLoadedSection}
         </div>
       `;
     }
