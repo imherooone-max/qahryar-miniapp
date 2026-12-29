@@ -2,6 +2,9 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>قهریار | پنل مدیریت و ویرایش پایگاه داده</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -556,8 +559,8 @@
                 <input id="ef-date" value="۱۴۰۳/۱۰/۰۷" />
               </div>
               <div class="field full">
-                <label>عنوان قسمت *</label>
-                <input id="ef-title" required placeholder="شروع مسیر جاودانگی" />
+                <label>نام / عنوان قسمت (اختیاری)</label>
+                <input id="ef-title" placeholder="اختیاری — در صورت خالی بودن فقط شماره قسمت نمایش داده می‌شود" />
               </div>
               <div class="field full">
                 <label>لینک دانلود مستقیم از ربات (برای همه کاربران)</label>
@@ -884,17 +887,36 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    async function api(path, options = {}) {
+    async function api(path, options = {}, timeoutMs = 25000) {
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (!options.method || String(options.method).toUpperCase() === 'GET') {
+        headers['Cache-Control'] = 'no-cache';
+      }
       if (currentUser) {
         headers['Authorization'] = 'Bearer ' + await currentUser.getIdToken();
       }
-      const res = await fetch(path, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `خطای سرور (${res.status})`);
+      const ctrl = new AbortController();
+      let timedOut = false;
+      const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 25000);
+      const tid = setTimeout(() => {
+        timedOut = true;
+        try { ctrl.abort(); } catch {}
+      }, effectiveTimeout);
+      try {
+        const res = await fetch(path, { cache: 'no-store', ...options, headers, signal: ctrl.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `خطای سرور (${res.status})`);
+        }
+        return data;
+      } catch (err) {
+        if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+          throw new Error('زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید');
+        }
+        throw err;
+      } finally {
+        clearTimeout(tid);
       }
-      return data;
     }
 
     async function initAuth() {
@@ -1023,7 +1045,7 @@
     }
 
     function renderStats() {
-      const totalEps = Object.values(state.episodesBySeries).reduce((acc, arr) => acc + arr.length, 0);
+      const totalEps = Object.values(state.episodesBySeries).reduce((acc, arr) => acc + arr.reduce((s, ep) => s + getAdminEpChapterCount(ep), 0), 0);
       const activeVips = state.vipUsers.filter(v => v.active && new Date(v.expiresAt).getTime() > Date.now()).length;
       document.getElementById('stats-grid').innerHTML = `
         <div class="stat-card"><div class="stat-label">کل آثار</div><div class="stat-value">${state.series.length}</div></div>
@@ -1065,7 +1087,7 @@
               ${s.approvalStatus === 'pending' ? '<span class="badge" style="background:rgba(245,158,11,0.16);color:#d97706;">در انتظار تایید</span>' : (s.approvalStatus === 'rejected' ? '<span class="badge badge-rose">رد شده</span>' : '')}
             </div>
             <div class="item-sub">
-              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).length} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
+              ${esc(s.status || '')} • ${(state.episodesBySeries[s.id] || []).reduce((sum, ep) => sum + getAdminEpChapterCount(ep), 0)} قسمت • ★ ${esc(s.rating ?? 4.8)} • ${esc(s.views ?? 0)} بازدید
               ${s.publisherName ? ` • منتشرکننده: ${esc(s.publisherName)}` : ''}
               ${s.uploadBotUrl ? ' • لینک اختصاصی ربات دارد' : ''}
             </div>
@@ -1236,21 +1258,83 @@
     }
     document.getElementById('btn-ep-reset').addEventListener('click', resetEpisodeForm);
 
+    function formatAdminEpTitle(ep) {
+      if (!ep) return '';
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const numVal = ep.num ?? ep.range_start ?? 1;
+      const numEn = toEn(numVal).trim();
+      let raw = String(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      const bareRangeRe = /^(?:از\s+)?(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)$/i;
+      const leg = raw.match(/^(?:قسمت|فصل)\s*([0-9۰-۹٠-٩.]+)\s*[:：\-]\s*(.+)$/);
+      if (leg) {
+        const rhs = leg[2].trim();
+        if (toEn(rhs).trim() === numEn || /^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(rhs) || bareRangeRe.test(toEn(rhs).trim())) raw = rhs;
+      }
+      if (!raw || toEn(raw).trim() === numEn) return `قسمت ${numVal}`;
+      if (/^(?:از\s+)?قسمت(?:\s|$|\d|[۰-۹])/.test(raw) || bareRangeRe.test(toEn(raw).trim())) return raw;
+      return `قسمت ${numVal}: ${raw}`;
+    }
+
+    function getAdminEpChapterCount(ep) {
+      if (!ep) return 0;
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const rawTitle = toEn(ep.display_title ?? ep.batchLabel ?? ep.title ?? '').trim();
+      let inferredCount = 0;
+      const m = rawTitle.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i)
+        || rawTitle.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+      if (m) {
+        const s = Number(m[1]), e = Number(m[2]);
+        if (Number.isFinite(s) && Number.isFinite(e) && s >= 0 && e >= s && (e - s + 1) <= 2000) inferredCount = e - s + 1;
+      }
+      const rs = Number(ep.range_start ?? ep.batchFrom ?? ep.num);
+      const re = Number(ep.range_end ?? ep.batchTo ?? ep.num);
+      const span = (Number.isFinite(rs) && Number.isFinite(re) && re >= rs) ? (Math.floor(re) - Math.floor(rs) + 1) : 1;
+      const effSpan = Math.max(span, inferredCount || 1);
+      const storedCC = Number(ep.chapter_count);
+      if (ep.chapter_count_explicit === true && Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
+      if (effSpan > 1) return (Number.isFinite(storedCC) && storedCC > 1) ? Math.floor(storedCC) : effSpan;
+      if (Number.isFinite(storedCC) && storedCC > 0) return Math.floor(storedCC);
+      return 1;
+    }
+
+    function compareAdminEpsDesc(a, b) {
+      const toEn = v => String(v ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const bounds = ep => {
+        const rawTitle = toEn((ep && (ep.display_title ?? ep.batchLabel ?? ep.title)) ?? '').trim();
+        const m = rawTitle.match(/(?:از\s+)?(?:قسمت|چپتر|فصل)\s*(\d+)\s*(?:تا|الی|to|-|–|~)\s*(?:قسمت|چپتر|فصل)?\s*(\d+)/i)
+          || rawTitle.match(/(?:^|[\s:：]|از\s+)(\d+)\s*(?:تا|الی|to|-|–|~)\s*(\d+)(?:\s|$)/i);
+        const sMatch = rawTitle.match(/^(?:قسمت|چپتر|فصل)\s*(\d+(?:\.\d+)?)(?:\s*[:：\-]|$)/i) || rawTitle.match(/^(\d+(?:\.\d+)?)$/);
+        const sNum = sMatch ? Number(sMatch[1]) : NaN;
+        const rs = Number(toEn(ep && (ep.range_start ?? ep.batchFrom)));
+        const re = Number(toEn(ep && (ep.range_end ?? ep.batchTo)));
+        const n = Number(toEn(ep && ep.num));
+        const hasR = Number.isFinite(rs) && Number.isFinite(re) && re > rs;
+        const start = hasR ? rs : (m ? Number(m[1]) : (Number.isFinite(sNum) && sNum >= 0 ? sNum : (Number.isFinite(rs) ? rs : (Number.isFinite(n) ? n : 0))));
+        const end = hasR ? re : (m ? Number(m[2]) : start);
+        return { start, end };
+      };
+      const ba = bounds(a), bb = bounds(b);
+      if (bb.start !== ba.start) return bb.start - ba.start;
+      return bb.end - ba.end;
+    }
+
     function renderEpisodesList() {
       const sid = epSeriesSelect.value;
-      const eps = [...(state.episodesBySeries[sid] || [])].sort((a, b) => (b.num || 0) - (a.num || 0));
-      document.getElementById('ep-count').textContent = eps.length;
+      const eps = [...(state.episodesBySeries[sid] || [])].sort(compareAdminEpsDesc);
+      document.getElementById('ep-count').textContent = eps.reduce((sum, ep) => sum + getAdminEpChapterCount(ep), 0);
       const box = document.getElementById('ep-list');
       if (!eps.length) {
         box.innerHTML = '<div class="item-sub">هنوز قسمتی برای این اثر ثبت نشده است.</div>';
         return;
       }
-      box.innerHTML = eps.map(ep => `
+      box.innerHTML = eps.map(ep => {
+        const cCount = getAdminEpChapterCount(ep);
+        return `
         <div class="list-item">
           <div class="item-main">
-            <div class="item-title">قسمت ${esc(ep.num)}: ${esc(ep.title)}</div>
+            <div class="item-title">${esc(formatAdminEpTitle(ep))}</div>
             <div class="item-sub">
-              ${esc(ep.date || '')}
+              ${cCount > 1 ? `${cCount} چپتر • ` : ''}${esc(ep.date || '')}
               ${ep.botDownloadUrl ? ' • لینک دانلود ربات دارد' : ' • بدون لینک اختصاصی ربات'}
               ${ep.pagesCount ? ` • ${ep.pagesCount} صفحه تصویر` : ''}
             </div>
@@ -1261,7 +1345,8 @@
             <button class="btn btn-sm btn-danger" type="button" onclick="window.__deleteEp('${esc(sid)}','${esc(ep.id)}')">حذف</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     window.__editEp = async (sid, epId) => {
@@ -1342,7 +1427,9 @@
       const pages = document.getElementById('ef-pages').value.split('\n').map(x => x.trim()).filter(Boolean);
       const notifyCheckbox = document.getElementById('ef-notify');
       const notifyUsers = !!(notifyCheckbox && notifyCheckbox.checked);
-      const numVal = Number(document.getElementById('ef-num').value) || 1;
+      const rawNumStr = String(document.getElementById('ef-num').value ?? '').trim();
+      const parsedNum = Number(rawNumStr);
+      const numVal = (rawNumStr !== '' && Number.isFinite(parsedNum) && parsedNum >= 0) ? parsedNum : 1;
       const titleVal = document.getElementById('ef-title').value.trim();
       const payload = {
         id: document.getElementById('ef-id').value.trim() || undefined,
