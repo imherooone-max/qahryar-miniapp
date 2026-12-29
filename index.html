@@ -1433,7 +1433,13 @@
       if (list && list.length) {
         return list.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
       }
-      return Number(s && s.episodeCount) || 0;
+      const baseCount = Number(s && s.episodeCount) || 0;
+      if ((typeof state === 'undefined' || !state.epCountsSyncedV2) && s && Array.isArray(s.latestChapters) && s.latestChapters.length) {
+        const latestSum = s.latestChapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
+        const minTotal = latestSum + Math.max(0, baseCount - s.latestChapters.length);
+        return Math.max(baseCount, minTotal);
+      }
+      return baseCount;
     }
     function syncBatchFieldsFromLabel(prefix) {
       const lbl = document.getElementById(`${prefix}-eb-label`);
@@ -1940,12 +1946,82 @@
       });
     }
 
+    const legacyCountSyncInFlight = new Set();
+    const legacyCountSyncedSeries = new Set();
+    async function syncLegacyHomeEpisodeCounts() {
+      if (state.epCountsSyncedV2) return;
+      const targets = (state.series || []).filter(s =>
+        s &&
+        (Number(s.episodeCount) || 0) > 0 &&
+        (!Array.isArray(s.chapters) || !s.chapters.length) &&
+        !legacyCountSyncedSeries.has(s.id) &&
+        !legacyCountSyncInFlight.has(s.id)
+      );
+      if (!targets.length) return;
+      targets.sort((a, b) => {
+        const aRange = (a.latestChapters || []).some(ep => getEpisodeChapterCount(ep) > 1) ? 0 : 1;
+        const bRange = (b.latestChapters || []).some(ep => getEpisodeChapterCount(ep) > 1) ? 0 : 1;
+        return aRange - bRange;
+      });
+      const u = getCurrentTgUser();
+      const qs = new URLSearchParams({
+        tgId: u.id || '',
+        tgUsername: u.username || '',
+        initData: tryGetTgInitData(),
+      }).toString();
+      const batch = targets.slice(0, 24);
+      let anyChanged = false;
+      for (let i = 0; i < batch.length; i += 4) {
+        if (state.epCountsSyncedV2) break;
+        const chunk = batch.slice(i, i + 4);
+        await Promise.all(chunk.map(async s => {
+          const sid = s.id;
+          legacyCountSyncInFlight.add(sid);
+          try {
+            const res = await fetchApi(`/api/series/${encodeURIComponent(sid)}?${qs}`, {}, 12000);
+            if (res.ok) {
+              const det = await res.json().catch(() => null);
+              const full = det && det.series;
+              if (full && Array.isArray(full.chapters)) {
+                const totalCh = full.chapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0);
+                const idx = state.series.findIndex(x => x.id === sid);
+                if (idx >= 0) {
+                  const cur = state.series[idx];
+                  const prevShown = getSeriesEpisodeCount(cur);
+                  state.series[idx] = {
+                    ...cur,
+                    ...full,
+                    chapters: full.chapters,
+                    comments: Array.isArray(full.comments) ? full.comments : cur.comments,
+                    episodeCount: Math.max(Number(full.episodeCount) || 0, totalCh),
+                  };
+                  loadedSeriesDetails.add(sid);
+                  if (getSeriesEpisodeCount(state.series[idx]) !== prevShown) anyChanged = true;
+                }
+              }
+            }
+            legacyCountSyncedSeries.add(sid);
+          } catch (e) {
+          } finally {
+            legacyCountSyncInFlight.delete(sid);
+          }
+        }));
+      }
+      if (anyChanged && (currentRoute === 'home' || currentRoute === 'archive')) {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          render();
+        }
+      }
+    }
+
     function applyHomePayload(data) {
       if (!data) return;
       state.banned = false;
       state.banReason = '';
       state.isAdmin = Boolean(data.isAdmin);
       state.role = data.role || (state.isAdmin ? 'owner' : 'user');
+      state.epCountsSyncedV2 = Boolean(data.epCountsSyncedV2);
       if (Array.isArray(data.allowedTypes) && data.allowedTypes.length) state.allowedTypes = data.allowedTypes;
       if (data.channelProfile) state.channelProfile = data.channelProfile;
       if (Array.isArray(data.notifications)) state.notifications = data.notifications;
@@ -1954,7 +2030,16 @@
       state.series = (Array.isArray(data.series) ? data.series : []).map(s => {
         const prev = prevMap.get(s.id);
         if (prev && loadedSeriesDetails.has(s.id)) {
-          return { ...prev, ...s, chapters: prev.chapters, comments: prev.comments };
+          const prevEpsSum = Array.isArray(prev.chapters) && prev.chapters.length
+            ? prev.chapters.reduce((sum, ep) => sum + getEpisodeChapterCount(ep), 0)
+            : (Number(prev.episodeCount) || 0);
+          return {
+            ...prev,
+            ...s,
+            chapters: prev.chapters,
+            comments: prev.comments,
+            episodeCount: state.epCountsSyncedV2 ? (Number(s.episodeCount) || prevEpsSum) : Math.max(Number(s.episodeCount) || 0, prevEpsSum),
+          };
         }
         return s;
       });
@@ -2005,6 +2090,9 @@
       lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
       state.dbLoaded = true;
       state.dbError = false;
+      if (!state.epCountsSyncedV2) {
+        syncLegacyHomeEpisodeCounts();
+      }
     }
 
     function syncProfileToServer() {

@@ -1705,6 +1705,7 @@ async function handleRequest(req, res) {
         channelProfile: (profile && profile.channelProfile) || null,
         settings: { ...(cat.settings || {}), channelUrl: (cat.settings && cat.settings.channelUrl) || 'http://t.me/Qahryar', botUsername: botCfg.botUsername || (cat.settings && cat.settings.botUsername) || '' },
         vipStatus,
+        epCountsSyncedV2: true,
         series: visible,
         notifications: notifications.slice(0, 30),
         notificationCount: notifications.length,
