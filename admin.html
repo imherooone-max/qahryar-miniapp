@@ -28,42 +28,42 @@
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Light.woff2') format('woff2');
+      src: url('fonts/YekanBakh-Light.woff2?v=20261229-5') format('woff2');
       font-weight: 300;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Regular.woff2') format('woff2');
+      src: url('fonts/YekanBakh-Regular.woff2?v=20261229-5') format('woff2');
       font-weight: 400 500;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-SemiBold.woff2') format('woff2');
+      src: url('fonts/YekanBakh-SemiBold.woff2?v=20261229-5') format('woff2');
       font-weight: 600;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Bold.woff2') format('woff2');
+      src: url('fonts/YekanBakh-Bold.woff2?v=20261229-5') format('woff2');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-ExtraBold.woff2') format('woff2');
+      src: url('fonts/YekanBakh-ExtraBold.woff2?v=20261229-5') format('woff2');
       font-weight: 800;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Black.woff2') format('woff2');
+      src: url('fonts/YekanBakh-Black.woff2?v=20261229-5') format('woff2');
       font-weight: 900;
       font-style: normal;
       font-display: swap;
@@ -454,7 +454,8 @@
               </div>
               <div class="field full">
                 <label>ژانرها (با ویرگول جدا کنید)</label>
-                <input id="sf-genres" placeholder="اکشن، فانتزی، ماجراجویی" />
+                <input id="sf-genres" placeholder="حارم، عاشقانه، اکشن، فانتزی" oninput="window.__renderAdminGenreChips && window.__renderAdminGenreChips(this.value)" />
+                <div id="sf-genres-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
               </div>
               <div class="field full">
                 <label>هشتگ‌ها (با ویرگول جدا کنید)</label>
@@ -466,11 +467,21 @@
               </div>
               <div class="field">
                 <label>آدرس تصویر کاور (URL یا Base64)</label>
-                <input id="sf-customCover" placeholder="https://..." dir="ltr" />
+                <input id="sf-customCover" placeholder="کاور فعلی حفظ می‌شود (یا لینک جدید وارد کنید)" dir="ltr" oninput="window.__onAdminCoverInput && window.__onAdminCoverInput(this)" />
               </div>
               <div class="field">
                 <label>یا آپلود مستقیم کاور از دستگاه</label>
                 <input id="sf-cover-file" type="file" accept="image/*" onchange="window.__compressAdminCover(this, 'sf-customCover')" />
+              </div>
+              <div id="sf-cover-preview-box" class="field full hidden" style="flex-direction:row;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+                <div style="width:54px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0b0e14;flex-shrink:0;">
+                  <img id="sf-cover-preview" src="" alt="" onerror="this.onerror=null;this.removeAttribute('src');document.getElementById('sf-cover-preview-box')?.classList.add('hidden')" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:12px;font-weight:700;">پیش‌نمایش پوستر اثر</div>
+                  <div id="sf-cover-preview-note" style="font-size:11px;color:var(--muted);margin-top:2px;">هنگام ویرایش سایر فیلدها، تصویر قبلی در سرور حفظ می‌شود.</div>
+                </div>
+                <button class="btn btn-sm btn-danger" type="button" onclick="window.__clearAdminCover && window.__clearAdminCover()">حذف کاور</button>
               </div>
               <div class="field full">
                 <label>خلاصه داستان</label>
@@ -842,8 +853,7 @@
       window.location.replace(target);
     }
 
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    let fbAuthMod = null;
 
     const toastEl = document.getElementById('toast');
     let toastTimer = null;
@@ -921,13 +931,18 @@
 
     async function initAuth() {
       try {
+        const [{ initializeApp }, authMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js'),
+        ]);
+        fbAuthMod = authMod;
         const cfgRes = await fetch('/firebase-applet-config.json');
         if (!cfgRes.ok) throw new Error('تنظیمات اتصال یافت نشد.');
         const cfg = await cfgRes.json();
         const app = initializeApp(cfg);
-        auth = getAuth(app);
+        auth = authMod.getAuth(app);
 
-        onAuthStateChanged(auth, async (user) => {
+        authMod.onAuthStateChanged(auth, async (user) => {
           currentUser = user;
           authError.classList.add('hidden');
           if (!user) {
@@ -959,18 +974,18 @@
           }
         });
       } catch (err) {
-        authError.textContent = err.message;
+        authError.textContent = 'خطا در اتصال به سرویس ورود گوگل (احتمالاً فیلترشکن نیاز است): ' + (err.message || err);
         authError.classList.remove('hidden');
       }
     }
 
     btnLogin.addEventListener('click', async () => {
-      if (!auth) return;
+      if (!auth || !fbAuthMod) return;
       authError.classList.add('hidden');
       try {
-        const provider = new GoogleAuthProvider();
+        const provider = new fbAuthMod.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
-        await signInWithPopup(auth, provider);
+        await fbAuthMod.signInWithPopup(auth, provider);
       } catch (err) {
         authError.textContent = 'ورود انجام نشد: ' + err.message;
         authError.classList.remove('hidden');
@@ -978,7 +993,7 @@
     });
 
     btnSignout.addEventListener('click', async () => {
-      if (auth) await signOut(auth);
+      if (auth && fbAuthMod) await fbAuthMod.signOut(auth);
     });
 
     btnRefresh.addEventListener('click', () => loadAllAdminData(true));
@@ -1066,6 +1081,125 @@
       return '<span class="badge badge-all">همه کاربران</span>';
     }
 
+    const ADMIN_ALL_GENRES = ['حارم', 'عاشقانه', 'اکشن', 'فانتزی', 'ماجراجویی', 'ایسکای', 'هنرهای رزمی', 'تناسخ', 'ماوراءالطبیعه', 'درام', 'کمدی', 'روانشناختی', 'تاریخی', 'شوجو', 'شونن', 'سینن', 'وحشت', 'اسلایس آف لایف', 'ورزشی'];
+    let adminCoverCompressing = Promise.resolve();
+
+    function parseAdminGenreList(val) {
+      return String(val || '').split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
+    }
+
+    window.__renderAdminGenreChips = (valStr) => {
+      const box = document.getElementById('sf-genres-chips');
+      if (!box) return;
+      const selected = new Set(parseAdminGenreList(valStr !== undefined ? valStr : (document.getElementById('sf-genres')?.value || '')));
+      box.innerHTML = ADMIN_GENRES_HTML(selected);
+    };
+
+    function ADMIN_GENRES_HTML(selectedSet) {
+      return ADMIN_ALL_GENRES.map(g => {
+        const active = selectedSet.has(g);
+        return `<button type="button" class="btn btn-sm" style="font-size:11px;padding:4px 9px;border-radius:999px;${active ? 'background:var(--primary);border-color:var(--primary);color:#fff;' : ''}" onclick="window.__toggleAdminGenre && window.__toggleAdminGenre('${esc(g)}')">${esc(g)}</button>`;
+      }).join('');
+    }
+
+    window.__toggleAdminGenre = (g) => {
+      const input = document.getElementById('sf-genres');
+      if (!input) return;
+      const list = parseAdminGenreList(input.value);
+      const idx = list.indexOf(g);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(g);
+      input.value = list.join('، ');
+      window.__renderAdminGenreChips(input.value);
+    };
+
+    window.__updateAdminCoverPreview = (url, note) => {
+      const box = document.getElementById('sf-cover-preview-box');
+      const img = document.getElementById('sf-cover-preview');
+      const noteEl = document.getElementById('sf-cover-preview-note');
+      const clean = String(url || '').trim();
+      if (!box || !img) return;
+      if (!clean || /^blob:/i.test(clean)) {
+        img.removeAttribute('src');
+        box.classList.add('hidden');
+        return;
+      }
+      img.src = clean;
+      if (noteEl && note) noteEl.textContent = note;
+      box.classList.remove('hidden');
+    };
+
+    window.__onAdminCoverInput = (el) => {
+      if (!el) return;
+      el.dataset.replaced = '1';
+      el.dataset.clearCover = '';
+      const val = el.value.trim();
+      if (/^blob:/i.test(val)) {
+        showToast('لینک موقت blob مجاز نیست؛ از آپلود مستقیم یا URL معتبر استفاده کنید');
+        window.__updateAdminCoverPreview('');
+        return;
+      }
+      if (val) {
+        window.__updateAdminCoverPreview(val, 'تصویر جدید انتخاب شده و در ذخیره بعدی جایگزین می‌شود.');
+      } else {
+        const initUrl = el.dataset.initialUrl || '';
+        window.__updateAdminCoverPreview(initUrl, 'کاور فعلی سرور حفظ می‌شود.');
+      }
+    };
+
+    window.__clearAdminCover = () => {
+      const el = document.getElementById('sf-customCover');
+      const f = document.getElementById('sf-cover-file');
+      if (el) {
+        el.value = '';
+        el.dataset.replaced = '1';
+        el.dataset.clearCover = '1';
+        el.dataset.initialUrl = '';
+      }
+      if (f) f.value = '';
+      window.__updateAdminCoverPreview('');
+      showToast('کاور برای حذف علامت‌گذاری شد (ذخیره اثر را بزنید)');
+    };
+
+    function getAdminSeriesShortLink(s) {
+      if (!s) return '';
+      const cfg = state.botConfigSummary || {};
+      const bot = String(cfg.botUsername || '').replace(/^@/, '').trim();
+      const app = String(cfg.miniAppShortName || '').replace(/^\/+|\/+$/g, '').trim();
+      const code = String(s.short_code || '').trim();
+      if (!bot || !code) return '';
+      if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
+      return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+    }
+
+    window.__copySeriesShortLink = async (id) => {
+      const s = state.series.find(x => x.id === id);
+      if (!s) return;
+      const url = getAdminSeriesShortLink(s);
+      if (!url) {
+        showToast('ابتدا توکن یا یوزرنیم ربات را در بخش تنظیمات ذخیره کنید');
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('لینک کوتاه اثر کپی شد: ' + url);
+      } catch {
+        showToast(url);
+      }
+    };
+
     function renderSeriesList() {
       const q = seriesSearch.value.trim().toLowerCase();
       const filtered = state.series.filter(s =>
@@ -1095,6 +1229,7 @@
           <div class="item-actions">
             ${s.approvalStatus === 'pending' ? `<button class="btn btn-sm btn-primary" type="button" onclick="window.__approveWork('${esc(s.id)}','approved')">تایید و انتشار</button>` : ''}
             ${s.approvalStatus === 'pending' ? `<button class="btn btn-sm btn-danger" type="button" onclick="window.__approveWork('${esc(s.id)}','rejected')">رد</button>` : ''}
+            <button class="btn btn-sm" type="button" onclick="window.__copySeriesShortLink('${esc(s.id)}')">کپی لینک کوتاه اثر</button>
             <button class="btn btn-sm" type="button" onclick="window.__sendChannelPost('${esc(s.id)}')">پست کانال</button>
             <button class="btn btn-sm" type="button" onclick="window.__editSeries('${esc(s.id)}')">ویرایش</button>
             <button class="btn btn-sm" type="button" onclick="window.__openSeriesEpisodes('${esc(s.id)}')">قسمت‌ها</button>
@@ -1119,7 +1254,7 @@
 
     window.__sendChannelPost = async (id) => {
       try {
-        await api(`/api/admin/series/${encodeURIComponent(id)}/channel-post`, {
+        await api('/api/admin/channel-post', {
           method: 'POST',
           body: JSON.stringify({ seriesId: id }),
         });
@@ -1136,6 +1271,17 @@
       document.getElementById('sf-rating').value = '4.8';
       document.getElementById('sf-views').value = '350';
       document.getElementById('sf-onlineReaderEnabled').checked = true;
+      const cEl = document.getElementById('sf-customCover');
+      if (cEl) {
+        cEl.value = '';
+        cEl.dataset.replaced = '';
+        cEl.dataset.clearCover = '';
+        cEl.dataset.initialUrl = '';
+      }
+      const fEl = document.getElementById('sf-cover-file');
+      if (fEl) fEl.value = '';
+      window.__updateAdminCoverPreview('');
+      window.__renderAdminGenreChips('');
       document.getElementById('series-form-title').textContent = 'افزودن اثر جدید';
     }
     document.getElementById('btn-series-reset').addEventListener('click', resetSeriesForm);
@@ -1154,10 +1300,23 @@
       document.getElementById('sf-year').value = s.year || 2026;
       document.getElementById('sf-author').value = s.author || '';
       document.getElementById('sf-artist').value = s.artist || '';
-      document.getElementById('sf-genres').value = (s.genres || []).join('، ');
+      const genresJoined = (s.genres || []).join('، ');
+      document.getElementById('sf-genres').value = genresJoined;
+      window.__renderAdminGenreChips(genresJoined);
       document.getElementById('sf-hashtags').value = (s.hashtags || []).join('، ');
       document.getElementById('sf-uploadBotUrl').value = s.uploadBotUrl || '';
-      document.getElementById('sf-customCover').value = s.customCover || '';
+      const cEl = document.getElementById('sf-customCover');
+      const existingCover = (s.customCover && !/^blob:/i.test(s.customCover)) ? s.customCover : '';
+      const previewCover = (s.coverUrl && !/^blob:/i.test(s.coverUrl)) ? s.coverUrl : existingCover;
+      if (cEl) {
+        cEl.value = existingCover;
+        cEl.dataset.replaced = '';
+        cEl.dataset.clearCover = '';
+        cEl.dataset.initialUrl = previewCover;
+      }
+      const fEl = document.getElementById('sf-cover-file');
+      if (fEl) fEl.value = '';
+      window.__updateAdminCoverPreview(previewCover, 'کاور فعلی در سرور محفوظ است؛ بدون تغییر خالی بگذارید.');
       document.getElementById('sf-synopsis').value = s.synopsis || '';
       document.getElementById('sf-onlineReaderEnabled').checked = s.onlineReaderEnabled !== false;
       document.getElementById('series-form-title').textContent = 'ویرایش اثر: ' + s.titleFa;
@@ -1184,9 +1343,19 @@
 
     document.getElementById('series-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      try { await adminCoverCompressing; } catch {}
       const splitList = (val) => val.split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
       const id = document.getElementById('sf-id').value.trim();
-      const coverVal = document.getElementById('sf-customCover').value.trim();
+      const coverEl = document.getElementById('sf-customCover');
+      const coverVal = coverEl ? coverEl.value.trim() : '';
+      const wasReplaced = coverEl?.dataset.replaced === '1';
+      const wantClear = coverEl?.dataset.clearCover === '1';
+      if (/^blob:/i.test(coverVal)) {
+        showToast('لینک موقت blob برای پوستر مجاز نیست؛ از آپلود مستقیم یا URL معتبر استفاده کنید');
+        return;
+      }
+      const selfCoverPath = id ? (`/api/covers/${id}`) : '';
+      const isSameSelfRoute = selfCoverPath && (coverVal.split('?')[0] === selfCoverPath || coverVal.split('?')[0] === `/api/covers/${encodeURIComponent(id)}`);
       const payload = {
         id: id || undefined,
         titleFa: document.getElementById('sf-titleFa').value.trim(),
@@ -1205,7 +1374,16 @@
         synopsis: document.getElementById('sf-synopsis').value.trim(),
         onlineReaderEnabled: document.getElementById('sf-onlineReaderEnabled').checked,
       };
-      if (coverVal || !id) payload.customCover = coverVal;
+      if (wantClear) {
+        payload.clearCover = true;
+        payload.customCover = '';
+      } else if (!id) {
+        payload.customCover = coverVal;
+        if (coverVal) payload.coverReplaced = true;
+      } else if (wasReplaced && coverVal && !isSameSelfRoute) {
+        payload.customCover = coverVal;
+        payload.coverReplaced = true;
+      }
       try {
         await api('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
         resetSeriesForm();
@@ -1215,6 +1393,8 @@
         showToast(err.message);
       }
     });
+
+    window.__renderAdminGenreChips && window.__renderAdminGenreChips(document.getElementById('sf-genres')?.value || '');
 
     // EPISODES CRUD
     const epSeriesSelect = document.getElementById('ep-series-select');
@@ -1856,23 +2036,45 @@
     window.__compressAdminCover = (inputEl, targetId) => {
       const file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 640;
-          const scale = img.width > maxW ? (maxW / img.width) : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const target = document.getElementById(targetId);
-          if (target) target.value = canvas.toDataURL('image/jpeg', 0.82);
-          showToast('تصویر کاور آماده ذخیره شد');
+      adminCoverCompressing = new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onerror = () => {
+          showToast('خطا در خواندن تصویر کاور');
+          resolve();
         };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => {
+            showToast('فرمت تصویر نامعتبر است');
+            resolve();
+          };
+          img.onload = () => {
+            try {
+              const maxW = 640;
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              if (dataUrl.length > 480000) dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+              if (dataUrl.length > 480000) dataUrl = canvas.toDataURL('image/jpeg', 0.54);
+              const target = document.getElementById(targetId);
+              if (target) {
+                target.value = dataUrl;
+                target.dataset.replaced = '1';
+                target.dataset.clearCover = '';
+              }
+              window.__updateAdminCoverPreview && window.__updateAdminCoverPreview(dataUrl, 'تصویر جدید فشرده‌سازی شد و آماده ذخیره است.');
+              showToast('تصویر کاور آماده ذخیره شد');
+            } finally {
+              resolve();
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     };
 
     const notifForm = document.getElementById('notif-form');

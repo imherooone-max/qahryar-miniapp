@@ -15,9 +15,9 @@
   <meta property="og:site_name" content="قهریار" />
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
-  <meta name="app-version" content="20261229-4" />
+  <meta name="app-version" content="20261229-5" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-4" />
+  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -141,6 +141,7 @@
     .font-medium, .font-semibold { font-weight: 400 !important; }
     .font-bold, .font-extrabold { font-weight: 900 !important; }
     .font-black { font-weight: 950 !important; }
+    .font-yekan-950 { font-family: 'Yekan Bakh', sans-serif !important; font-weight: 950 !important; font-synthesis: none !important; }
 
     .qahryar-logo-img { filter: none; }
     [data-theme="light"] .qahryar-logo-img { filter: invert(1); }
@@ -1590,10 +1591,33 @@
       render();
     }
     function copyText(text, successMsg = 'کپی شد') {
+      const val = String(text || '');
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => showToast(text, 'info'));
+        navigator.clipboard.writeText(val).then(() => showToast(successMsg, 'success')).catch(() => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(successMsg, 'success');
+          } catch { showToast(val, 'info'); }
+        });
       } else {
-        showToast(text, 'info');
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg, 'success');
+        } catch { showToast(val, 'info'); }
       }
     }
 
@@ -1622,30 +1646,27 @@
 
     function resolveMediaUrl(raw) {
       const s = String(raw || '').trim();
-      if (!s) return '';
-      if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:') || s.startsWith('blob:')) {
+      if (!s || /^blob:/i.test(s)) return '';
+      if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:')) {
         return s;
       }
       if (s.startsWith('/')) {
         const base = String(API_BASE || '').replace(/\/+$/, '');
         return base ? `${base}${s}` : s;
       }
-      return s;
+      const norm = '/' + s.replace(/^\.\//, '');
+      const base = String(API_BASE || '').replace(/\/+$/, '');
+      return base ? `${base}${norm}` : norm;
     }
 
-    function makeCoverDataUrl(series) {
-      if (!series) return '';
-      if (series.coverUrl) return resolveMediaUrl(series.coverUrl);
-      if (series.customCover) return resolveMediaUrl(series.customCover);
-      if (series.hasServerCover && series.id) {
-        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?v=${encodeURIComponent(series.updatedAt || '1')}`;
-      }
-      const key = `${series.id || ''}|${series.titleFa || ''}|${series.titleEn || ''}|${series.paletteIndex ?? 0}`;
+    function makeCoverSvgFallback(series) {
+      const sObj = series || { id: 'fallback', titleFa: 'قهریار', titleEn: 'Qahryar', paletteIndex: 0 };
+      const key = `${sObj.id || ''}|${sObj.titleFa || ''}|${sObj.titleEn || ''}|${sObj.paletteIndex ?? 0}`;
       if (_coverSvgCache.has(key)) return _coverSvgCache.get(key);
-      const idx = Math.abs(series.paletteIndex ?? 0) % COVER_PALETTES.length;
+      const idx = Math.abs(sObj.paletteIndex ?? 0) % COVER_PALETTES.length;
       const [c1, c2, c3, c4] = COVER_PALETTES[idx];
-      const title = escapeHtml(series.titleFa).slice(0, 26);
-      const enTitle = escapeHtml(series.titleEn).slice(0, 28);
+      const title = escapeHtml(sObj.titleFa || 'قهریار').slice(0, 26);
+      const enTitle = escapeHtml(sObj.titleEn || '').slice(0, 28);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 540" width="400" height="540">
         <defs>
           <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -1669,13 +1690,42 @@
       return url;
     }
 
+    function handleCoverImgError(imgEl, seriesId) {
+      if (!imgEl) return;
+      imgEl.onerror = null;
+      imgEl.alt = '';
+      const sObj = (state.series || []).find(x => x.id === seriesId) || { id: seriesId || 'fb', titleFa: 'قهریار', paletteIndex: 0 };
+      const fallback = makeCoverSvgFallback(sObj);
+      if (fallback && imgEl.src !== fallback) {
+        imgEl.src = fallback;
+      } else {
+        imgEl.style.display = 'none';
+      }
+    }
+
+    function makeCoverDataUrl(series) {
+      if (!series) return '';
+      const rawCandidate = series.coverUrl || series.posterUrl || series.customCover || series.poster || series.cover || '';
+      if (rawCandidate && !/^blob:/i.test(String(rawCandidate).trim())) {
+        let resolved = resolveMediaUrl(rawCandidate);
+        if (resolved && /\/api\/covers\//.test(resolved) && !/[?&](?:t|v)=/.test(resolved)) {
+          resolved += (resolved.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(series.coverVersion || series.updatedAt || '1');
+        }
+        if (resolved) return resolved;
+      }
+      if (series.hasServerCover && series.id) {
+        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?t=${encodeURIComponent(series.coverVersion || series.updatedAt || '1')}`;
+      }
+      return makeCoverSvgFallback(series);
+    }
+
     function makeBannerDataUrl(series) {
       if (!series) return '';
       if (series.customBanner) return resolveMediaUrl(series.customBanner);
       if (series.coverUrl) return resolveMediaUrl(series.coverUrl);
       if (series.customCover) return resolveMediaUrl(series.customCover);
       if (series.hasServerCover && series.id) {
-        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?v=${encodeURIComponent(series.updatedAt || '1')}`;
+        return `${API_BASE}/api/covers/${encodeURIComponent(series.id)}?t=${encodeURIComponent(series.coverVersion || series.updatedAt || '1')}`;
       }
       const key = `${series.id || ''}|${series.paletteIndex ?? 0}`;
       if (_bannerSvgCache.has(key)) return _bannerSvgCache.get(key);
@@ -1728,7 +1778,7 @@
     /* ==========================================================
        3. REAL NOVEL DATA & DEFAULT SERIES (ALL 4 TYPES: مانهوا, مانها, مانگا, وب‌ناول)
        ========================================================== */
-    const ALL_GENRES = ['اکشن', 'فانتزی', 'تناسخ', 'عاشقانه', 'درام', 'سیستم', 'جادو', 'هنرهای رزمی', 'ماورایی'];
+    const ALL_GENRES = ['حارم', 'عاشقانه', 'اکشن', 'فانتزی', 'تناسخ', 'درام', 'سیستم', 'جادو', 'هنرهای رزمی', 'ماورایی'];
 
     const DEFAULT_SERIES = [];
 
@@ -1752,6 +1802,83 @@
       if (live && typeof live.initData === 'string' && live.initData.trim()) return live.initData;
       if (window.__qahryarTgFallback && window.__qahryarTgFallback.initData) return window.__qahryarTgFallback.initData;
       return '';
+    }
+
+    function getInitialDeepLinkCode() {
+      try {
+        const cleanCode = val => {
+          const s = String(val || '').trim();
+          if (!s) return '';
+          return s.startsWith('w_') ? s.slice(2).trim() : s;
+        };
+        const live = getLiveTg();
+        if (live && live.initDataUnsafe && live.initDataUnsafe.start_param) {
+          const c = cleanCode(live.initDataUnsafe.start_param);
+          if (c) return c;
+        }
+        const rawInit = tryGetTgInitData();
+        if (rawInit) {
+          const sp = new URLSearchParams(rawInit).get('start_param');
+          if (sp) {
+            const c = cleanCode(sp);
+            if (c) return c;
+          }
+        }
+        const searchParams = new URLSearchParams(window.location.search || '');
+        for (const key of ['tgWebAppStartParam', 'startapp', 'work']) {
+          const v = searchParams.get(key);
+          if (v) {
+            const c = cleanCode(v);
+            if (c) return c;
+          }
+        }
+        const rawHash = String(window.location.hash || '').replace(/^#/, '');
+        if (rawHash) {
+          const hashParams = new URLSearchParams(rawHash);
+          for (const key of ['tgWebAppStartParam', 'startapp', 'work']) {
+            const v = hashParams.get(key);
+            if (v) {
+              const c = cleanCode(v);
+              if (c) return c;
+            }
+          }
+          if (rawHash.startsWith('work-')) return cleanCode(decodeURIComponent(rawHash.slice(5)));
+          if (rawHash.startsWith('series-')) return cleanCode(decodeURIComponent(rawHash.slice(7)));
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function getSeriesShortLink(series) {
+      if (!series) return '';
+      const bot = String(
+        state.botSettings?.botUsername ||
+        ownerAdminData?.botConfigSummary?.botUsername ||
+        chAdminData?.botConfigSummary?.botUsername ||
+        ''
+      ).replace(/^@/, '').trim();
+      const app = String(
+        state.botSettings?.miniAppShortName ||
+        ownerAdminData?.botConfigSummary?.miniAppShortName ||
+        chAdminData?.botConfigSummary?.miniAppShortName ||
+        ''
+      ).replace(/^\/+|\/+$/g, '').trim();
+      const code = String(series.short_code || series.id || '').trim();
+      if (!bot || !code) return '';
+      if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
+      return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+    }
+
+    function copySeriesShortLink(seriesId) {
+      const s = (ownerAdminData.series || []).find(x => x.id === seriesId)
+        || (chAdminData.series || []).find(x => x.id === seriesId)
+        || (state.series || []).find(x => x.id === seriesId);
+      if (!s) return showToast('اثر یافت نشد', 'warn');
+      const link = getSeriesShortLink(s);
+      if (!link) {
+        return showToast('یوزرنیم ربات هنوز در تنظیمات ربات ثبت نشده است (یا توکن متصل نیست)', 'warn');
+      }
+      copyText(link, 'لینک کوتاه اثر کپی شد ✓');
     }
 
     function getCurrentTgUser() {
@@ -2135,6 +2262,25 @@
       state.readNotifIds = Array.isArray(p.readNotifIds) ? p.readNotifIds : [];
       state.dismissedNotifIds = Array.isArray(p.dismissedNotifIds) ? p.dismissedNotifIds : [];
 
+      if (!initialDeepLinkHandled) {
+        const dlCode = (pendingDeepLinkCode || getInitialDeepLinkCode() || '').trim();
+        if (dlCode) {
+          const targetWork = state.series.find(s =>
+            (s.short_code && String(s.short_code).toLowerCase() === dlCode.toLowerCase()) ||
+            String(s.id || '').toLowerCase() === dlCode.toLowerCase()
+          );
+          initialDeepLinkHandled = true;
+          pendingDeepLinkCode = '';
+          if (targetWork) {
+            currentRoute = 'series';
+            currentSeriesId = targetWork.id;
+            if (typeof updateNavActive === 'function') updateNavActive();
+            if (typeof ensureRouteLoaded === 'function') ensureRouteLoaded('series', targetWork.id);
+          }
+        } else {
+          initialDeepLinkHandled = true;
+        }
+      }
       if (!state.series.some(s => s.id === currentSeriesId) && state.series.length) {
         currentSeriesId = state.series[0].id;
       }
@@ -2237,6 +2383,8 @@
     // Runtime UI State
     let currentRoute = 'home';
     let currentSeriesId = '';
+    let pendingDeepLinkCode = getInitialDeepLinkCode();
+    let initialDeepLinkHandled = false;
     let novelSubTab = 'list'; // 'list' | 'read' | 'typo'
     let novelReaderSeriesId = '';
     let novelReaderChIdx = 0;
@@ -2781,7 +2929,7 @@
       return `
         <article onclick="navigate('series', { seriesId: '${s.id}' })" class="surface rounded-2xl overflow-hidden cursor-pointer flex flex-col hover:border-violet-400/40 transition group">
           <div class="relative aspect-[3/4] overflow-hidden bg-[#121022]">
-            <img src="${cover}" alt="دانلود و مطالعه ${escapeHtml(s.titleFa)} - ${escapeHtml(s.type)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <img src="${cover}" alt="دانلود و مطالعه ${escapeHtml(s.titleFa)} - ${escapeHtml(s.type)}" onerror="handleCoverImgError(this, '${escapeHtml(s.id)}')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             <div class="absolute top-2 left-2 flex items-center gap-1">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shadow ${typeClass}">${escapeHtml(s.type)}</span>
             </div>
@@ -2791,7 +2939,7 @@
           </div>
           <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
             <div>
-              <h3 class="font-bold text-xs sm:text-sm line-clamp-1 group-hover:text-violet-300 transition">${escapeHtml(s.titleFa)}</h3>
+              <h3 class="font-yekan-950 text-xs sm:text-sm line-clamp-1 group-hover:text-violet-300 transition">${escapeHtml(s.titleFa)}</h3>
               <p class="text-[10px] text-dim line-clamp-1 mt-0.5" dir="ltr">${escapeHtml(s.titleEn)}</p>
             </div>
             <div class="flex items-center justify-between gap-1 pt-1">
@@ -2808,10 +2956,11 @@
     }
 
     function buildSectionHeader(goldWord, restTitle, actionJs) {
-      const secW = normalizeUiWeight(state.botSettings.sectionTitleWeight || '900');
+      const isLight400 = String(state.botSettings.sectionTitleWeight || '') === '400';
+      const secW = isLight400 ? '400' : '950';
       return `
         <div class="flex items-center justify-between">
-          <h2 class="text-sm sm:text-lg flex items-center gap-2" style="font-weight:${secW}">
+          <h2 class="text-sm sm:text-lg flex items-center gap-2 ${isLight400 ? '' : 'font-yekan-950'}" style="font-family:'Yekan Bakh',sans-serif; font-weight:${secW}">
             <span class="w-1 h-5 rounded-full bg-[#7c5cff]"></span>
             <span><span class="text-[var(--gold)]">${goldWord}</span> ${restTitle}</span>
           </h2>
@@ -2831,6 +2980,7 @@
       }).slice(0, 4);
 
       const defaultIcons = {
+        'حارم': '<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>',
         'عاشقانه': '<path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>',
         'فانتزی': '<path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>',
         'اکشن': '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>',
@@ -2838,9 +2988,11 @@
         'تناسخ': '<path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>',
         'سیستم': '<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25zm.75-12h9v9h-9v-9z"/>',
       };
-      const cfgGenres = Array.isArray(state.botSettings.quickGenres) && state.botSettings.quickGenres.length
-        ? state.botSettings.quickGenres.map(g => ({ name: g.name || g, svg: defaultIcons[g.name || g] || defaultIcons['فانتزی'] }))
-        : Object.entries(defaultIcons).map(([name, svg]) => ({ name, svg }));
+      const rawCfgGenres = Array.isArray(state.botSettings.quickGenres) && state.botSettings.quickGenres.length
+        ? state.botSettings.quickGenres.map(g => String(g.name || g || '').trim()).filter(Boolean)
+        : Object.keys(defaultIcons);
+      const genreNames = ['حارم', ...rawCfgGenres.filter(g => g !== 'حارم')];
+      const cfgGenres = genreNames.map(name => ({ name, svg: defaultIcons[name] || defaultIcons['فانتزی'] }));
 
       const vipB = state.botSettings.vipBanner || {};
       const vipBannerImg = vipB.imageUrl ? resolveMediaUrl(vipB.imageUrl) : (visible[0] ? makeBannerDataUrl(visible[0]) : '');
@@ -2869,7 +3021,7 @@
             ${cfgGenres.map(g => `
               <button onclick="navigate('archive', { genre: '${escapeHtml(g.name)}' })" class="flex flex-col items-center gap-2 shrink-0 group">
                 <div class="w-14 h-14 rounded-full bg-gradient-to-b from-[#251f47] to-[#131026] border border-violet-400/35 flex items-center justify-center shadow-lg transition group-hover:border-violet-400">
-                  <div class="w-10 h-10 rounded-full border border-violet-300/20 flex items-center justify-center text-violet-300">
+                  <div class="w-10 h-10 rounded-full border border-violet-300/20 flex items-center justify-center ${g.name === 'حارم' ? 'text-white' : 'text-violet-300'}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${g.svg}</svg>
                   </div>
                 </div>
@@ -3169,7 +3321,9 @@
                 const dlOnly = n.onlineReaderEnabled === false;
                 return `
                 <article class="surface rounded-2xl p-4 flex gap-4">
-                  <img onclick="navigate('series', { seriesId: '${n.id}' })" src="${makeCoverDataUrl(n)}" alt="وب‌ناول ${escapeHtml(n.titleFa)}" class="w-28 sm:w-32 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0 border border-white/10" />
+                  <div class="w-28 sm:w-32 aspect-[3/4] rounded-xl overflow-hidden shrink-0 border border-white/10 bg-[#121022]">
+                    <img onclick="navigate('series', { seriesId: '${n.id}' })" src="${makeCoverDataUrl(n)}" alt="وب‌ناول ${escapeHtml(n.titleFa)}" onerror="handleCoverImgError(this, '${escapeHtml(n.id)}')" class="w-full h-full object-cover cursor-pointer" />
+                  </div>
                   <div class="flex-1 min-w-0 flex flex-col justify-between space-y-2">
                     <div class="space-y-1">
                       <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -3369,7 +3523,9 @@
       const recent = [...srcList].sort(compareEpisodesDesc).slice(0, 2);
       return `
         <article class="surface rounded-2xl p-3 flex gap-3 hover:border-violet-400/35 transition">
-          <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
+          <div class="w-24 aspect-[3/4] rounded-xl overflow-hidden shrink-0 bg-[#121022]">
+            <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" onerror="handleCoverImgError(this, '${escapeHtml(s.id)}')" class="w-full h-full object-cover cursor-pointer" />
+          </div>
           <div class="flex-1 min-w-0 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-1.5">
@@ -3401,9 +3557,10 @@
       return getVisibleSeries().filter(s => {
         if (archiveFilters.type !== 'همه' && s.type !== archiveFilters.type) return false;
         if (archiveFilters.status !== 'همه' && s.status !== archiveFilters.status) return false;
-        if (archiveFilters.genres.length && !archiveFilters.genres.every(g => (s.genres || []).includes(g))) return false;
+        const sGenres = (s.genres || []).map(x => String(x || '').trim());
+        if (archiveFilters.genres.length && !archiveFilters.genres.every(g => sGenres.includes(String(g || '').trim()))) return false;
         if (archiveFilters.q.trim()) {
-          const hay = `${s.titleFa} ${s.titleEn} ${s.author} ${(s.genres||[]).join(' ')} ${(s.hashtags||[]).join(' ')}`.toLowerCase();
+          const hay = `${s.titleFa} ${s.titleEn} ${s.author} ${sGenres.join(' ')} ${(s.hashtags||[]).join(' ')}`.toLowerCase();
           if (!hay.includes(archiveFilters.q.trim().toLowerCase())) return false;
         }
         return true;
@@ -3469,7 +3626,9 @@
               const recent = [...srcList].sort(compareEpisodesDesc).slice(0, 3);
               return `
                 <article class="surface rounded-2xl p-3 flex gap-3">
-                  <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" class="w-24 aspect-[3/4] object-cover rounded-xl cursor-pointer shrink-0" />
+                  <div class="w-24 aspect-[3/4] rounded-xl overflow-hidden shrink-0 bg-[#121022]">
+                    <img onclick="navigate('series', { seriesId: '${s.id}' })" src="${makeCoverDataUrl(s)}" alt="${escapeHtml(s.titleFa)}" onerror="handleCoverImgError(this, '${escapeHtml(s.id)}')" class="w-full h-full object-cover cursor-pointer" />
+                  </div>
                   <div class="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
@@ -3594,9 +3753,11 @@
       return `
         <div class="space-y-5 animate-in">
           <section class="relative rounded-2xl overflow-hidden surface p-5 sm:p-7">
-            <img src="${cover}" alt="${escapeHtml(s.titleFa)}" class="absolute inset-0 w-full h-full object-cover opacity-15 blur-xl pointer-events-none" />
+            <img src="${cover}" alt="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-15 blur-xl pointer-events-none" />
             <div class="relative z-10 flex flex-col md:flex-row gap-5 items-center md:items-start">
-              <img src="${cover}" alt="پوستر ${escapeHtml(s.titleFa)}" class="w-40 sm:w-48 aspect-[3/4] object-cover rounded-2xl shadow-2xl border border-white/15 shrink-0" />
+              <div class="w-40 sm:w-48 aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl border border-white/15 shrink-0 bg-[#121022]">
+                <img src="${cover}" alt="پوستر ${escapeHtml(s.titleFa)}" onerror="handleCoverImgError(this, '${escapeHtml(s.id)}')" class="w-full h-full object-cover" />
+              </div>
               <div class="flex-1 space-y-3.5 text-center md:text-right w-full">
                 <div class="flex flex-wrap justify-center md:justify-start gap-2 text-xs">
                   <span class="px-2.5 py-1 rounded-full font-bold border ${getTypeBadgeClass(s.type)}">${escapeHtml(s.type)}</span>
@@ -3604,7 +3765,7 @@
                   <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold">★ ${toFaNum(s.rating)}</span>
                 </div>
                 <div>
-                  <h1 class="text-xl sm:text-3xl font-black">${escapeHtml(s.titleFa)}</h1>
+                  <h1 class="text-xl sm:text-3xl font-yekan-950">${escapeHtml(s.titleFa)}</h1>
                   <div class="text-xs sm:text-sm text-violet-300 mt-0.5" dir="ltr">${escapeHtml(s.titleEn)}</div>
                 </div>
                 ${(() => {
@@ -4270,7 +4431,9 @@
           <div class="surface rounded-2xl p-4 space-y-2.5">
             ${readWorks.length ? readWorks.map(w => `
               <button onclick="navigate('series', { seriesId: '${w.id}' })" class="w-full p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-3 text-right transition">
-                <img src="${makeCoverDataUrl(w)}" alt="${escapeHtml(w.titleFa)}" class="w-12 aspect-[3/4] object-cover rounded-lg shrink-0" />
+                <div class="w-12 aspect-[3/4] rounded-lg overflow-hidden shrink-0 bg-[#121022]">
+                  <img src="${makeCoverDataUrl(w)}" alt="${escapeHtml(w.titleFa)}" onerror="handleCoverImgError(this, '${escapeHtml(w.id)}')" class="w-full h-full object-cover" />
+                </div>
                 <div class="flex-1 min-w-0">
                   <div class="font-bold text-sm truncate">${escapeHtml(w.titleFa)}</div>
                   <div class="text-[11px] text-dim mt-0.5">${escapeHtml(w.type)} • ${toFaNum((state.readChapters[w.id] || []).length)} قسمت خوانده شده</div>
@@ -4597,8 +4760,8 @@
 
     // Channel Admin Panel State (Clean Telegram-card UX like Support & Bookmarks)
     let chPanelTab = 'works'; // 'works' | 'editor' | 'episodes' | 'publisher'
-    let chAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, comments: [], channelProfile: { channelName: '', channelHandle: '', bio: '' } };
-    let chWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+    let chAdminData = { loaded: false, loading: false, series: [], episodesBySeries: {}, comments: [], channelProfile: { channelName: '', channelHandle: '', bio: '' }, botConfigSummary: {} };
+    let chWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true };
     let chEpSeriesId = '';
     let chEpMode = 'batch'; // 'batch' | 'single'
 
@@ -4628,6 +4791,7 @@
           episodesBySeries: d.episodesBySeries || {},
           comments: d.comments || [],
           channelProfile: d.channelProfile || { channelName: '', channelHandle: '', bio: '' },
+          botConfigSummary: d.botConfigSummary || {},
         };
         if (!chEpSeriesId && chAdminData.series.length) chEpSeriesId = chAdminData.series[0].id;
       } catch (err) {
@@ -4639,7 +4803,7 @@
 
     function chResetWorkForm() {
       const firstAllowed = (chAdminData.allowedTypes || state.allowedTypes || ['مانهوا'])[0] || 'مانهوا';
-      chWorkForm = { id: '', titleFa: '', titleEn: '', type: firstAllowed, status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', synopsis: '', onlineReaderEnabled: true };
+      chWorkForm = { id: '', titleFa: '', titleEn: '', type: firstAllowed, status: 'در حال انتشار', genres: '', uploadBotUrl: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true };
       chPanelTab = 'editor';
       render();
     }
@@ -4647,6 +4811,8 @@
     function chEditWork(id) {
       const s = chAdminData.series.find(x => x.id === id);
       if (!s) return;
+      const curCoverUrl = String(s.coverUrl || '').trim();
+      const isInternalCoverRoute = /\/api\/covers\//.test(curCoverUrl);
       chWorkForm = {
         id: s.id,
         titleFa: s.titleFa || '',
@@ -4655,7 +4821,9 @@
         status: s.status || 'در حال انتشار',
         genres: (s.genres || []).join('، '),
         uploadBotUrl: s.uploadBotUrl || '',
-        customCover: '',
+        customCover: (curCoverUrl && !isInternalCoverRoute) ? curCoverUrl : '',
+        initialCoverUrl: curCoverUrl,
+        clearCover: false,
         synopsis: s.synopsis || '',
         onlineReaderEnabled: s.onlineReaderEnabled !== false,
       };
@@ -4665,6 +4833,12 @@
 
     async function chSaveWork(e) {
       e.preventDefault();
+      if (typeof waitForCoverCompression === 'function') await waitForCoverCompression();
+      const coverEl = document.getElementById('ch-w-cover');
+      const coverVal = (coverEl ? coverEl.value : '').trim();
+      if (/^blob:/i.test(coverVal)) {
+        return showToast('لینک موقت blob برای پوستر مجاز نیست؛ از آپلود مستقیم، گالری یا لینک معتبر استفاده کنید.', 'warn');
+      }
       const splitList = val => val.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
       const payload = {
         id: chWorkForm.id || undefined,
@@ -4677,15 +4851,24 @@
         synopsis: document.getElementById('ch-w-synopsis').value.trim(),
         onlineReaderEnabled: document.getElementById('ch-w-reader').checked,
       };
-      const coverVal = document.getElementById('ch-w-cover').value.trim();
-      if (coverVal || !chWorkForm.id) payload.customCover = coverVal;
+      const wasReplaced = Boolean(coverEl && coverEl.dataset && coverEl.dataset.replaced === '1');
+      if (chWorkForm.clearCover) {
+        payload.clearCover = true;
+      } else if (!chWorkForm.id) {
+        payload.customCover = coverVal;
+      } else if (coverVal && (wasReplaced || coverVal !== chWorkForm.initialCoverUrl)) {
+        payload.customCover = coverVal;
+        payload.coverReplaced = true;
+      }
       try {
         setActionLoading(true, 'در حال ثبت اثر...');
         await channelAdminApi('/api/channel-admin/series', { method: 'POST', body: JSON.stringify(payload) });
         showToast(isOwnerAdmin() ? 'اثر ثبت شد' : 'اثر ذخیره و برای تایید مدیر کل ارسال شد', 'success');
         chWorkForm.id = '';
+        chWorkForm.initialCoverUrl = '';
+        chWorkForm.clearCover = false;
         chPanelTab = 'works';
-        await loadChannelAdminOverview(true);
+        await Promise.all([loadChannelAdminOverview(true), bootstrapFromDatabase(true)]);
         render();
         showSuccessPopup('اثر ثبت شد ✓', isOwnerAdmin() ? `اثر «${payload.titleFa}» منتشر شد.` : `اثر «${payload.titleFa}» برای بررسی مدیر کل ارسال شد. تا زمان تایید یا رد آن، امکان ثبت اثر جدید دیگری وجود ندارد.`);
       } catch (err) { showToast(err.message, 'warn'); }
@@ -4863,9 +5046,10 @@
                       </div>
                       ${stBadge}
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                       <button onclick="chEditWork('${s.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold">ویرایش اثر</button>
                       <button onclick="chEpSeriesId='${s.id}'; chPanelTab='episodes'; render()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 font-bold">مدیریت قسمت‌ها</button>
+                      <button type="button" onclick="copySeriesShortLink('${s.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-200 font-bold">کپی لینک کوتاه اثر</button>
                     </div>
                   </div>
                 `;
@@ -4876,6 +5060,7 @@
           ${chPanelTab === 'editor' ? (() => {
             const hasPendingWork = !isOwnerAdmin() && d.series.some(s => s.approvalStatus === 'pending');
             const blockedNew = !chWorkForm.id && hasPendingWork;
+            const chPreviewSrc = (!chWorkForm.clearCover && (chWorkForm.customCover || chWorkForm.initialCoverUrl)) ? resolveMediaUrl(chWorkForm.customCover || chWorkForm.initialCoverUrl) : '';
             return `
             <form onsubmit="chSaveWork(event)" class="surface rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
               <div class="flex items-center justify-between">
@@ -4893,16 +5078,27 @@
                 <div><label class="block text-dim mb-1 font-bold">نوع اثر (دسترسی مجاز شما)</label><select id="ch-w-type" class="w-full input-box rounded-xl px-3 py-2">${(d.allowedTypes || state.allowedTypes || ['مانهوا','مانها','مانگا','وب‌ناول']).map(t => `<option ${chWorkForm.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
                 <div><label class="block text-dim mb-1 font-bold">وضعیت اثر</label><select id="ch-w-status" class="w-full input-box rounded-xl px-3 py-2">${['در حال انتشار','تکمیل شده','متوقف شده'].map(st => `<option ${chWorkForm.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
               </div>
-              <div><label class="block text-dim mb-1 font-bold">ژانرها (با ویرگول)</label><input id="ch-w-genres" value="${escapeHtml(chWorkForm.genres)}" placeholder="اکشن، فانتزی، تناسخ" class="w-full input-box rounded-xl px-3 py-2" /></div>
+              <div>
+                <label class="block text-dim mb-1 font-bold">ژانرها (با ویرگول)</label>
+                <input id="ch-w-genres" value="${escapeHtml(chWorkForm.genres)}" oninput="syncGenreChipHighlight('ch-w-genres')" placeholder="حارم، عاشقانه، اکشن، فانتزی" class="w-full input-box rounded-xl px-3 py-2" />
+                <div id="ch-w-genres-chips" class="flex flex-wrap gap-1.5 mt-1.5">${renderGenreQuickChips('ch-w-genres', chWorkForm.genres)}</div>
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-dim mb-1 font-bold">لینک تصویر کاور (اختیاری)</label>
                   <div class="flex gap-1.5">
-                    <input id="ch-w-cover" dir="ltr" value="${escapeHtml(chWorkForm.customCover)}" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                    <input id="ch-w-cover" dir="ltr" value="${escapeHtml(chWorkForm.customCover)}" oninput="chWorkForm.clearCover=false; this.dataset.replaced='1'; updateWorkCoverPreview('ch-w-cover', this.value)" placeholder="${chWorkForm.id && chWorkForm.initialCoverUrl ? 'کاور قبلی در سرور حفظ می‌شود (برای تغییر لینک یا فایل بزنید)' : 'https://...'}" class="flex-1 input-box rounded-xl px-3 py-2" />
                     <button type="button" onclick="openGalleryPicker('ch-w-cover')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
                   </div>
                 </div>
-                <div><label class="block text-dim mb-1 font-bold">یا آپلود مستقیم کاور</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'ch-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
+                <div><label class="block text-dim mb-1 font-bold">یا آپلود مستقیم کاور</label><input type="file" accept="image/*" onchange="chWorkForm.clearCover=false; compressCoverFile(this, 'ch-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
+              </div>
+              <div id="ch-w-cover-preview-box" class="flex items-center gap-3 p-2.5 rounded-xl bg-black/20 border border-white/10 ${chPreviewSrc ? '' : 'hidden'}">
+                <div class="w-12 aspect-[3/4] rounded-lg overflow-hidden shrink-0 bg-[#121022] border border-white/15">
+                  <img id="ch-w-cover-preview" src="${escapeHtml(chPreviewSrc)}" alt="" onerror="this.onerror=null; this.src=''; this.closest('#ch-w-cover-preview-box')?.classList.add('hidden')" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex-1 min-w-0 text-[11px] text-dim">${chWorkForm.id ? 'پوستر فعلی (در صورت انتخاب نکردن تصویر جدید حفظ می‌شود)' : 'پیش‌نمایش کاور انتخاب‌شده'}</div>
+                ${chWorkForm.id ? `<button type="button" onclick="chWorkForm.clearCover=true; chWorkForm.customCover=''; const c=document.getElementById('ch-w-cover'); if(c){c.value='';} document.getElementById('ch-w-cover-preview-box')?.classList.add('hidden'); showToast('کاور با ذخیره حذف می‌شود','info')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px] shrink-0">حذف کاور</button>` : ''}
               </div>
               <div><label class="block text-dim mb-1 font-bold">خلاصه داستان</label><textarea id="ch-w-synopsis" rows="3" class="w-full input-box rounded-xl p-3">${escapeHtml(chWorkForm.synopsis)}</textarea></div>
               <label class="flex items-center gap-2"><input id="ch-w-reader" type="checkbox" ${chWorkForm.onlineReaderEnabled?'checked':''} class="accent-violet-500 w-4 h-4" /><span>امکان مطالعه در ریدر آنلاین (ویژه VIP)</span></label>
@@ -5023,7 +5219,7 @@
     let ownerBannerOpenIdx = 0;
     let ownerEpMenuId = '';
     let ownerBotStatusNote = '';
-    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
+    let ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
     let ownerEpSeriesId = '';
     let ownerEpForm = { id: '', num: 1, display_title: '', title: '', date: 'امروز', botDownloadUrl: '', pagesText: '', content: '', sendNotification: true, earlyAccess: false };
     let ownerEpBatchForm = { id: '', buttonText: '', rangeStart: '', rangeEnd: '', chapterCount: '', publishedAt: '', botDownloadUrl: '', sendNotification: true, earlyAccess: false };
@@ -5118,6 +5314,8 @@
           body: JSON.stringify({
             botToken: document.getElementById('oa-bot-token').value.trim(),
             botUsername: document.getElementById('oa-bot-username').value.trim(),
+            miniAppShortName: document.getElementById('oa-bot-short-name')?.value.trim() || '',
+            miniAppUrl: document.getElementById('oa-bot-miniapp-url')?.value.trim() || '',
             channelChatId: document.getElementById('oa-bot-channel').value.trim(),
           }),
         });
@@ -5248,9 +5446,17 @@
           el.value = (prev ? prev + '\n' : '') + url;
         } else {
           el.value = url;
+          if (el.dataset) el.dataset.replaced = '1';
         }
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (galleryPickerState.targetId === 'oa-w-cover') {
+        ownerWorkForm.clearCover = false;
+        updateWorkCoverPreview('oa-w-cover', url);
+      } else if (galleryPickerState.targetId === 'ch-w-cover') {
+        chWorkForm.clearCover = false;
+        updateWorkCoverPreview('ch-w-cover', url);
       }
       if (galleryPickerState.targetId && galleryPickerState.targetId.startsWith('oa-ban-img-') && Array.isArray(ownerBannerDrafts)) {
         const idx = Number(galleryPickerState.targetId.replace('oa-ban-img-', ''));
@@ -5317,7 +5523,7 @@
     }
 
     function ownerResetWorkForm() {
-      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
+      ownerWorkForm = { id: '', titleFa: '', titleEn: '', type: 'مانهوا', visibility: 'all', status: 'در حال انتشار', rating: 4.8, views: 350, year: 2026, author: '', artist: '', genres: '', hashtags: '', customCover: '', initialCoverUrl: '', clearCover: false, synopsis: '', onlineReaderEnabled: true, earlyAccess: false };
       render();
     }
 
@@ -5361,24 +5567,98 @@
       return formatShamsiFa(isoOrLegacy) || `${toFaNum(Math.floor(days / 30))} ماه پیش`;
     }
 
+    let coverCompressionBusy = 0;
+    async function waitForCoverCompression(maxWaitMs = 3000) {
+      const started = Date.now();
+      while (coverCompressionBusy > 0 && Date.now() - started < maxWaitMs) {
+        await new Promise(r => setTimeout(r, 80));
+      }
+    }
+
+    function updateWorkCoverPreview(inputId, rawUrl) {
+      const box = document.getElementById(`${inputId}-preview-box`);
+      const img = document.getElementById(`${inputId}-preview`);
+      if (!box || !img) return;
+      const resolved = resolveMediaUrl(rawUrl || '');
+      if (!resolved) {
+        img.src = '';
+        box.classList.add('hidden');
+        return;
+      }
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = '';
+        box.classList.add('hidden');
+      };
+      img.src = resolved;
+      box.classList.remove('hidden');
+    }
+
+    function renderGenreQuickChips(inputId, rawValue) {
+      const selected = new Set(String(rawValue || '').split(/[،,]+/).map(x => x.trim()).filter(Boolean));
+      return ALL_GENRES.map(g => {
+        const act = selected.has(g);
+        return `<button type="button" data-chip-genre="${escapeHtml(g)}" onclick="toggleGenreChip('${inputId}', '${escapeHtml(g)}')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${act ? 'btn-accent border-transparent text-white' : 'bg-white/5 border-white/10 text-muted hover:text-white'}">${escapeHtml(g)}</button>`;
+      }).join('');
+    }
+
+    function syncGenreChipHighlight(inputId) {
+      const inp = document.getElementById(inputId);
+      const wrap = document.getElementById(`${inputId}-chips`);
+      if (!inp || !wrap) return;
+      wrap.innerHTML = renderGenreQuickChips(inputId, inp.value);
+    }
+
+    function toggleGenreChip(inputId, genre) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const list = inp.value.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+      const idx = list.indexOf(genre);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(genre);
+      inp.value = list.join('، ');
+      syncGenreChipHighlight(inputId);
+    }
+
     function compressCoverFile(inputEl, targetInputId) {
       const file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
+      coverCompressionBusy++;
       const reader = new FileReader();
+      reader.onerror = () => {
+        coverCompressionBusy = Math.max(0, coverCompressionBusy - 1);
+        showToast('خواندن فایل تصویر ناموفق بود', 'warn');
+      };
       reader.onload = () => {
         const img = new Image();
+        img.onerror = () => {
+          coverCompressionBusy = Math.max(0, coverCompressionBusy - 1);
+          showToast('فایل انتخاب‌شده یک تصویر معتبر نیست', 'warn');
+        };
         img.onload = () => {
-          const maxW = 640;
-          const scale = img.width > maxW ? (maxW / img.width) : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          const target = document.getElementById(targetInputId);
-          if (target) target.value = dataUrl;
-          showToast('تصویر کاور با موفقیت فشرده‌سازی و آماده ذخیره شد', 'success');
+          try {
+            const maxW = 640;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            if (dataUrl.length > 420000) dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+            if (dataUrl.length > 420000) dataUrl = canvas.toDataURL('image/jpeg', 0.54);
+            const target = document.getElementById(targetInputId);
+            if (target) {
+              target.value = dataUrl;
+              if (target.dataset) target.dataset.replaced = '1';
+            }
+            if (targetInputId === 'oa-w-cover') ownerWorkForm.clearCover = false;
+            if (targetInputId === 'ch-w-cover') chWorkForm.clearCover = false;
+            updateWorkCoverPreview(targetInputId, dataUrl);
+            showToast('تصویر کاور با موفقیت فشرده‌سازی و آماده ذخیره شد', 'success');
+          } finally {
+            coverCompressionBusy = Math.max(0, coverCompressionBusy - 1);
+          }
         };
         img.src = reader.result;
       };
@@ -5609,9 +5889,9 @@
       const hb = s.homeButtons || {};
       const genresList = Array.isArray(s.quickGenres) && s.quickGenres.length
         ? s.quickGenres.map(g => g.name || g).join('، ')
-        : 'عاشقانه، فانتزی، اکشن، درام، تناسخ، سیستم';
+        : 'حارم، عاشقانه، فانتزی، اکشن، درام، تناسخ، سیستم';
       const weightOpts = [['400', 'معمولی (400)'], ['900', 'بلک (900)'], ['950', 'اکسترا بلک (950)']];
-      const curSecW = normalizeUiWeight(s.sectionTitleWeight || '900');
+      const curSecW = normalizeUiWeight(s.sectionTitleWeight || '950');
       const curVipTitleW = normalizeUiWeight(vipB.titleWeight || '900');
       const curVipBtnW = normalizeUiWeight(vipB.buttonWeight || '900');
       const curBlueW = normalizeUiWeight(hb.blueWeight || '900');
@@ -5696,7 +5976,7 @@
       e.preventDefault();
       const rawGenres = (document.getElementById('hs-genres')?.value || '').split(/[،,]+/).map(x => x.trim()).filter(Boolean);
       const payload = {
-        sectionTitleWeight: normalizeUiWeight(document.getElementById('hs-sec-weight')?.value || '900'),
+        sectionTitleWeight: normalizeUiWeight(document.getElementById('hs-sec-weight')?.value || '950'),
         quickGenres: rawGenres.map(name => ({ name })),
         vipBanner: {
           title: (document.getElementById('hs-vip-title')?.value || '').trim(),
@@ -5998,6 +6278,8 @@
     function ownerStartEditWork(id) {
       const s = ownerAdminData.series.find(x => x.id === id);
       if (!s) return;
+      const curCoverUrl = String(s.coverUrl || '').trim();
+      const isInternalCoverRoute = /\/api\/covers\//.test(curCoverUrl);
       ownerWorkForm = {
         id: s.id,
         titleFa: s.titleFa || '',
@@ -6013,7 +6295,9 @@
         artist: s.artist || '',
         genres: (s.genres || []).join('، '),
         hashtags: (s.hashtags || []).join('، '),
-        customCover: '',
+        customCover: (curCoverUrl && !isInternalCoverRoute) ? curCoverUrl : '',
+        initialCoverUrl: curCoverUrl,
+        clearCover: false,
         synopsis: s.synopsis || '',
         onlineReaderEnabled: s.onlineReaderEnabled !== false,
         earlyAccess: Boolean(s.earlyAccessUntil && new Date(s.earlyAccessUntil).getTime() > Date.now()),
@@ -6026,8 +6310,13 @@
 
     async function ownerSaveWork(e) {
       e.preventDefault();
+      await waitForCoverCompression();
       const splitList = val => val.split(/[،,]+/).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
-      const coverVal = document.getElementById('oa-w-cover').value.trim();
+      const coverEl = document.getElementById('oa-w-cover');
+      const coverVal = (coverEl ? coverEl.value : '').trim();
+      if (/^blob:/i.test(coverVal)) {
+        return showToast('لینک موقت blob برای پوستر مجاز نیست؛ از آپلود مستقیم، گالری یا لینک معتبر استفاده کنید.', 'warn');
+      }
       const pubEl = document.getElementById('oa-w-publishedAt');
       const yearRaw = document.getElementById('oa-w-year').value.trim();
       const payload = {
@@ -6051,7 +6340,15 @@
         earlyAccess: Boolean(document.getElementById('oa-w-earlyAccess')?.checked),
         approvalStatus: 'approved',
       };
-      if (coverVal || !ownerWorkForm.id) payload.customCover = coverVal;
+      const wasReplaced = Boolean(coverEl && coverEl.dataset && coverEl.dataset.replaced === '1');
+      if (ownerWorkForm.clearCover) {
+        payload.clearCover = true;
+      } else if (!ownerWorkForm.id) {
+        payload.customCover = coverVal;
+      } else if (coverVal && (wasReplaced || coverVal !== ownerWorkForm.initialCoverUrl)) {
+        payload.customCover = coverVal;
+        payload.coverReplaced = true;
+      }
       try {
         setActionLoading(true, 'در حال ذخیره اثر...');
         await ownerAdminApi('/api/admin/series', { method: 'POST', body: JSON.stringify(payload) });
@@ -6673,8 +6970,10 @@
                 </div>
                 <div><label class="block text-dim mb-1 font-bold">توکن ربات تلگرام (از BotFather)</label><input id="oa-bot-token" type="password" dir="ltr" placeholder="${d.botConfigSummary?.hasBotToken ? 'توکن قبلی ذخیره شده است (برای تغییر وارد کنید)' : '123456:ABC-DEF...'}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div><label class="block text-dim mb-1 font-bold">یوزرنیم ربات مینی‌اپ (بدون @)</label><input id="oa-bot-username" dir="ltr" value="${escapeHtml(d.botConfigSummary?.botUsername || '')}" placeholder="PhonoFileBot" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">یوزرنیم ربات مینی‌اپ (بدون @ — خالی بماند از getMe خوانده می‌شود)</label><input id="oa-bot-username" dir="ltr" value="${escapeHtml(d.botConfigSummary?.botUsername || '')}" placeholder="username_bot" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1 font-bold">کانال هدف پیش‌فرض (@Channel یا -100...)</label><input id="oa-bot-channel" dir="ltr" value="${escapeHtml(d.botConfigSummary?.channelChatId || '')}" placeholder="@Qahryar" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">short_name مینی‌اپ در BotFather (اختیاری)</label><input id="oa-bot-short-name" dir="ltr" value="${escapeHtml(d.botConfigSummary?.miniAppShortName || '')}" placeholder="app (اختیاری)" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                  <div><label class="block text-dim mb-1 font-bold">آدرس مینی‌اپ (برای دکمه ورود ربات)</label><input id="oa-bot-miniapp-url" dir="ltr" value="${escapeHtml(d.botConfigSummary?.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/')}" placeholder="https://imherooone-max.github.io/qahryar-miniapp/" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button type="submit" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-sky-500/25 border border-sky-400/35 text-sky-200 font-bold">ذخیره تنظیمات ربات و اتصال</button>
@@ -6710,7 +7009,9 @@
             </div>
           ` : ''}
 
-          ${ownerAdminTab === 'works' ? `
+          ${ownerAdminTab === 'works' ? (() => {
+            const oaPreviewSrc = (!ownerWorkForm.clearCover && (ownerWorkForm.customCover || ownerWorkForm.initialCoverUrl)) ? resolveMediaUrl(ownerWorkForm.customCover || ownerWorkForm.initialCoverUrl) : '';
+            return `
             <div class="space-y-4 text-xs">
               <form onsubmit="ownerSaveWork(event)" class="p-3.5 rounded-xl bg-black/20 border border-white/10 space-y-2.5">
                 <div class="flex items-center justify-between">
@@ -6730,17 +7031,28 @@
                   <div><label class="block text-dim mb-1">نویسنده (اختیاری — خالی بماند نمایش داده نمی‌شود)</label><input id="oa-w-author" value="${escapeHtml(ownerWorkForm.author || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                   <div><label class="block text-dim mb-1">طراح (اختیاری — خالی بماند نمایش داده نمی‌شود)</label><input id="oa-w-artist" value="${escapeHtml(ownerWorkForm.artist || '')}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 </div>
-                <div><label class="block text-dim mb-1">ژانرها (با ویرگول)</label><input id="oa-w-genres" value="${escapeHtml(ownerWorkForm.genres)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
+                <div>
+                  <label class="block text-dim mb-1">ژانرها (با ویرگول)</label>
+                  <input id="oa-w-genres" value="${escapeHtml(ownerWorkForm.genres)}" oninput="syncGenreChipHighlight('oa-w-genres')" placeholder="حارم، عاشقانه، اکشن، فانتزی" class="w-full input-box rounded-xl px-3 py-2" />
+                  <div id="oa-w-genres-chips" class="flex flex-wrap gap-1.5 mt-1.5">${renderGenreQuickChips('oa-w-genres', ownerWorkForm.genres)}</div>
+                </div>
                 <div><label class="block text-dim mb-1">هشتگ‌ها (با ویرگول)</label><input id="oa-w-hashtags" value="${escapeHtml(ownerWorkForm.hashtags)}" class="w-full input-box rounded-xl px-3 py-2" /></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-dim mb-1">لینک تصویر کاور (اختیاری)</label>
                     <div class="flex gap-1.5">
-                      <input id="oa-w-cover" dir="ltr" value="${escapeHtml(ownerWorkForm.customCover)}" placeholder="https://..." class="flex-1 input-box rounded-xl px-3 py-2" />
+                      <input id="oa-w-cover" dir="ltr" value="${escapeHtml(ownerWorkForm.customCover)}" oninput="ownerWorkForm.clearCover=false; this.dataset.replaced='1'; updateWorkCoverPreview('oa-w-cover', this.value)" placeholder="${ownerWorkForm.id && ownerWorkForm.initialCoverUrl ? 'کاور قبلی در سرور حفظ می‌شود (برای تغییر لینک یا فایل بزنید)' : 'https://...'}" class="flex-1 input-box rounded-xl px-3 py-2" />
                       <button type="button" onclick="openGalleryPicker('oa-w-cover')" class="px-2.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold shrink-0">گالری</button>
                     </div>
                   </div>
-                  <div><label class="block text-dim mb-1">یا آپلود مستقیم تصویر کاور از دستگاه</label><input type="file" accept="image/*" onchange="compressCoverFile(this, 'oa-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
+                  <div><label class="block text-dim mb-1">یا آپلود مستقیم تصویر کاور از دستگاه</label><input type="file" accept="image/*" onchange="ownerWorkForm.clearCover=false; compressCoverFile(this, 'oa-w-cover')" class="w-full input-box rounded-xl px-3 py-1.5 text-[11px]" /></div>
+                </div>
+                <div id="oa-w-cover-preview-box" class="flex items-center gap-3 p-2.5 rounded-xl bg-black/20 border border-white/10 ${oaPreviewSrc ? '' : 'hidden'}">
+                  <div class="w-12 aspect-[3/4] rounded-lg overflow-hidden shrink-0 bg-[#121022] border border-white/15">
+                    <img id="oa-w-cover-preview" src="${escapeHtml(oaPreviewSrc)}" alt="" onerror="this.onerror=null; this.src=''; this.closest('#oa-w-cover-preview-box')?.classList.add('hidden')" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="flex-1 min-w-0 text-[11px] text-dim">${ownerWorkForm.id ? 'پوستر فعلی (اگر تصویر جدیدی انتخاب نکنید حفظ می‌شود)' : 'پیش‌نمایش کاور انتخاب‌شده'}</div>
+                  ${ownerWorkForm.id ? `<button type="button" onclick="ownerWorkForm.clearCover=true; ownerWorkForm.customCover=''; const c=document.getElementById('oa-w-cover'); if(c){c.value='';} document.getElementById('oa-w-cover-preview-box')?.classList.add('hidden'); showToast('کاور با ذخیره حذف می‌شود','info')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px] shrink-0">حذف کاور</button>` : ''}
                 </div>
                 <div><label class="block text-dim mb-1">خلاصه داستان</label><textarea id="oa-w-synopsis" rows="2" class="w-full input-box rounded-xl p-2.5">${escapeHtml(ownerWorkForm.synopsis)}</textarea></div>
                 <div class="flex flex-wrap gap-4">
@@ -6765,7 +7077,7 @@
                           ${s.approvalStatus === 'pending' ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">در انتظار تایید ناشر</span>' : ''}
                           ${s.approvalStatus === 'rejected' ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">رد شده</span>' : ''}
                         </div>
-                        <div class="text-[10px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'Qahryar | قَهریار')} • نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${toFaNum(sChCount)} قسمت</div>
+                        <div class="text-[10px] text-dim mt-0.5">ناشر: ${escapeHtml(s.publisherName || 'Qahryar | قَهریار')} • نمایش: ${s.visibility === 'vip' ? 'فقط VIP' : s.visibility === 'admin' ? 'فقط ادمین' : 'همه'} • ${toFaNum(sChCount)} قسمت${s.short_code ? ` • کد: <span dir="ltr" class="text-cyan-300">${escapeHtml(s.short_code)}</span>` : ''}</div>
                       </div>
                       <div class="flex flex-wrap gap-1.5">
                         ${s.approvalStatus === 'pending' ? `
@@ -6775,6 +7087,7 @@
                         ` : `
                           <button type="button" onclick="ownerSendChannelPost('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 font-bold">پست کانال</button>
                         `}
+                        <button type="button" onclick="copySeriesShortLink('${s.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 font-bold">کپی لینک کوتاه اثر</button>
                         <button type="button" onclick="ownerStartEditWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 font-bold">ویرایش</button>
                         <button type="button" onclick="ownerOpenWorkEpisodes('${s.id}')" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 font-bold">قسمت‌ها</button>
                         <button type="button" onclick="ownerDeleteWork('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">حذف</button>
@@ -6785,7 +7098,7 @@
                 }).join('')}
               </div>
             </div>
-          ` : ''}
+          `; })() : ''}
 
           ${ownerAdminTab === 'episodes' ? `
             <div class="space-y-4 text-xs">
