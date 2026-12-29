@@ -23,7 +23,7 @@ const ZERO_REACTIONS = { '❤️': 0, '🔥': 0, '👍': 0, '👎': 0 };
 // ---------- Firestore Live Client & Short-Lived Single-Instance Cache ----------
 const USE_LOCAL_STORE = !process.env.K_SERVICE && process.env.LOCAL_TEST_STORE === '1';
 const ALL_COLS = [
-  'appSettings', 'privateConfig', 'series', 'episodes', 'episodePages', 'pageAssets',
+  'appSettings', 'privateConfig', 'series', 'seriesViews', 'episodes', 'episodePages', 'pageAssets',
   'vipUsers', 'comments', 'tickets', 'donations', 'userProfiles', 'collabRequests',
   'notifications', 'galleryFiles', 'botSubscribers', 'botChannels',
 ];
@@ -2150,6 +2150,38 @@ async function handleRequest(req, res) {
       if (s.visibility === 'vip' && !vipStatus.isVip && !isOwner && !canSeeOwn) {
         return sendJson(req, res, 403, { error: 'فقط کاربران VIP به این اثر دسترسی دارند.' });
       }
+      if (query.noView !== '1' && s.approvalStatus !== 'pending' && s.approvalStatus !== 'rejected') {
+        try {
+          const viewerRaw = caller.tgId
+            ? `tg_${caller.tgId}`
+            : `anon_${crypto.createHash('sha256').update(`${req.headers['x-forwarded-for'] || req.socket?.remoteAddress || ''}|${req.headers['user-agent'] || ''}`).digest('hex').slice(0, 16)}`;
+          const viewLogId = `${s.id}__${viewerRaw}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120);
+          const nowMs = Date.now();
+          const viewLogDoc = await fsGetDoc('seriesViews', viewLogId).catch(() => null);
+          const lastViewedMs = viewLogDoc && viewLogDoc.data
+            ? Number(viewLogDoc.data.viewedAtMs || Date.parse(viewLogDoc.data.viewedAt || '') || 0)
+            : 0;
+          if (!lastViewedMs || (nowMs - lastViewedMs) >= 24 * 3600 * 1000) {
+            const freshSeriesDoc = await fsGetDoc('series', s.id, { fresh: true }).catch(() => null);
+            const baseViews = freshSeriesDoc && freshSeriesDoc.data && Number.isFinite(Number(freshSeriesDoc.data.views))
+              ? Math.max(0, Math.floor(Number(freshSeriesDoc.data.views)))
+              : Math.max(0, Math.floor(Number(s.views) || 0));
+            const nextViews = baseViews + 1;
+            await Promise.all([
+              fsSetDoc('seriesViews', viewLogId, {
+                id: viewLogId,
+                seriesId: s.id,
+                viewerKey: viewerRaw,
+                viewedAtMs: nowMs,
+                viewedAt: new Date(nowMs).toISOString(),
+              }),
+              fsUpdateFields('series', s.id, { views: nextViews }),
+            ]);
+            s.views = nextViews;
+            invalidateCatalogCache();
+          }
+        } catch {}
+      }
       const chapters = (cat.epsBySeries.get(s.id) || [])
         .filter(ep => isOwner || canSeeOwn || ep.approvalStatus !== 'pending')
         .map(ep => ({ ...ep }));
@@ -2850,7 +2882,7 @@ async function handleRequest(req, res) {
           shortCode = generateUniqueShortCode(used, id);
         }
         const rating = Number.isFinite(Number(b.rating)) ? Math.round(Math.max(0, Math.min(5, Number(b.rating))) * 10) / 10 : (Number(oldData.rating) || 4.8);
-        const views = Number.isFinite(Number(oldData.views)) ? Math.floor(Number(oldData.views)) : 350;
+        const views = oldDoc && Number.isFinite(Number(oldData.views)) ? Math.max(0, Math.floor(Number(oldData.views))) : 0;
         const nowIso = new Date().toISOString();
         const data = {
           id,
@@ -3255,8 +3287,7 @@ async function handleRequest(req, res) {
         if (!Number.isFinite(rating)) rating = Number(oldData.rating) || 4.8;
         rating = Math.round(Math.max(0, Math.min(5, rating)) * 10) / 10;
 
-        let views = Number(b.views);
-        if (!Number.isFinite(views) || views < 0) views = Number(oldData.views) || 350;
+        const views = oldDoc && Number.isFinite(Number(oldData.views)) ? Math.max(0, Math.floor(Number(oldData.views))) : 0;
 
         const { customCover, coverVersion } = await resolveSeriesCoverUpdate(b, oldData, id);
         let shortCode = String(oldData.short_code || '').trim();

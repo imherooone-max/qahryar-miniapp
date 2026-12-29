@@ -28,42 +28,42 @@
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Light.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-Light.woff2?v=20261229-6') format('woff2');
       font-weight: 300;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Regular.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-Regular.woff2?v=20261229-6') format('woff2');
       font-weight: 400 500;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-SemiBold.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-SemiBold.woff2?v=20261229-6') format('woff2');
       font-weight: 600;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Bold.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-Bold.woff2?v=20261229-6') format('woff2');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-ExtraBold.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-ExtraBold.woff2?v=20261229-6') format('woff2');
       font-weight: 800;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Black.woff2?v=20261229-5') format('woff2');
+      src: url('fonts/YekanBakh-Black.woff2?v=20261229-6') format('woff2');
       font-weight: 900;
       font-style: normal;
       font-display: swap;
@@ -439,10 +439,6 @@
               <div class="field">
                 <label>امتیاز (۰ تا ۵)</label>
                 <input id="sf-rating" type="number" step="0.1" min="0" max="5" value="4.8" dir="ltr" />
-              </div>
-              <div class="field">
-                <label>تعداد بازدید</label>
-                <input id="sf-views" type="number" min="0" value="350" dir="ltr" />
               </div>
               <div class="field">
                 <label>نویسنده</label>
@@ -1269,7 +1265,6 @@
       document.getElementById('sf-id').value = '';
       document.getElementById('sf-year').value = '2026';
       document.getElementById('sf-rating').value = '4.8';
-      document.getElementById('sf-views').value = '350';
       document.getElementById('sf-onlineReaderEnabled').checked = true;
       const cEl = document.getElementById('sf-customCover');
       if (cEl) {
@@ -1296,7 +1291,6 @@
       document.getElementById('sf-visibility').value = s.visibility || 'all';
       document.getElementById('sf-status').value = s.status || 'در حال انتشار';
       document.getElementById('sf-rating').value = Number(s.rating ?? 4.8);
-      document.getElementById('sf-views').value = Number(s.views ?? 100);
       document.getElementById('sf-year').value = s.year || 2026;
       document.getElementById('sf-author').value = s.author || '';
       document.getElementById('sf-artist').value = s.artist || '';
@@ -1364,7 +1358,6 @@
         visibility: document.getElementById('sf-visibility').value,
         status: document.getElementById('sf-status').value,
         rating: Number(document.getElementById('sf-rating').value),
-        views: Number(document.getElementById('sf-views').value),
         year: Number(document.getElementById('sf-year').value) || 2026,
         author: document.getElementById('sf-author').value.trim(),
         artist: document.getElementById('sf-artist').value.trim(),
