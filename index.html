@@ -15,9 +15,9 @@
   <meta property="og:site_name" content="قهریار" />
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
-  <meta name="app-version" content="20261229-6" />
+  <meta name="app-version" content="20261229-7" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-6" />
+  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -37,16 +37,25 @@
           try { sessionStorage.setItem(SS_KEY, initData); } catch (e) {}
         }
         var user = null;
+        var startParam = '';
         if (initData) {
-          var uRaw = new URLSearchParams(initData).get('user');
+          var idParams = new URLSearchParams(initData);
+          startParam = idParams.get('start_param') || '';
+          var uRaw = idParams.get('user');
           if (uRaw) {
             try { user = JSON.parse(uRaw); } catch (e) {}
           }
         }
+        if (!startParam) {
+          startParam = sParams.get('tgWebAppStartParam') || hParams.get('tgWebAppStartParam') || sParams.get('startapp') || hParams.get('startapp') || '';
+        }
         if (initData || user) {
+          var unsafeObj = {};
+          if (user) unsafeObj.user = user;
+          if (startParam) unsafeObj.start_param = startParam;
           window.__qahryarTgFallback = {
             initData: initData,
-            initDataUnsafe: user ? { user: user } : {},
+            initDataUnsafe: unsafeObj,
             platform: hParams.get('tgWebAppPlatform') || 'mobile',
             ready: function () {},
             expand: function () {},
@@ -1859,9 +1868,14 @@
       try {
         const cleanCode = val => {
           const s = String(val || '').trim();
-          if (!s) return '';
+          if (!s || s.startsWith('get_')) return '';
           return s.startsWith('w_') ? s.slice(2).trim() : s;
         };
+        const directStartParam = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.start_param;
+        if (directStartParam) {
+          const c = cleanCode(directStartParam);
+          if (c) return c;
+        }
         const live = getLiveTg();
         if (live && live.initDataUnsafe && live.initDataUnsafe.start_param) {
           const c = cleanCode(live.initDataUnsafe.start_param);
@@ -1902,22 +1916,9 @@
 
     function getSeriesShortLink(series) {
       if (!series) return '';
-      const bot = String(
-        state.botSettings?.botUsername ||
-        ownerAdminData?.botConfigSummary?.botUsername ||
-        chAdminData?.botConfigSummary?.botUsername ||
-        ''
-      ).replace(/^@/, '').trim();
-      const app = String(
-        state.botSettings?.miniAppShortName ||
-        ownerAdminData?.botConfigSummary?.miniAppShortName ||
-        chAdminData?.botConfigSummary?.miniAppShortName ||
-        ''
-      ).replace(/^\/+|\/+$/g, '').trim();
-      const code = String(series.short_code || series.id || '').trim();
-      if (!bot || !code) return '';
-      if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
-      return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+      const code = String(series.short_code || series.id || '').trim().replace(/^w_/, '');
+      if (!code) return '';
+      return `https://t.me/PhonoFileBot?startapp=w_${encodeURIComponent(code)}`;
     }
 
     function copySeriesShortLink(seriesId) {
@@ -1927,7 +1928,7 @@
       if (!s) return showToast('اثر یافت نشد', 'warn');
       const link = getSeriesShortLink(s);
       if (!link) {
-        return showToast('یوزرنیم ربات هنوز در تنظیمات ربات ثبت نشده است (یا توکن متصل نیست)', 'warn');
+        return showToast('کد کوتاه اثر در دسترس نیست', 'warn');
       }
       copyText(link, 'لینک کوتاه اثر کپی شد ✓');
     }
@@ -2314,13 +2315,22 @@
       state.readNotifIds = Array.isArray(p.readNotifIds) ? p.readNotifIds : [];
       state.dismissedNotifIds = Array.isArray(p.dismissedNotifIds) ? p.dismissedNotifIds : [];
 
+      lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
+      state.dbLoaded = true;
+      state.dbError = false;
+
       if (!initialDeepLinkHandled) {
-        const dlCode = (pendingDeepLinkCode || getInitialDeepLinkCode() || '').trim();
+        const dlCode = (pendingDeepLinkCode || getInitialDeepLinkCode() || '').trim().replace(/^w_/, '');
         if (dlCode) {
-          const targetWork = state.series.find(s =>
-            (s.short_code && String(s.short_code).toLowerCase() === dlCode.toLowerCase()) ||
-            String(s.id || '').toLowerCase() === dlCode.toLowerCase()
+          const lowerDl = dlCode.toLowerCase();
+          let targetWork = state.series.find(s =>
+            (s.short_code && String(s.short_code).toLowerCase() === lowerDl) ||
+            String(s.id || '').toLowerCase() === lowerDl
           );
+          if (!targetWork && lowerDl.length >= 4) {
+            const prefMatches = state.series.filter(s => s.short_code && String(s.short_code).toLowerCase().startsWith(lowerDl));
+            if (prefMatches.length === 1) targetWork = prefMatches[0];
+          }
           initialDeepLinkHandled = true;
           pendingDeepLinkCode = '';
           if (targetWork) {
@@ -2340,9 +2350,6 @@
       if (firstNovel && !state.series.some(s => s.id === novelReaderSeriesId && s.type === 'وب‌ناول')) {
         novelReaderSeriesId = firstNovel.id;
       }
-      lastSyncedProfileJson = profileDigest(buildProfileSyncPayload());
-      state.dbLoaded = true;
-      state.dbError = false;
       if (!state.epCountsSyncedV2) {
         syncLegacyHomeEpisodeCounts();
       }
@@ -2489,11 +2496,19 @@
 
     function openExternalTelegram(url) {
       if (!url) return;
-      const liveTg = getLiveTg();
-      if (liveTg && typeof liveTg.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
-        liveTg.openTelegramLink(url);
+      let targetUrl = String(url).trim();
+      if (/^http:\/\/(t\.me|telegram\.me)\//i.test(targetUrl)) {
+        targetUrl = targetUrl.replace(/^http:\/\//i, 'https://');
+      } else if (/^(t\.me|telegram\.me)\//i.test(targetUrl)) {
+        targetUrl = 'https://' + targetUrl;
+      }
+      const directTg = (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openTelegramLink === 'function')
+        ? window.Telegram.WebApp
+        : getLiveTg();
+      if (directTg && typeof directTg.openTelegramLink === 'function' && /^https:\/\/(t\.me|telegram\.me)\//i.test(targetUrl)) {
+        directTg.openTelegramLink(targetUrl);
       } else {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
       }
     }
 
@@ -4186,7 +4201,7 @@
       if (!s) return;
       const shortLink = getSeriesShortLink(s);
       if (!shortLink) {
-        return showToast('یوزرنیم ربات هنوز در تنظیمات ثبت نشده است', 'warn');
+        return showToast('کد کوتاه اثر در دسترس نیست', 'warn');
       }
       const shareText = `${s.titleFa || 'اثر قهریار'} — خواندن و دانلود در مینی‌اپ قهریار`;
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(shortLink)}&text=${encodeURIComponent(shareText)}`;

@@ -721,13 +721,9 @@ function generateUniqueShortCode(usedSet, seedId = '') {
 }
 
 function buildSeriesDeepLink(cfg, series) {
-  const bot = String((cfg && cfg.botUsername) || '').replace(/^@/, '').trim();
-  const code = String((series && (series.short_code || series.id)) || '').trim();
-  const app = String((cfg && (cfg.miniAppShortName || cfg.short_name)) || '').replace(/^\/+|\/+$/g, '').trim();
-  if (!bot) return '';
-  if (!code) return `https://t.me/${bot}${app ? '/' + app : ''}`;
-  if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
-  return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+  const code = String((series && (series.short_code || series.id)) || '').trim().replace(/^w_/, '');
+  if (!code) return 'https://t.me/PhonoFileBot';
+  return `https://t.me/PhonoFileBot?startapp=w_${encodeURIComponent(code)}`;
 }
 
 function appendTimestampParam(rawUrl, ts) {
@@ -1084,6 +1080,8 @@ async function getCatalogSnapshot() {
           ...light
         } = s;
         light.short_code = shortCode;
+        light.shortLink = buildSeriesDeepLink(null, light);
+        light.shortUrl = light.shortLink;
         light.coverVersion = cleanStr(s.coverVersion || '', 40);
         light.approvalStatus = s.approvalStatus || 'approved';
         light.publisherId = s.publisherId || OWNER_TELEGRAM_ID;
@@ -1517,10 +1515,25 @@ async function handleTelegramWebhookUpdate(update) {
     await fsSetDoc('botSubscribers', chatId, subDoc);
     if (msg.text && msg.text.startsWith('/start')) {
       const cfg = await getTelegramBotConfig();
+      const startMatch = String(msg.text || '').trim().match(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+([^\s]+))?/i);
+      const startPayload = startMatch && startMatch[1] ? String(startMatch[1]).trim() : '';
+      if (!startPayload.startsWith('w_')) {
+        if (!startPayload && cfg.token) {
+          const webAppBase = String(cfg.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/').trim();
+          const homeBtn = /^https:\/\//i.test(webAppBase)
+            ? { inline_keyboard: [[{ text: '📖 ورود به مینی‌اپ قهریار', web_app: { url: webAppBase } }]] }
+            : undefined;
+          await sendTelegramBotMessage({
+            chatId,
+            title: 'خوش آمدید به استودیو قهریار',
+            message: 'حساب شما برای دریافت اعلان قسمت‌های جدید و اطلاعیه‌های مینی‌اپ قهریار ثبت شد ✅',
+            replyMarkup: homeBtn,
+          }).catch(() => {});
+        }
+        return { handled: true, type: 'subscriber', chatId, passthrough: Boolean(startPayload) };
+      }
       if (cfg.token) {
-        const startMatch = String(msg.text || '').trim().match(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+([^\s]+))?/i);
-        const startPayload = startMatch && startMatch[1] ? String(startMatch[1]).trim() : '';
-        const rawCode = startPayload.startsWith('w_') ? startPayload.slice(2).trim() : startPayload;
+        const rawCode = startPayload.slice(2).trim();
         const webAppBase = String(cfg.miniAppUrl || 'https://imherooone-max.github.io/qahryar-miniapp/').trim();
         let targetSeries = null;
         if (rawCode) {
@@ -1528,13 +1541,14 @@ async function handleTelegramWebhookUpdate(update) {
           if (cat) {
             targetSeries = (cat.seriesByShortCode && cat.seriesByShortCode.get(rawCode.toLowerCase()))
               || cat.seriesList.find(s => s.id === rawCode)
+              || [...cat.seriesList].filter(s => s.short_code && String(s.short_code).toLowerCase().startsWith(rawCode.toLowerCase())).reduce((acc, item, _, arr) => arr.length === 1 ? item : null, null)
               || null;
           }
         }
         if (targetSeries && targetSeries.approvalStatus !== 'rejected' && targetSeries.visibility !== 'none') {
           const code = targetSeries.short_code || targetSeries.id;
           const workAppUrl = /^https:\/\//i.test(webAppBase)
-            ? `${webAppBase}${webAppBase.includes('?') ? '&' : '?'}work=${encodeURIComponent(code)}&startapp=${encodeURIComponent(code)}`
+            ? `${webAppBase}${webAppBase.includes('?') ? '&' : '?'}tgWebAppStartParam=${encodeURIComponent('w_' + code)}&startapp=${encodeURIComponent('w_' + code)}&work=${encodeURIComponent(code)}`
             : '';
           await sendTelegramBotMessage({
             chatId,
@@ -1546,7 +1560,7 @@ async function handleTelegramWebhookUpdate(update) {
               ? { inline_keyboard: [[{ text: `📖 مشاهده «${cleanStr(targetSeries.titleFa || 'اثر', 38)}»`, web_app: { url: workAppUrl } }]] }
               : undefined,
           }).catch(() => {});
-        } else if (startPayload.startsWith('w_')) {
+        } else {
           const fallbackBtn = /^https:\/\//i.test(webAppBase)
             ? { inline_keyboard: [[{ text: '📖 ورود به مینی‌اپ قهریار', web_app: { url: webAppBase } }]] }
             : undefined;
@@ -1555,16 +1569,6 @@ async function handleTelegramWebhookUpdate(update) {
             title: 'استودیو قهریار',
             message: 'اثر مورد نظر یافت نشد یا در دسترس نیست. می‌توانید از دکمه زیر وارد صفحه اصلی مینی‌اپ شوید:',
             replyMarkup: fallbackBtn,
-          }).catch(() => {});
-        } else {
-          const homeBtn = /^https:\/\//i.test(webAppBase)
-            ? { inline_keyboard: [[{ text: '📖 ورود به مینی‌اپ قهریار', web_app: { url: webAppBase } }]] }
-            : undefined;
-          await sendTelegramBotMessage({
-            chatId,
-            title: 'خوش آمدید به استودیو قهریار',
-            message: 'حساب شما برای دریافت اعلان قسمت‌های جدید و اطلاعیه‌های مینی‌اپ قهریار ثبت شد ✅',
-            replyMarkup: homeBtn,
           }).catch(() => {});
         }
       }
@@ -1704,8 +1708,7 @@ async function sendTelegramChannelPost({ seriesId, seriesData, episodesCount = 0
     linkLine +
     `\n\n👇 برای مطالعه یا دانلود از دکمه‌های شیشه‌ای زیر استفاده کنید:`;
 
-  const miniAppUrl = deepLink
-    || `https://qahryar-miniapp-11056337461.us-east1.run.app/#work-${encodeURIComponent(s.short_code || seriesId)}`;
+  const miniAppUrl = deepLink || 'https://t.me/PhonoFileBot';
   const downloadUrl = (latestEpisode && latestEpisode.botDownloadUrl) || s.uploadBotUrl || '';
   const row1 = [{ text: '📖 مشاهده و مطالعه در مینی‌اپ', url: miniAppUrl }];
   if (/^https?:\/\//i.test(downloadUrl)) {
@@ -2757,10 +2760,13 @@ async function handleRequest(req, res) {
             const cVer = d.data.coverVersion || d.data.updatedAt || '1';
             const sc = d.data.short_code || generateUniqueShortCode(usedSc, d.id);
             if (!d.data.short_code) fsUpdateFields('series', d.id, { short_code: sc }).catch(() => {});
+            const sUrl = buildSeriesDeepLink(null, { id: d.id, short_code: sc });
             return {
               ...rest,
               id: d.id,
               short_code: sc,
+              shortLink: sUrl,
+              shortUrl: sUrl,
               coverVersion: d.data.coverVersion || '',
               approvalStatus: d.data.approvalStatus || 'approved',
               publisherName: normalizePublisherName(d.data.publisherName),
@@ -2940,7 +2946,8 @@ async function handleRequest(req, res) {
             }).catch(() => {}),
           ]);
         }
-        return sendJson(req, res, 200, { ok: true, series: data });
+        const dl = buildSeriesDeepLink(null, data);
+        return sendJson(req, res, 200, { ok: true, series: { ...data, shortLink: dl, shortUrl: dl } });
       }
 
       if (req.method === 'POST' && pathname === '/api/channel-admin/episodes/batch') {
@@ -3175,10 +3182,13 @@ async function handleRequest(req, res) {
           const cVer = d.data.coverVersion || d.data.updatedAt || '1';
           const sc = d.data.short_code || generateUniqueShortCode(usedSc, d.id);
           if (!d.data.short_code) fsUpdateFields('series', d.id, { short_code: sc }).catch(() => {});
+          const sUrl = buildSeriesDeepLink(null, { id: d.id, short_code: sc });
           return {
             ...rest,
             id: d.id,
             short_code: sc,
+            shortLink: sUrl,
+            shortUrl: sUrl,
             coverVersion: d.data.coverVersion || '',
             approvalStatus: d.data.approvalStatus || 'approved',
             publisherId: d.data.publisherId || OWNER_TELEGRAM_ID,
@@ -3333,7 +3343,8 @@ async function handleRequest(req, res) {
         };
         await fsSetDoc('series', id, data);
         invalidateCatalogCache();
-        return sendJson(req, res, 200, { ok: true, series: data });
+        const dl = buildSeriesDeepLink(null, data);
+        return sendJson(req, res, 200, { ok: true, series: { ...data, shortLink: dl, shortUrl: dl } });
       }
 
       const approveSeriesMatch = pathname.match(/^\/api\/admin\/series\/([^/]+)\/approve$/);
