@@ -28,42 +28,42 @@
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Light.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-Light.woff2?v=20261229-7') format('woff2');
       font-weight: 300;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Regular.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-Regular.woff2?v=20261229-7') format('woff2');
       font-weight: 400 500;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-SemiBold.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-SemiBold.woff2?v=20261229-7') format('woff2');
       font-weight: 600;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Bold.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-Bold.woff2?v=20261229-7') format('woff2');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-ExtraBold.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-ExtraBold.woff2?v=20261229-7') format('woff2');
       font-weight: 800;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'YekanBakh';
-      src: url('fonts/YekanBakh-Black.woff2?v=20261229-6') format('woff2');
+      src: url('fonts/YekanBakh-Black.woff2?v=20261229-7') format('woff2');
       font-weight: 900;
       font-style: normal;
       font-display: swap;
@@ -1159,13 +1159,9 @@
 
     function getAdminSeriesShortLink(s) {
       if (!s) return '';
-      const cfg = state.botConfigSummary || {};
-      const bot = String(cfg.botUsername || '').replace(/^@/, '').trim();
-      const app = String(cfg.miniAppShortName || '').replace(/^\/+|\/+$/g, '').trim();
-      const code = String(s.short_code || '').trim();
-      if (!bot || !code) return '';
-      if (app) return `https://t.me/${bot}/${app}?startapp=${encodeURIComponent(code)}`;
-      return `https://t.me/${bot}?start=w_${encodeURIComponent(code)}`;
+      const code = String(s.short_code || s.id || '').trim().replace(/^w_/, '');
+      if (!code) return '';
+      return `https://t.me/PhonoFileBot?startapp=w_${encodeURIComponent(code)}`;
     }
 
     window.__copySeriesShortLink = async (id) => {
