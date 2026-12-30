@@ -35,27 +35,68 @@ const fsDocCache = new Map(); // "col:id" -> { data: object|null, updateTime: st
 const fsInflightCol = new Map();
 const fsInflightDoc = new Map();
 
+function createTimeoutError(msg = 'زمان انتظار ارتباط با سرویس به پایان رسید.') {
+  const e = new Error(msg);
+  e.name = 'TimeoutError';
+  e.status = 504;
+  return e;
+}
+
+function raceWithTimeout(promise, timeoutMs, onTimeout) {
+  const effectiveTimeout = Math.max(1000, Number(timeoutMs) || 20000);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const tid = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { if (typeof onTimeout === 'function') onTimeout(); } catch {}
+      reject(createTimeoutError());
+    }, effectiveTimeout);
+    Promise.resolve(promise).then(
+      val => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(tid);
+        resolve(val);
+      },
+      err => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(tid);
+        reject(err);
+      }
+    );
+  });
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
-  const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 20000);
+  const effectiveTimeout = Math.max(1000, Number(timeoutMs) || 20000);
   const ctrl = new AbortController();
   let timedOut = false;
-  const tid = setTimeout(() => {
-    timedOut = true;
-    try { ctrl.abort(); } catch {}
-  }, effectiveTimeout);
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    return await raceWithTimeout(
+      fetch(url, { ...options, signal: ctrl.signal }),
+      effectiveTimeout,
+      () => {
+        timedOut = true;
+        try { ctrl.abort(); } catch {}
+      }
+    );
   } catch (err) {
-    if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
-      const e = new Error('زمان انتظار ارتباط با سرویس به پایان رسید.');
-      e.name = 'TimeoutError';
-      e.status = 504;
-      throw e;
+    if (timedOut || err?.name === 'TimeoutError' || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+      throw createTimeoutError();
     }
     throw err;
-  } finally {
-    clearTimeout(tid);
   }
+}
+
+async function readResTextWithTimeout(res, timeoutMs = 15000) {
+  return raceWithTimeout(res.text(), timeoutMs);
+}
+
+async function readResJsonWithTimeout(res, timeoutMs = 15000) {
+  const text = await readResTextWithTimeout(res, timeoutMs);
+  return JSON.parse(text);
 }
 
 function cachePutDoc(col, docId, data, updateTime = 'live') {
@@ -118,12 +159,13 @@ async function getGcpAccessToken() {
   if (cachedSaToken.token && cachedSaToken.expiresAt - 60000 > now) {
     return cachedSaToken.token;
   }
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
-    { headers: { 'Metadata-Flavor': 'Google' } }
+    { headers: { 'Metadata-Flavor': 'Google' } },
+    8000
   );
   if (!res.ok) throw new Error(`Metadata token error HTTP ${res.status}`);
-  const data = await res.json();
+  const data = await readResJsonWithTimeout(res, 6000);
   cachedSaToken = {
     token: data.access_token,
     expiresAt: now + (Number(data.expires_in) || 3600) * 1000,
@@ -248,12 +290,12 @@ async function fsGetDoc(col, docId, opts = {}) {
         return null;
       }
       if (!res.ok) {
-        const errText = await res.text();
+        const errText = await readResTextWithTimeout(res, 10000).catch(() => '');
         const err = new Error(`Firestore GET ${col}/${docId} failed (${res.status}): ${errText}`);
         err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
         throw err;
       }
-      const doc = await res.json();
+      const doc = await readResJsonWithTimeout(res, 15000);
       const data = fromFsFields(doc.fields);
       cachePutDoc(col, docId, data, doc.updateTime || 'live');
       return { id: extractDocId(doc.name), data, updateTime: doc.updateTime };
@@ -293,12 +335,12 @@ async function fsListCollection(col, opts = {}) {
         const url = `${FS_DOC_BASE}/${encodeURIComponent(col)}?pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
         const res = await fsRequest(url);
         if (!res.ok) {
-          const errText = await res.text();
+          const errText = await readResTextWithTimeout(res, 10000).catch(() => '');
           const err = new Error(`Firestore LIST ${col} failed (${res.status}): ${errText}`);
           err.status = (res.status >= 500 || res.status === 429) ? 503 : res.status;
           throw err;
         }
-        const body = await res.json();
+        const body = await readResJsonWithTimeout(res, 15000);
         for (const doc of body.documents || []) {
           const id = extractDocId(doc.name);
           const data = fromFsFields(doc.fields);
@@ -646,7 +688,7 @@ async function fetchTelegramBotUsername(token) {
   if (!token || !/^\d+:[A-Za-z0-9_-]{20,}$/.test(String(token).trim())) return '';
   try {
     const res = await fetchWithTimeout(`${TELEGRAM_API_ORIGIN}/bot${token}/getMe`, {}, 4000);
-    const json = await res.json().catch(() => ({}));
+    const json = await readResJsonWithTimeout(res, 4000).catch(() => ({}));
     return (json && json.ok && json.result && json.result.username)
       ? String(json.result.username).replace(/^@/, '').trim()
       : '';
@@ -1351,16 +1393,19 @@ function maybeCompressAndSend(req, res, status, contentType, buf, extraHeaders =
   if (buf.length >= 1024 && acceptEnc.includes('gzip')) {
     zlib.gzip(buf, (err, gz) => {
       if (err) {
+        headers['Content-Length'] = String(buf.length);
         res.writeHead(status, headers);
         res.end(buf);
         return;
       }
       headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = String(gz.length);
       res.writeHead(status, headers);
       res.end(gz);
     });
     return;
   }
+  headers['Content-Length'] = String(buf.length);
   res.writeHead(status, headers);
   res.end(buf);
 }
@@ -1793,7 +1838,8 @@ async function handleRequest(req, res) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Telegram-Init-Data',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Telegram-Init-Data, Cache-Control, Pragma',
+      'Access-Control-Max-Age': '86400',
     });
     res.end();
     return;
@@ -4393,6 +4439,9 @@ const PORT = parseInt(process.env.PORT || '8080', 10);
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 const server = http.createServer(handleRequest);
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+server.requestTimeout = 60000;
 server.listen(PORT, HOST, () => {
   console.log(`Qahryar server listening on http://${HOST}:${PORT}`);
 });
