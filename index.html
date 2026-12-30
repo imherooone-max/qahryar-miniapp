@@ -15,9 +15,11 @@
   <meta property="og:site_name" content="قهریار" />
   <meta property="og:title" content="قهریار | مرجع مانهوا، مانها، مانگا و وب‌ناول فارسی" />
   <meta property="og:description" content="خواندن رایگان وب‌ناول با تایپوگرافی حرفه‌ای و دانلود سریع مانهوا، مانها و مانگا فارسی در قهریار." />
-  <meta name="app-version" content="20261229-7" />
+  <meta name="app-version" content="20261230-1" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="./fonts/fonts.css?v=20261229-7" />
+  <link rel="stylesheet" href="./fonts/fonts.css?v=20261230-1" />
+  <link rel="preconnect" href="https://qahryar-miniapp-11056337461.us-east1.run.app" crossorigin />
+  <link rel="preconnect" href="https://qahryar-miniapp-vr4xo77d3a-ue.a.run.app" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -1587,13 +1589,25 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2000);
     }
+    let actionLoadingSafetyTimer = null;
     function setActionLoading(on, text = 'در حال پردازش درخواست...') {
       const el = document.getElementById('action-loader');
       const txt = document.getElementById('action-loader-text');
+      clearTimeout(actionLoadingSafetyTimer);
+      actionLoadingSafetyTimer = null;
       if (!el) return;
       if (txt) txt.textContent = text;
-      if (on) { el.classList.remove('hidden'); el.classList.add('flex'); }
-      else { el.classList.add('hidden'); el.classList.remove('flex'); }
+      if (on) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        actionLoadingSafetyTimer = setTimeout(() => {
+          const cur = document.getElementById('action-loader');
+          if (cur) { cur.classList.add('hidden'); cur.classList.remove('flex'); }
+        }, 35000);
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
     }
     function showSuccessPopup(title, msg) {
       const m = document.getElementById('success-popup-modal');
@@ -1960,6 +1974,10 @@
     const ALT_CLOUD_RUN = 'https://qahryar-miniapp-vr4xo77d3a-ue.a.run.app';
     const API_BASES = (() => {
       if (window.location.protocol === 'file:') return ['http://localhost:8080'];
+      const hn = String(window.location.hostname || '').toLowerCase();
+      if ((hn === 'localhost' || hn === '127.0.0.1') && window.location.origin) {
+        return [window.location.origin];
+      }
       const list = [];
       if (!window.location.hostname.includes('github.io') && window.location.origin) {
         list.push(window.location.origin);
@@ -1970,41 +1988,182 @@
     })();
     let API_BASE = API_BASES[0] || '';
 
-    async function fetchApi(path, options = {}, timeoutMs = 20000) {
-      const orderedBases = [API_BASE, ...API_BASES.filter(b => b !== API_BASE)];
-      const effectiveTimeout = Math.max(15000, Number(timeoutMs) || 20000);
-      let lastErr = null;
-      let lastRes = null;
-      for (const base of orderedBases) {
-        const cleanBase = base === window.location.origin && !window.location.hostname.includes('github.io') && window.location.protocol !== 'file:' ? '' : base;
-        const url = `${cleanBase}${path}`;
-        const ctrl = new AbortController();
-        let timedOut = false;
+    function createNetTimeoutError(msg = 'زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید') {
+      const e = new Error(msg);
+      e.name = 'TimeoutError';
+      return e;
+    }
+
+    function raceNetTimeout(promise, timeoutMs, onTimeout) {
+      const ms = Math.max(1500, Number(timeoutMs) || 15000);
+      return new Promise((resolve, reject) => {
+        let settled = false;
         const tid = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          try { if (typeof onTimeout === 'function') onTimeout(); } catch {}
+          reject(createNetTimeoutError());
+        }, ms);
+        Promise.resolve(promise).then(
+          val => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(tid);
+            resolve(val);
+          },
+          err => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(tid);
+            reject(err);
+          }
+        );
+      });
+    }
+
+    function wrapBufferedResponse(rawRes, rawBody) {
+      return {
+        ok: rawRes.ok,
+        status: rawRes.status,
+        statusText: rawRes.statusText,
+        headers: rawRes.headers,
+        url: rawRes.url,
+        async text() { return rawBody; },
+        async json() { return rawBody ? JSON.parse(rawBody) : {}; },
+      };
+    }
+
+    async function fetchApiSingle(base, path, options = {}, timeoutMs = 15000, externalCtrl = null) {
+      const cleanBase = base === window.location.origin && !window.location.hostname.includes('github.io') && window.location.protocol !== 'file:' ? '' : base;
+      const url = `${cleanBase}${path}`;
+      const ctrl = new AbortController();
+      const forwardAbort = () => { try { ctrl.abort(); } catch {} };
+      if (externalCtrl && externalCtrl.signal) {
+        if (externalCtrl.signal.aborted) forwardAbort();
+        else externalCtrl.signal.addEventListener('abort', forwardAbort, { once: true });
+      }
+      let timedOut = false;
+      try {
+        return await raceNetTimeout((async () => {
+          const rawRes = await fetch(url, { cache: 'no-store', ...options, signal: ctrl.signal });
+          const rawBody = await rawRes.text();
+          return wrapBufferedResponse(rawRes, rawBody);
+        })(), timeoutMs, () => {
           timedOut = true;
-          try { ctrl.abort(); } catch {}
-        }, effectiveTimeout);
-        try {
-          const res = await fetch(url, { cache: 'no-store', ...options, signal: ctrl.signal });
-          if (res.status >= 502) {
-            lastRes = res;
-            lastErr = new Error('خطای سرور (' + res.status + ')');
-            continue;
-          }
-          API_BASE = base;
-          return res;
-        } catch (err) {
-          if (timedOut || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
-            lastErr = new Error('زمان انتظار ارتباط با سرور به پایان رسید، دوباره تلاش کنید');
-          } else {
-            lastErr = err;
-          }
-        } finally {
-          clearTimeout(tid);
+          forwardAbort();
+        });
+      } catch (err) {
+        if (timedOut || err?.name === 'TimeoutError' || err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+          throw createNetTimeoutError();
+        }
+        throw err;
+      } finally {
+        if (externalCtrl && externalCtrl.signal) {
+          try { externalCtrl.signal.removeEventListener('abort', forwardAbort); } catch {}
         }
       }
-      if (lastRes) return lastRes;
-      throw lastErr || new Error('خطا در اتصال به سرور');
+    }
+
+    async function fetchApi(path, options = {}, timeoutMs = 15000, extra = {}) {
+      const orderedBases = [API_BASE, ...API_BASES.filter(b => b !== API_BASE)];
+      const effectiveTimeout = Math.max(2000, Number(timeoutMs) || 15000);
+      const method = String((options && options.method) || 'GET').toUpperCase();
+      const shouldHedge = (extra.hedge === true || (method === 'GET' && extra.hedge !== false)) && orderedBases.length > 1;
+
+      if (!shouldHedge) {
+        let lastErr = null;
+        let lastRes = null;
+        for (const base of orderedBases) {
+          try {
+            const res = await fetchApiSingle(base, path, options, effectiveTimeout);
+            if (res.status >= 502) {
+              lastRes = res;
+              lastErr = new Error('خطای سرور (' + res.status + ')');
+              continue;
+            }
+            API_BASE = base;
+            return res;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (lastRes) return lastRes;
+        throw lastErr || new Error('خطا در اتصال به سرور');
+      }
+
+      const hedgeDelayMs = Math.min(2000, Math.max(400, Math.floor(effectiveTimeout * 0.3)));
+      return await new Promise((resolve, reject) => {
+        const ctrls = orderedBases.map(() => new AbortController());
+        let settled = false;
+        let startedCount = 0;
+        let finishedCount = 0;
+        let lastErr = null;
+        let lastRes = null;
+        let nextTimer = null;
+
+        const finishAll = () => {
+          clearTimeout(nextTimer);
+          ctrls.forEach(c => { try { c.abort(); } catch {} });
+        };
+
+        const scheduleNext = (delay) => {
+          if (settled || startedCount >= orderedBases.length) return;
+          clearTimeout(nextTimer);
+          nextTimer = setTimeout(() => {
+            if (settled || startedCount >= orderedBases.length) return;
+            const nextIdx = startedCount++;
+            launchAt(nextIdx);
+            if (startedCount < orderedBases.length) {
+              scheduleNext(hedgeDelayMs);
+            }
+          }, delay);
+        };
+
+        const launchAt = (idx) => {
+          if (settled || idx >= orderedBases.length) return;
+          const base = orderedBases[idx];
+          fetchApiSingle(base, path, options, effectiveTimeout, ctrls[idx])
+            .then(res => {
+              if (settled) return;
+              finishedCount++;
+              if (res.status < 502) {
+                settled = true;
+                API_BASE = base;
+                finishAll();
+                resolve(res);
+                return;
+              }
+              lastRes = res;
+              lastErr = new Error('خطای سرور (' + res.status + ')');
+              if (finishedCount >= orderedBases.length) {
+                settled = true;
+                finishAll();
+                resolve(lastRes);
+              } else if (startedCount < orderedBases.length) {
+                scheduleNext(0);
+              }
+            })
+            .catch(err => {
+              if (settled) return;
+              finishedCount++;
+              lastErr = err;
+              if (finishedCount >= orderedBases.length) {
+                settled = true;
+                finishAll();
+                if (lastRes) resolve(lastRes);
+                else reject(lastErr || new Error('خطا در اتصال به سرور'));
+              } else if (startedCount < orderedBases.length) {
+                scheduleNext(0);
+              }
+            });
+        };
+
+        startedCount = 1;
+        launchAt(0);
+        if (orderedBases.length > 1) {
+          scheduleNext(hedgeDelayMs);
+        }
+      });
     }
 
     const NOVEL_FONT_OPTIONS = [
@@ -2070,6 +2229,7 @@
       return {
         dbLoaded: false,
         dbError: false,
+        bootSlow: false,
         syncError: '',
         isAdmin: false,
         role: 'user',
@@ -2382,33 +2542,61 @@
       syncProfileToServer();
     }
 
-    async function bootstrapFromDatabase(silent = false) {
+    let bootstrapSeq = 0;
+    let bootstrapSlowTimer = null;
+
+    async function bootstrapFromDatabase(silent = false, opts = {}) {
+      if (silent && !state.dbLoaded) return;
+      const force = Boolean(opts && opts.force);
+      if (silent && bootstrapSlowTimer) return;
+      const seq = ++bootstrapSeq;
+      clearTimeout(bootstrapSlowTimer);
+      bootstrapSlowTimer = null;
+      const isForegroundBoot = !state.dbLoaded && (!silent || force);
       if (!silent && !state.dbLoaded) {
         state.dbError = false;
+        state.bootSlow = false;
         state.syncError = '';
         render();
+        bootstrapSlowTimer = setTimeout(() => {
+          if (seq !== bootstrapSeq || state.dbLoaded || state.dbError) return;
+          state.bootSlow = true;
+          render();
+        }, 4000);
       }
       try {
         const u = getCurrentTgUser();
         const qs = `tgId=${encodeURIComponent(u.id || '')}&tgUsername=${encodeURIComponent(u.username || '')}&firstName=${encodeURIComponent(u.first_name || '')}&initData=${encodeURIComponent(tryGetTgInitData())}`;
-        let res = null;
-        let lastErr = null;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            res = await fetchApi(`/api/home?${qs}`, {}, attempt === 0 ? 20000 : 22000);
-            if (!res.ok) {
-              const errJson = await res.json().catch(() => ({}));
-              throw new Error(errJson.error || ('خطای سرور (' + res.status + ')'));
+        const runLoad = async () => {
+          let res = null;
+          let lastErr = null;
+          const timeouts = isForegroundBoot ? [7500, 8000] : [12000, 14000];
+          for (let attempt = 0; attempt < 2; attempt++) {
+            if (seq !== bootstrapSeq) return null;
+            try {
+              res = await fetchApi(`/api/home?${qs}`, {}, timeouts[attempt], { hedge: true });
+              if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                throw new Error(errJson.error || ('خطای سرور (' + res.status + ')'));
+              }
+              break;
+            } catch (e) {
+              lastErr = e;
+              res = null;
+              if (attempt === 0 && seq === bootstrapSeq) await new Promise(r => setTimeout(r, 250));
             }
-            break;
-          } catch (e) {
-            lastErr = e;
-            res = null;
-            if (attempt === 0) await new Promise(r => setTimeout(r, 400));
           }
-        }
-        if (!res) throw (lastErr || new Error('خطا در دریافت اطلاعات از پایگاه داده'));
-        const data = await res.json();
+          if (!res) throw (lastErr || new Error('خطا در دریافت اطلاعات از پایگاه داده'));
+          return await res.json();
+        };
+
+        const data = isForegroundBoot
+          ? await raceNetTimeout(runLoad(), 16000)
+          : await runLoad();
+        if (!data || seq !== bootstrapSeq) return;
+        clearTimeout(bootstrapSlowTimer);
+        bootstrapSlowTimer = null;
+        state.bootSlow = false;
 
         if (data.banned) {
           state.banned = true;
@@ -2426,6 +2614,10 @@
         applyTheme();
         render();
       } catch (err) {
+        if (seq !== bootstrapSeq) return;
+        clearTimeout(bootstrapSlowTimer);
+        bootstrapSlowTimer = null;
+        state.bootSlow = false;
         const errMsg = (err && err.message) ? err.message : 'خطا در برقراری ارتباط با پایگاه داده';
         if (!state.dbLoaded) {
           state.dbError = true;
@@ -2780,15 +2972,21 @@
           root.innerHTML = `
             <div class="surface rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 my-10">
               <div class="text-base font-bold text-rose-300">خطا در دریافت اطلاعات از پایگاه داده</div>
-              <p class="text-xs text-muted leading-6">${escapeHtml(state.syncError || 'اتصال به پایگاه داده برقرار نشد. لطفاً دوباره تلاش کنید.')}</p>
-              <button onclick="bootstrapFromDatabase()" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
+              <p class="text-xs text-muted leading-6">${escapeHtml(state.syncError || 'اتصال به پایگاه داده برقرار نشد. در صورت کندی VPN یا اینترنت، سرور فیلترشکن را تغییر دهید و دوباره تلاش کنید.')}</p>
+              <button onclick="bootstrapFromDatabase(false, { force: true })" class="px-5 py-2.5 rounded-xl btn-accent text-xs font-extrabold">تلاش مجدد</button>
             </div>`;
         } else {
           root.innerHTML = `
             <div class="space-y-4 my-4 max-w-2xl mx-auto animate-in">
-              <div class="surface rounded-2xl p-5 flex items-center justify-center gap-3">
-                <div class="w-6 h-6 rounded-full border-2 border-violet-400 border-t-transparent animate-spin shrink-0"></div>
-                <span class="text-xs font-bold text-muted">در حال آماده‌سازی سریع قهریار...</span>
+              <div class="surface rounded-2xl p-5 flex flex-col items-center justify-center gap-3 text-center">
+                <div class="flex items-center justify-center gap-3">
+                  <div class="w-6 h-6 rounded-full border-2 border-violet-400 border-t-transparent animate-spin shrink-0"></div>
+                  <span class="text-xs font-bold text-muted">در حال آماده‌سازی سریع قهریار...</span>
+                </div>
+                ${state.bootSlow ? `
+                  <p class="text-[11px] text-dim leading-5">پاسخ از سرور با تاخیر دریافت می‌شود؛ در حال تست مسیر پشتیبان هستیم...</p>
+                  <button onclick="bootstrapFromDatabase(false, { force: true })" class="px-4 py-1.5 rounded-xl btn-ghost text-[11px] font-bold">تلاش مجدد</button>
+                ` : ''}
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 opacity-35">
                 ${[1,2,3,4].map(() => `<div class="surface rounded-2xl aspect-[3/4] animate-pulse"></div>`).join('')}
